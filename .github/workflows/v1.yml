@@ -39,7 +39,8 @@ jobs:
         env:
           PYTHONPATH: backend
           PYTHONUTF8: '1'
-      - run: python tools/windows/pack.py
+      - name: Package the Windows download and verify the pinned runtime
+        run: python tools/windows/pack.py
       - run: python tools/windows/test_download.py
       - name: Publish the tested Windows build and its checksum
         env:

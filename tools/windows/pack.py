@@ -64,8 +64,16 @@ with zipfile.ZipFile(
             data = data.read_bytes()
         if isinstance(data, str):
             data = data.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf8")
+        checked = data.lower()
+        # This exact pydantic-core 2.50.5 wheel includes compiler references
+        # to the same Cargo registry path used on GitHub's Windows runners.
+        if name == "App/runtime/packages/pydantic_core/_pydantic_core.cp312-win_amd64.pyd":
+            assert hashlib.sha256(data).hexdigest() == (
+                "4e5d4f530f6b453112b1d27186c94710c275d19cf765c1f212d9285d032ed2a4"
+            ), "Unexpected pydantic-core binary"
+            checked = checked.replace(b"c:\\users\\runneradmin\\.cargo\\registry\\", b"")
         assert not any(
-            bad in data.lower()
+            bad in checked
             for bad in (
                 str(Path.home()).lower().encode(),
                 str(Path.home()).lower().replace("\\", "/").encode(),
