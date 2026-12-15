@@ -1,0 +1,8 @@
+# Local architecture decisions
+
+1. Serve a production Vite/React build and FastAPI from one IPv4 loopback socket. TanStack Query reconciles optimistic controls. The browser stores navigation and appearance preferences only. SQLite FTS5 and folded substring matching keep search local.
+2. Use two SQLite stores. Catalogs are immutable per version. Profiles and progress use a separate WAL database with explicit schema migrations and transactional revision checks. A missing logical ID remains an orphan until resolved.
+3. Read only selected classic plugins from verified Steam manifests or an explicitly chosen Data directory. Process master tables before overrides, validate parent bounds, cap decompression, check header accounting and compare input hashes before publication. Use an independent Mutagen export for parity. Never execute game scripts.
+4. Keep the official selection synthetic because timestamp ties and a repeated plugin line prevent a reliable claim about effective order. Recognized names are a scope heuristic. Do not conflate this with publisher authentication. Keep Remastered extraction disabled.
+5. Derive each objective from a stable source or explicit group. Preserve one primary counting category per objective. Treat claims about obtainability and intended story paths as provisional.
+6. Bind to loopback and validate Host, Origin and a process-specific write token. React escapes local text. Image conversion uses a restricted decoder and a content-derived name. Imports stage separately and atomically replace a small pointer. Restore previews validate JSON schema and checksum and create new profiles only.

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "exclude": {
+    "Arena": "Internal training and supply logs. ArenaDialogue has the rank journal.",
+    "TestToddQuest": "Test quest",
+    "Charactergen": "Internal script",
+    "MS17": "No journal title"
+  },
+  "groups": {
+    "Main Quest": "^MQ(\\d\\d|DragonArmor)$",
+    "Fighters Guild": "^FG",
+    "Mages Guild": "^MG",
+    "Thieves Guild": "^TG",
+    "Dark Brotherhood": "^(Dark|MSShadowscale)",
+    "Arena": "^(ArenaDialogue|MS52)$",
+    "Daedric Quests": "^DA",
+    "Shivering Isles": "^SE",
+    "Knights of the Nine": "^ND",
+    "Official Add-ons": "^DL",
+    "Master Training": "^Training",
+    "Homes": "^House",
+    "Settlements & Wilderness": "^SQ",
+    "City & Regional": "^MS"
+  },
+  "cities": {
+    "Anvil": "MS02 MS04 MS93",
+    "Bravil": "MS05 MS06 MS08",
+    "Bruma": "MS09 MS11 MS12",
+    "Cheydinhal": "MS10 MS13 MS14",
+    "Chorrol": "MS16 MS16A MS16B MS18 MS45 MS51",
+    "Imperial City": "MS21 MS22 MS23 MS26 MS27 MS29 MS31",
+    "Leyawiin": "MS37 MS91 MS92",
+    "Skingrad": "MS38 MS39 MS43",
+    "Kvatch": "MS48 MS49"
+  },
+  "branches": {
+    "SE07A": "SE07B",
+    "SE07B": "SE07A"
+  },
+  "repeat": [
+    "Dark19Whispers",
+    "MG19Alchemy"
+  ],
+  "merge": "^TG\\d\\dBloodPrice$",
+  "links": {
+    "quests": "Oblivion:Quests",
+    "items": "Oblivion:Weapons",
+    "armor": "Oblivion:Armor",
+    "people": "Oblivion:People",
+    "locations": "Oblivion:Maps",
+    "wallpapers": "General:Wallpapers#Oblivion"
+  }
+}

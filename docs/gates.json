@@ -1,0 +1,135 @@
+[
+  {
+    "id": "G00",
+    "status": "passed",
+    "evidence": "tests/test_shell.py and tools/windows/test_download.py verified an empty journal, no imported catalog, no backups, no custom wallpapers and sharing off in fresh storage.",
+    "title": "Fresh installation",
+    "checkpoint": null
+  },
+  {
+    "id": "G01",
+    "status": "passed",
+    "evidence": "frontend, backend/atlas/api.py, scripts/start.ps1. npm run build OK, pytest tests/test_shell.py 1 passed with same-origin checks.",
+    "title": "Local shell",
+    "checkpoint": null
+  },
+  {
+    "id": "G02",
+    "status": "passed",
+    "evidence": "Classic Steam detection and source verification tested with base game and ten official add-ons. Synthetic official load order.",
+    "title": "Steam discovery",
+    "checkpoint": null
+  },
+  {
+    "id": "G03",
+    "status": "passed",
+    "evidence": "tools/Parity, tools/compare.py, atlas/tes4.py. dotnet build, Mutagen 0.55.0 export, compare.py and 3 pytest checks passed. 6,055 matching named rows (368 QUST with stage counts, 1403 WEAP, 1111 ARMO, 2646 NPC_, 527 REFR), zero differences and equal per-plugin totals.",
+    "title": "Extraction proof",
+    "checkpoint": null
+  },
+  {
+    "id": "G04",
+    "status": "passed",
+    "evidence": "Classic physical index only. python -m atlas.extract on build 1510065, 1,190,841 occurrences and 1,188,443 winners across 11 files, header and Mutagen totals match, unchanged inputs. Ten REFR in Oblivion.esm have undeclared high bytes and are isolated. 3 regression tests and compare.py passed. Raw fields addressable by original range, selective semantic decoding.",
+    "title": "Raw index",
+    "checkpoint": null
+  },
+  {
+    "id": "G05",
+    "status": "blocked",
+    "evidence": "Real provisional taxonomy and controlled grouping in editorial/ and logical.py. UESP automated access disallowed under its robots rules. The next step is manual review of game-only candidates and missing activities against authorized evidence.",
+    "title": "Editorial catalog",
+    "checkpoint": null
+  },
+  {
+    "id": "G06",
+    "status": "passed",
+    "evidence": "The classic reference install produced 258 quests and 371 discoveries. Separate checks verified that item and NPC references are excluded from the completion count.",
+    "title": "Catalog and progress counts",
+    "checkpoint": null
+  },
+  {
+    "id": "G07",
+    "status": "passed",
+    "evidence": "backend/atlas/progress.py, migrations/001.sql. pytest 5 passed including isolated profiles, reinitialization, stale and concurrent writes, rollback, undo, quantity and backup tampering. v1 only.",
+    "title": "Character persistence",
+    "checkpoint": null
+  },
+  {
+    "id": "G08",
+    "status": "passed",
+    "evidence": "Edge loaded 23 distinct Elder Scrolls Wiki images from the local cache. The Main Quest banner is 2560 pixels wide and the other scenes are 1280. Tested journal widths from 320 to 2560 pixels and opened categories with and without images. The index contains 258 quick guides. Of these, 235 point to direct Prima sections, 19 to related chapters and 4 have no match. Tested full-page navigation, guide paging, status, stage checks and undo in Edge. The journal finder matches Jauffre and navigates to MQ02 with Enter.",
+    "title": "Quest tracker and guide",
+    "checkpoint": null
+  },
+  {
+    "id": "G09",
+    "status": "passed",
+    "evidence": "173 matching classic EditorIDs in six equipment sections from Prima pp. 57–59. 5,391 total reference entries. Tested filtering, stat sorting, selecting a tier, comparison at desktop and phone widths and removal of inventory controls.",
+    "title": "Interactive item guide",
+    "checkpoint": null
+  },
+  {
+    "id": "G10",
+    "status": "passed",
+    "evidence": "976 reference candidates remain in the catalog. The standalone view is retired. Tested the inline Jauffre link, local profile and search exclusion. Historical records preserved.",
+    "title": "Linked characters",
+    "checkpoint": null
+  },
+  {
+    "id": "G11",
+    "status": "passed",
+    "evidence": "Local classic textures and symbols. 371 tracked locations and 19 additional waypoints. Tested the Cyrodiil overlay, Weynon Priory focus, pin visibility, Shivering Isles and list updates. See GUIDE.md for projection and visual alignment.",
+    "title": "World map overlays",
+    "checkpoint": null
+  },
+  {
+    "id": "G12",
+    "status": "passed",
+    "evidence": "Real classic scope. Nine Steam scenes and 22 selected interface textures. Tested gallery selection, item search and live width checks at 360, 768, 1280 and 1920 pixels.",
+    "title": "Search and illustrated dashboard",
+    "checkpoint": null
+  },
+  {
+    "id": "G13",
+    "status": "passed",
+    "evidence": "Restore-as-new subset. tests/test_transfer.py clean root matches inventory and notes. Changed snapshot test retains missing entries and excludes from totals. Corrupted backup rejected. v1.1 activation made a prior backup and changes report.",
+    "title": "Backup and update",
+    "checkpoint": null
+  },
+  {
+    "id": "G14",
+    "status": "passed",
+    "evidence": "Checked widths 1920, 1280, 360 in Edge, focus/Enter/Escape and manual visual review, wallpaper validation and conversion in tests/test_transfer.py. Not a WCAG certification.",
+    "title": "Interface and keyboard",
+    "checkpoint": null
+  },
+  {
+    "id": "G15",
+    "status": "passed",
+    "evidence": "16 backend tests and two frontend tests passed with a local classic catalog. Two separate PCs confirmed updates in both directions on a home network. The optional firewall rule remains untested.",
+    "title": "Reliability and local security",
+    "checkpoint": null
+  },
+  {
+    "id": "G16",
+    "status": "blocked",
+    "evidence": "V1 covers manual classic tracking only. Complete catalog verification and other editions remain outside this release.",
+    "title": "Full core release",
+    "checkpoint": null
+  },
+  {
+    "id": "G17",
+    "status": "pending",
+    "evidence": "Optional save adapter deferred. No save read or changed.",
+    "title": "Optional save import",
+    "checkpoint": null
+  },
+  {
+    "id": "G18",
+    "status": "pending",
+    "evidence": "Extended modules deferred until verified core acceptance.",
+    "title": "Extended modules",
+    "checkpoint": null
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "domains": [
+    "quests",
+    "items",
+    "people",
+    "locations"
+  ],
+  "quest": "Named QUST with journal text, except exclusions. Combine Blood Price records. Count repeatables once.",
+  "items": "Named, playable candidates. Leveled families require non-overlapping LVLI with matching signature, title and distinct thresholds.",
+  "people": "Single-name occurrence among NPC_ winners, nonrespawning, has ACHR.",
+  "locations": "Named XMRK in Tamriel, SEWorld or SETheFringe excluding gate type 11 and disabled markers.",
+  "aggregate": "Distinct eligible objectives. Quantity and stages never contribute."
+}

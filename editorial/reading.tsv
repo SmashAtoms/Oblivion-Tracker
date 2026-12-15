@@ -1,0 +1,259 @@
+# Local quest EditorID, Prima page range (- means none, ~ is a related chapter), original route cues split by |. Order is for reading only.
+MQ01 70-78 Follow the Emperor’s party through the hidden passage.|Find a way through the caverns, then take the sewer exit. Review your character before you leave.
+MQ02 79-81 Travel to Weynon Priory, southeast of Chorrol.|Find Jauffre in Weynon House and give him the Amulet of Kings.|Ask about assistance before setting out for Kvatch.
+MQ03 82-89 Ask the survivors at the Kvatch camp where to find Brother Martin.|Help Savlian Matius reach the chapel and speak to Martin.|Bring him back to Weynon Priory.
+MQ04 90-91 Search the priory for Jauffre and check the hiding place.|Escort Jauffre and Martin to Cloud Ruler Temple.
+MQ05 92-94 Meet Baurus at Luther Broad’s Boarding House.|Collect the four volumes of the Commentaries and consult Tar-Meena.|Investigate the tomb in Green Emperor Way at noon.
+MQ06 95-98 Follow the clue to Lake Arrius Caverns.|Recover the Mysterium Xarxes and take it back to Martin.
+MQ07 99-100 Ask Steffan about the visitors near Cloud Ruler Temple.|Investigate Jearl’s house in Bruma and report the plans to Jauffre.
+MQ08 101 Ask Martin about the first component for the ritual.|Choose a Daedric artifact you are willing to give up permanently.
+MQ09 102-105 Ask Jauffre about the relic at Sancre Tor.|Free the four Blades and recover the armor from the tomb.|Return to Martin.
+MQ10 109-111 Meet Captain Burd outside Bruma.|Guide the guards through the gate and close it.|Report to Jauffre.
+MQ11 112-122 Ask the rulers of Cyrodiil for reinforcements.|Resolve each city’s request before returning to Bruma.
+MQ12 106-108 Enter Miscarcand west of Skingrad.|Travel through Sel Vanua to Morimath and return the Great Welkynd Stone to Martin.
+MQ13 123 Speak to Martin and arrange the meeting with the Countess of Bruma.|Protect Martin outside the city until the Great Gate opens.
+MQ14 124-127 Enter the Great Gate and watch the timer.|Reach the World Breaker tower and recover the Great Sigil Stone.
+MQ15 128-132 Make your preparations before Martin opens the portal.|Follow the road through Paradise and find a way through the Forbidden Grotto.|Recover the Amulet of Kings.
+MQ16 133-135 Accompany Martin to the Elder Council Chambers.|Get him to the Temple of the One.
+MQDragonArmor 135 Follow up with Ocato after the events at the temple.|Return to the Imperial Legion Armory once your reward is ready.
+FGD00JoinFG 136 Ask a guild leader in Anvil, Cheydinhal or Chorrol to join the Fighters Guild.
+FGC01Rats 136-137 Meet Azzan in Anvil, then speak with Arvena Thelas.|Check the cellar and follow up on the source of the trouble.
+FGC02Protect 137-138 Ask Azzan about the shopkeeper in Anvil.|Talk with Norbert Lelles and stay inside his shop after closing.
+FGC06Courier 138 Speak to Burz gro-Khash in Cheydinhal.|Meet the guild members inside Desolate Mine and finish the delivery.
+FGD01Default 138-139 Look for Maglir at the West Weald Inn in Skingrad.|Recover the missing journal from Fallen Rock Cave.
+FGD02DandD 139-140 Find the guild members in Leyawiin.|Ask about work for them and speak to Margarte.
+FGC07Heirloom 140 Visit Biene Amelion in Water’s Edge.|Resolve her debt and report back to Burz gro-Khash.
+FGC03Thieves 140-141 Meet Maglir in Anvil and ask about the thefts.|Follow the lead to Hrota Cave.
+FGC03Flagon 140-141 Ask Newheim the Portly about the missing heirloom.|Check Hrota Cave while working on Den of Thieves.
+FGD03Viranus 141 Meet Modryn Oreyn in Chorrol.|Collect Viranus Donton and investigate Nonwyll Cavern.
+FGD04Defector 142 Find Maglir in Bravil.|Speak with Aryarie about the unfinished assignment.
+FGD05Oreyn 142-143 Meet Modryn Oreyn after hours.|Visit the ruins of Arpenia and follow his lead.
+FGC04Scholar 143 Meet Elante of Alinor near Brittlerock Cave.|Accompany her to the shrine.
+FGC08Prison 143-144 Ask around Bravil about the escaped prisoners.|Investigate Bloodmayne Cave.
+FGC05Stone 144 Ask the priest at the chapel in Bruma about the missing stone.|Follow the trail to Sedor.
+FGD06DeadViranus 144-145 Ask Modryn Oreyn about the missing expedition.|Search Forsaken Mine for Viranus Donton.
+FGC09Ogres 145 Travel to Lord Rugdumph’s Estate.|Search the surrounding countryside for his daughter.
+FGC10Swamp 145 Ask Drarana Thelis about the disappearances near Harlun’s Watch.|Investigate Swampy Cave.
+FGD07Kidnap 145-146 Visit Modryn Oreyn at home in Chorrol.|Bring the Blackwood Company contact back from Glademist Cave.
+FGD08Infiltration 146-147 Visit the Blackwood Company hall in Leyawiin.|Join the expedition, then check what happened at Water’s Edge.
+FGD09Hist 147 Return to the Blackwood Company hall.|Investigate the basement and report to Modryn Oreyn.
+FG00Expulsion ~136 Consult Vilena Donton about the terms of readmission.
+MG00Join 148-149 Ask a local chapter head about joining.|Collect recommendations from the seven guild halls to enter the Arcane University.
+MG06Bruma 149 Ask Jeanne Frasoric about J’skar.|Speak with Volanaro before searching the guild hall.
+MG03Illusion 150 Meet Kud-Ei in Bravil.|Ask Varon Vamori about the missing staff.
+MG02Alter 151 Ask Falcar about the ring and speak with Deetsan before entering the well.
+MG04Restore 152 Meet Carahil in Anvil.|Follow her instructions at the Brina Cross Inn.
+MG01Destruct 153 Ask Adrienne Berene about Erthor.|Search Bleak Flats Cave and bring him home.
+MG07Leyawiin 154 Speak to Dagail and Agata.|Investigate the missing amulet and the fort.
+MG05Fingers 155-156 Ask Teekeeus about Earana.|Search Cloud Top and decide who should receive the book.
+MG05A 155-156 Follow up with the person who did not get the book.|Read the instructions before returning to Cloud Top.
+MG08MagesStaff 157 Meet Raminus Polus at the Arcane University.|Retrieve the wood near Wellspring Cave and choose your enchantment.
+MG09Motives 158 Visit the castle in Skingrad.|Arrange a meeting with the count.
+MG10Vahtacen 158-159 Speak with Irlav Jarol and visit the excavation.|Read the inscriptions around the pillar.
+MG11NecroMoon 160 Ask Tar-Meena about Black Soul Gems.|Observe the altar outside Dark Fissure.
+MG12Gate 161 Meet Hannibal Traven at the university.|Search Nenyond Twyll for the missing informant.
+MG13Information 162 Return to the Count of Skingrad.|Investigate the two groups outside the city.
+MG14Plot 163 Check the Bruma guild hall.|Return your findings to Hannibal Traven.
+MG15Helm 164 Search Fort Teleman for Irlav Jarol and the helm.
+MG16Amulet 164 Follow Caranya to Fort Ontus and recover the amulet.
+MG17Ambush 165 Meet the battlemages at Silorn.|Recover the colossal Black Soul Gem.
+MG18KingofWorms 166-167 Speak with Hannibal Traven before setting out.|Go to Echo Cave and finish the guild’s investigation.
+MG19Alchemy 167 Ask Julienne Fanis about the enchanted chest in the Arch-Mage’s quarters.
+MGExpulsion01 ~148 Speak to Raminus Polus about the terms of your first suspension.
+MGExpulsion02 ~148 Check the second suspension requirements with Raminus Polus.
+TG00FindThievesGuild 169 Ask a beggar about the Gray Fox.|Meet Armand Christophe at midnight in the Garden of Dareloth.
+TG01BestThief 170 Find Amantius Allectus’s diary before the other recruits.|Return to Armand Christophe at the Waterfront.
+TGStolenGoods 168-172 Check your fencing total and speak with your current doyen when you reach the next threshold.
+TG02taxes 171 Find the tax records in the South Watch Tower.|Bring them back to Armand Christophe.
+TG03Elven 172 Look for the bust in Cheydinhal’s chapel crypt.|Return to the Waterfront for further instructions.
+TG04Mistake 173 Speak with Ahdarji in Leyawiin.|Ask Amusei where the ring went.
+TG05Misdirection 174 Meet S’krivva in Bravil.|Investigate Hrormir’s staff at the Arcane University.
+TG06Atonement 175 Look for Theranis in Skingrad.|Ask about work at the castle and search the dungeon.
+TG07Lex 176 Find the letter of recommendation in Anvil Castle.|Consult the Stranger about a replacement.
+TG08Blind 177-178 Meet the Gray Fox in Bruma.|Search the Temple of the Ancestor Moths for the stone.
+TG09Arrow 179 Visit Bravil Castle and search for a passage to Fathis Aren’s Tower.
+TG10Boots 180 Question Jakben Imbel in the Imperial City.|Explore the family catacombs.
+TG11Heist 181-185 Meet the Gray Fox and review the plan.|Enter the palace basement and locate the Old Way.|Visit the library and return to the Gray Fox.
+TG04BloodPrice ~168 Check the contract and speak to your doyen about the blood price.
+TGDirections ~168 Ask the beggars about guild contacts and fences.
+TGExpelled ~168 Check with a doyen about returning to the guild.
+Dark01Knife 186-187 After Lucien Lachance visits, travel to the Inn of Ill Omen.|Return to a bed and wait for further instructions.
+Dark01KnifeFIN ~186-187 Return to Vicente Valtieri at the Cheydinhal sanctuary for your next contract.
+Dark02Watery 187 Meet Vicente Valtieri in Cheydinhal.|Find the Marie Elena on the Imperial City Waterfront.
+Dark02WateryFIN ~187 Return to Vicente Valtieri at the Cheydinhal sanctuary for your next contract.
+Dark03Accidents 188 Visit Baenlin’s house in Bruma.|Review the bonus condition before entering.
+Dark03AccidentsFIN ~188 Return to Vicente Valtieri at the Cheydinhal sanctuary for your next contract.
+Dark04Execution 188-189 Return to the Imperial Prison through the sewers.|Check the bonus requirement before proceeding.
+Dark04ExecutionFIN ~188-189 Return to Vicente Valtieri at the Cheydinhal sanctuary for your next contract.
+MSShadowscale 189 Ask Teinaava about the missing Shadowscale.|Look for the camp in Blackwood.
+Dark05Assassinated 190 Speak to Francois Motierre in Chorrol.|Follow his plan and return to the chapel crypt.
+Dark05AssassinatedFIN ~190 Speak with Vicente Valtieri about the change of contact, then report to Ocheeva.
+Dark06Wanderer 191 Speak with Ocheeva about Faelian.|Ask around the Imperial City about his routine.
+Dark06WandererFIN ~191 Ask Ocheeva for your next contract at the sanctuary.
+Dark07Medicine 191-192 Find Fort Sutch and review the contract conditions before entering.
+Dark07MedicineFIN ~191-192 Ask Ocheeva for your next contract at the sanctuary.
+Dark08Whodunit 192-193 Attend the gathering at Summitmist Manor in Skingrad.|Talk to the guests to learn their stories.
+Dark08WhodunitFIN ~192-193 Ask Ocheeva for your next contract at the sanctuary.
+Dark09Retirement 193-194 Learn Adamus Phillida’s routine in Leyawiin.|Check the bonus conditions in your journal.
+Dark09RetirementFIN ~193-194 Collect the sealed orders from Ocheeva and meet Lucien Lachance.
+Dark10Sanctuary 194-195 Read the summons and meet Lucien Lachance at Fort Farragut.|Finish any outstanding sanctuary business before proceeding.
+Dark10SanctuaryFIN ~194-195 Visit the first dead drop on Hero Hill for instructions.
+Dark10SpecialWizard 195 Read the instructions at Hero Hill and travel to Leafrot Cave.
+Dark11Kin 195-196 Visit Perennia Draconis at Applewatch and ask about her family.
+Dark12Harem 196 Read the instructions and find J’Ghasta’s home in Bruma.
+Dark13Justice 196 Locate the flooded mine named in the dead drop.
+Dark14Honor 196-197 Read Alval Uvani’s travel schedule and follow the instructions from Fort Redman.
+Dark15Coldest 197 Follow the directions to Gnoll Mountain.
+Dark16Kiss 197-198 Investigate Ungolim’s visits to the Lucky Old Lady in Bravil.
+Dark17Following 198-199 Watch the drop site in Anvil and trace the source of the orders.
+Dark18Mother 199-200 Speak to Arquen before traveling to Bravil.|Follow the Black Hand into the crypt.
+Dark19Whispers 200 Return to the statue for the weekly message and carry it to the sanctuary.
+DarkVamp ~40 Ask Vicente Valtieri about his offer and consider the consequences of vampirism.
+DarkExile - Check your journal for the terms of your exile before sleeping.
+DarkExile2 - Review the consequences of a second violation of the Tenets.
+DarkExile3 - Review the final exile notice. Keep this entry separate from the earlier suspensions.
+ArenaDialogue 201-206 Visit Owyn in the Arena Bloodworks to sign up.|Return between matches to request the next bout.
+MS52 207 Speak to Agronak gro-Malog in the Bloodworks.|Investigate Crowhaven and bring back the evidence.
+NDPilgrim 442-443 Visit the chapel in Anvil and speak with the Prophet.|Follow the wayshrine map to complete the pilgrimage.
+ND01 444-446 Locate the underwater entrance to Vanua.|Search the shrine for the helm.
+ND02 447-449 Visit the Priory of the Nine and investigate the undercroft.
+ND03 450 Visit the shrine of Kynareth.|Listen carefully to the instructions for the test.
+ND04 450-451 Visit the chapel in Leyawiin and examine the tomb.
+ND05 452-455 Search Fort Bulwark for the shield.|Check the puzzle diagrams in the guide.
+ND06 456 Meet the afflicted man in the Chorrol chapel and investigate the curse.
+ND07 457-458 Speak with Lathon at the priory about Sir Roderic’s fate.
+ND08 459-462 Search Underpall Cave for the sword.|Take it to the chapel in Cheydinhal.
+ND09 462 Return to the Prophet at the priory before leaving for the final ruin.
+ND10 463-466 Travel to Garlas Malatar with the knights.|Remember the blessing after facing Umaril.
+DL9MehrunesQuest 468-480 Follow the rumor to Sundercliff Watch.|Use the guide maps to navigate the excavation.
+DLC06ThievesDen 486-488 Explore Dunbarrow Cove beneath Anvil Castle.|Ask about outfitting the hideout.
+DLCBattlehornCastle - Travel west from Chorrol to Battlehorn Castle and speak with the defenders.
+DLCDeepscorn 489-491 Find Deepscorn Hollow off the southern coast of Cyrodiil.|Read the journal inside.
+DLCFrostcragSpire 482-485 Travel to Frostcrag Spire east of Bruma.|Read the memoirs and visit the Mystic Emporium for furnishings.
+DLCHorseArmor 492 Take the note to Snak gra-Bura at Chestnut Handy Stables.
+DLCOrrery 481-482 Read Bothiel’s letter and retrieve the missing components.|Visit the repaired Orrery at the Arcane University.
+MS02 232-233 Meet Velwyn Benirus in Anvil and ask about the manor.|Spend a night there and investigate the disturbance.
+MS04 233-234 Ask about the gang in Anvil.|Visit the Flowing Bowl and follow the invitation.
+MS93 233-234 Find Varulae at the docks and retrieve her crystal ball from the Serpent’s Wake.
+MS05 234-237 Talk to Kud-Ei in Bravil and prepare to enter Henantier’s dream.|Complete the four trials and return the elements to him.
+MS06 237 Ask about the apparition near Bravil.|Follow the ghost from the shore at night.
+MS08 237-238 Speak with Ursanne Loche and locate Kurdan gro-Dragol.|Investigate Fort Grief.
+MS09 238-239 Hear Arnora Auria’s account, then visit Jorundr in Bruma’s jail.
+MS11 239-240 Investigate Bradon Lirrian’s death in Bruma.|Question the witnesses and check the hunter’s story.
+MS12 240-241 Meet Narina Carvain at Castle Bruma.|Use the diary and landmarks to locate Pale Pass.
+MS10 241-242 Ask Cheydinhal residents about the fines.|Speak with Llevana Nedaren and Garrus Darelliun.
+MS13 242-244 Investigate the Oblivion Gate outside Cheydinhal.|Search for Farwil Indarys and his companions.
+MS14 244-245 Speak with Tivela Lythandas in Cheydinhal.|Inspect the canvas in the studio.
+MS16 245 Ask Reynald Jemane about the man seen in Cheydinhal.|Look for Guilbert Jemane there.
+MS16A 246 Escort the brothers back to Weatherleah after checking their family home.
+MS16B 246-247 Speak with Fathis Ules and recover the missing family heirloom.|Decide who should receive it.
+MS18 247 Ask Valus Odiil about his sons.|Meet them outside Chorrol and accompany them to the farm.
+MS45 247-248 Ask Seed-Neeus about Dar-Ma and search Hackdirt for clues.
+MS51 249 Meet Countess Valga and ask about her missing painting.|Question the occupants and examine the castle for evidence.
+MS21 250-253 Find an Ayleid statue and speak with Umbacano about his collection.
+MS22 253-254 Ask Umbacano about the High Fane.|Find the carving at Malada.
+MS27 254-256 Investigate the crown belonging to Herminia Cinna.|Decide what to give Umbacano before the expedition to Nenalata.
+MS23 256-257 Meet the Order in the Temple District.|Investigate Roland Jenseric’s side of the story.
+MS26 257 Speak with the merchants about the Imperial Watch.|Find witnesses who will come forward.
+MS29 257-258 Ask Jensine about Thoronir’s prices.|Follow Thoronir when his shop closes and investigate his supplier.
+MS31 258-259 Spend the night on the Bloated Float at the Waterfront.|Find out how the inn went to sea.
+MS48 83-89 Meet Savlian Matius at the barricade.|Close the gate, then help the survivors reach the chapel.
+MS49 260-261 Speak with Savlian Matius about the castle.|Find the route to the courtyard and look for the count.
+MS37 262 Ask S’drassa in Leyawiin about the crystals.|Investigate Frostfire Glade.
+MS43 262-263 Speak with Rosentia Gallenus about the strange noises.|Learn how to return the staff to Darkfathom Cave.
+MS91 263-264 Speak to Count Marius Caro about Mazoga.|Find Weebam-Na in Leyawiin.
+MS92 264-265 Ask Count Marius Caro about his offer and ask Mazoga about Black Brugo.
+MS38 265-267 Meet Glarthir behind the chapel in Skingrad at midnight.|Investigate his suspicions before reporting back.
+MS39 267-270 Pick a Nirnroot and visit Sinderion in Skingrad.|Check the guide for plants in the wilderness, cities and dungeons.
+MS40 275-277 Ask Raminus Polus about a cure.|Follow his referral to Castle Skingrad and collect the requested ingredients.
+MS46 278-279 Talk to Barthel Gernand southeast of the Imperial City.|Visit the settlement and investigate the rival tribes.
+MS47 279-280 Visit Aleswell north of the Imperial City.|Seek help at Fort Caractacus before using the scroll.
+SQ01 270-271 Ask about the missing potatoes at Faregyl Inn.
+SQ02 271 Meet the guard outside Leyawiin and investigate Greyland.
+SQ03 271 Look for Corrick Northwode at Harm’s Folly and follow the trail to the mine.
+SQ04 271-272 Speak with the scholar at the Imperial Bridge Inn.|Search Bramblepoint Cave for the missing notes.
+SQ05 272 Visit the Roxey Inn and investigate the trouble at Moss Rock Cavern.
+SQ06 272 Find Thorley Aethelred at Shardrock and ask what has been harming his flock.
+SQ07 272-273 Investigate the deserted buildings at Shetcombe Farm.|Follow the trail to Sandstone Cavern.
+SQ08 273 Visit the Wawnet Inn at Weye.|Ask Nerussa about the rare vintage found in old forts.
+SQ09 274 Ask Aelwin Merowald at Weye about his last fishing trip.|Search Lake Rumare for the scales he needs.
+SQ10 274-275 Speak with Maeva the Buxom at Whitmond Farm and follow her husband’s trail to Fort Strand.
+SE01Door 338 Examine the strange door in Niben Bay.|Speak to Haskill on the other side.
+SE02 339-341 Visit Passwall and ask about the Gatekeeper.|Choose a gate to enter the Isles.
+SE03 341-344 Meet Sheogorath and investigate Xedilian.|Restore the resonator.
+SE03A 344-345 Follow Kiliban Nyrandil through the observation rooms and choose how to test the visitors.
+SE04Shell 345-346 Summon Haskill at Sheogorath’s request.|Visit the rulers of Mania and Dementia.
+SE04 346-350 Ask Thadon about the Chalice of Reversal.|Travel to Dunroot Burrow.
+SE05 350-352 Meet Syl at the House of Dementia.|Ask Herdir to accompany you during the investigation.
+SE06 352-358 Travel to Cylarne and hear both sides of the dispute.|Carry the flame back to New Sheoth.
+SE07 358-359 Return to Sheogorath and learn the rites of succession.|Choose between Mania and Dementia.
+SE07A 359-366 Ask about Syl’s habits and investigate the route through Xirethard.
+SE07B 362-365 Study Thadon’s routine and ask Wide-Eye about the Greenmote.
+SE08 366-372 Return to the Fringe and help the defenders at Passwall.|Investigate Xeddefen.
+SE09 372-383 Locate Relmyna Verenim and gather the components she requests.|Return to the Gates of Madness.
+SE10 383-389 Meet the messenger at the palace.|Travel to the threatened stronghold and restore its defenses.
+SE11 389-395 Consult Dyus in Knifepoint Hollow.|Gather the two components for the Staff of Sheogorath.
+SE11a 392-394 Travel to the Howling Halls and investigate Ciirta’s congregation.
+SE12 395-399 Enter the roots beneath the palace.|Restore the springs feeding the Font of Madness.
+SE13 399-401 Answer the captain’s summons and return to the palace grounds.
+SE14 401 Speak with Haskill about your new duties in the Isles.
+SE30 402-405 Visit the smiths in Bliss and Crucible.|Ask which materials and matrices they accept.
+SE32 405-407 Enter Vitharn and ask the count about the curse.|Investigate the four defenders.
+SE34 407 Visit the settlement of Hale and ask about the missing amulet.
+SE35 407-409 Ask Earil about Brithaur in Crucible.|Speak to Brithaur about his collection.
+SE36 409 Meet Hirrus Clutumnus at the sewer grate after dark.
+SE37 409-411 Ask Mirili Ulven in Highcross about her collection.
+SE38 411-413 Visit Una Armina at the Museum of Oddities in Crucible.|Check the guide for individual exhibits.
+SE39 414 Ask Ranarr-Jo what is happening at Fellmoor.
+SE40 414 Speak with Amiable Fanriene in Bliss and find someone willing to trade sleeping places.
+SE41 415-416 Visit Sickly Bernice in Crucible and search Knotty Bramble for a cure.
+SE42 416 Ask Tove the Unrestful about the tools he needs.
+SE43 416-417 Speak with Ushnar gro-Shadborgob about Bhisha.
+SE44 417 Ask Ahjazda in Crucible which supplies she still needs.
+SE45 418 Speak with Big Head and ask Bolwing about the missing fork.
+SE46 419 Visit Split and compare the accounts of the two halves of the settlement.
+HouseBravil 300 Ask at the castle about buying property in Bravil.|Check the furnishings available from the local merchant.
+HouseBruma 301 Ask at the castle about buying property in Bruma.|Check the furnishings available from the local merchant.
+HouseCheydinhal 301 Ask at the castle about buying property in Cheydinhal.|Check the furnishings available from the local merchant.
+HouseChorrol 301 Ask at the castle about buying property in Chorrol.|Check the furnishings available from the local merchant.
+HouseImperialCity 301 Visit the Office of Imperial Commerce about the Waterfront house.|Check the furnishings available from the local merchant.
+HouseLeyawiin 301 Ask at the castle about buying property in Leyawiin.|Check the furnishings available from the local merchant.
+HouseSkingrad 301-302 Ask at the castle about buying property in Skingrad.|Check the furnishings available from the local merchant.
+HouseServant ~302 Ask Eyja about working at Rosethorn Hall.
+HouseSkingradQuest ~302 Look for the hidden parchment in Rosethorn Hall and follow its riddle.
+TrainingAcrobatics 222-223 Ask your advanced trainer for a referral.|Seek out Aerin’s Camp to learn what the master requires.
+TrainingAlchemy 222-223 Ask your advanced trainer for a referral.|Seek out Sinderion in Skingrad to learn what the master requires.
+TrainingAlteration 223-224 Ask your advanced trainer for a referral.|Seek out Tooth-in-the-Sea north of Bravil to learn what the master requires.
+TrainingArmorer 224-225 Ask your advanced trainer for a referral.|Seek out Gin-Wulm in the Imperial City to learn what the master requires.
+TrainingAthletics 224-225 Ask your advanced trainer for a referral.|Seek out Rusia Bradus in Anvil to learn what the master requires.
+TrainingBlade 224-225 Ask your advanced trainer for a referral.|Seek out Alix Lencolia at Faregyl Inn to learn what the master requires.
+TrainingBlock 225-226 Ask your advanced trainer for a referral.|Seek out Andragil in Bravil to learn what the master requires.
+TrainingBlunt 225-226 Ask your advanced trainer for a referral.|Seek out Irene Metrick in the Imperial City to learn what the master requires.
+TrainingConjuration 225-226 Ask your advanced trainer for a referral.|Seek out Olyn Seran at Molag Bal’s shrine to learn what the master requires.
+TrainingDestruction 226-227 Ask your advanced trainer for a referral.|Seek out Bralsa Andaren west of Weatherleah to learn what the master requires.
+TrainingHandtoHand 226-227 Ask your advanced trainer for a referral.|Seek out Helvius Cecia in Bruma to learn what the master requires.
+TrainingHeavyArmor 227-228 Ask your advanced trainer for a referral.|Seek out Pranal at the Roxey Inn to learn what the master requires.
+TrainingIllusion 227-228 Ask your advanced trainer for a referral.|Seek out Martina Floria at the Arcane University to learn what the master requires.
+TrainingLightArmor 228-229 Ask your advanced trainer for a referral.|Seek out J’bari in Leyawiin to learn what the master requires.
+TrainingMarksman 228-229 Ask your advanced trainer for a referral.|Seek out Alawen at Troll Candle Camp to learn what the master requires.
+TrainingMercantile 229-230 Ask your advanced trainer for a referral.|Seek out Palonirya in the Imperial City to learn what the master requires.
+TrainingMysticism 229-230 Ask your advanced trainer for a referral.|Seek out Dagail in Leyawiin to learn what the master requires.
+TrainingRestoration 229-230 Ask your advanced trainer for a referral.|Seek out Oleta in Kvatch to learn what the master requires.
+TrainingSecurity 230-231 Ask your advanced trainer for a referral.|Seek out J’baana in the Imperial Prison District to learn what the master requires.
+TrainingSneak 230-231 Ask your advanced trainer for a referral.|Seek out Marana Rian in the Imperial City to learn what the master requires.
+TrainingSpeechcraft 230-231 Ask your advanced trainer for a referral.|Seek out Tandilwe in the Temple of the One to learn what the master requires.
+DAAzura 208-209 Bring Glow Dust to Azura’s shrine at dawn or dusk.|Follow the directions to Gutted Mine.
+DABoethia 209-210 Bring a Daedra Heart to the shrine and prepare for the Tournament of Ten Bloods.
+DAClavicusVile 210-211 Make the gold offering and investigate Umbra.|Consider the trade before handing over the sword.
+DAHircine 211-212 Bring a bear or wolf pelt to the shrine.|Search Harcane Grove.
+DAMalacath 212-213 Offer Troll Fat and investigate Lord Drad’s estate.
+DAMephala 213-214 Bring Nightshade to the shrine between midnight and dawn.|Investigate the two families in Bleaker’s Way.
+DAMeridia 214-215 Offer remains from an undead creature and investigate Howling Cave.
+DAMolagBal 215-216 Bring a Lion Pelt to the shrine and ask about Melus Petilius.
+DANamira 215-216 Check your Personality before approaching the shrine.|Travel to Anga.
+DANocturnal 216-217 Ask Nocturnal about her missing Eye and look for leads in Leyawiin.
+DAPeryite 216-217 Examine the motionless worshippers and speak to Peryite.|Find the five souls in the realm beyond the portal.
+DASanguine 217-218 Bring Cyrodilic Brandy to the shrine.|Ask about the dinner at Castle Leyawiin.
+DASheogorath 218-219 Offer lettuce, yarn and a lesser soul gem.|Visit Border Watch and learn about the prophecy.
+DAVaermina 219-220 Bring a Black Soul Gem to the shrine and investigate Arkved’s Tower.
+DAHermaeusMora 220-221 Complete the other Daedric assignments and reach Blood of the Daedra.|Speak to Hermaeus Mora after the summons.

@@ -1,0 +1,117 @@
+{
+  "Main Quest": [
+    82,
+    4,
+    "MQ02"
+  ],
+  "Fighters Guild": [
+    138,
+    1,
+    "FGC01Rats"
+  ],
+  "Mages Guild": [
+    148,
+    4,
+    "MG00Join"
+  ],
+  "Thieves Guild": [
+    170,
+    4,
+    "TG11Heist"
+  ],
+  "Dark Brotherhood": [
+    187,
+    6,
+    "Dark01Knife"
+  ],
+  "Arena": [
+    205,
+    2,
+    "ArenaDialogue"
+  ],
+  "Daedric Quests": [
+    209,
+    1,
+    "DAAzura"
+  ],
+  "Shivering Isles": [
+    339,
+    3,
+    "SE01Door"
+  ],
+  "Knights of the Nine": [
+    463,
+    3,
+    "NDPilgrim"
+  ],
+  "Official Add-ons": [
+    484,
+    6,
+    "DLCFrostcragSpire"
+  ],
+  "Master Training": [
+    222,
+    4,
+    "TrainingAcrobatics"
+  ],
+  "Homes": [
+    301,
+    2,
+    "HouseBruma"
+  ],
+  "Anvil": [
+    232,
+    4,
+    "MS02"
+  ],
+  "Bravil": [
+    237,
+    2,
+    "MS06"
+  ],
+  "Bruma": [
+    240,
+    4,
+    "MS12"
+  ],
+  "Cheydinhal": [
+    244,
+    2,
+    "MS13"
+  ],
+  "Chorrol": [
+    245,
+    1,
+    "MS16"
+  ],
+  "City & Regional": [
+    278,
+    2,
+    "MS46"
+  ],
+  "Imperial City": [
+    258,
+    1,
+    "MS31"
+  ],
+  "Kvatch": [
+    83,
+    2,
+    "MS48"
+  ],
+  "Leyawiin": [
+    263,
+    4,
+    "MS91"
+  ],
+  "Settlements & Wilderness": [
+    271,
+    6,
+    "SQ01"
+  ],
+  "Skingrad": [
+    265,
+    1,
+    "MS38"
+  ]
+}

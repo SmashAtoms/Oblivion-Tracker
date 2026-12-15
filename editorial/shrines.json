@@ -1,0 +1,62 @@
+{
+  "DAAzura": {
+    "level": "2",
+    "reward": "Azura’s Star"
+  },
+  "DABoethia": {
+    "level": "20",
+    "reward": "Goldbrand"
+  },
+  "DAClavicusVile": {
+    "level": "20",
+    "reward": "Masque of Clavicus Vile"
+  },
+  "DAHircine": {
+    "level": "17",
+    "reward": "Savior’s Hide"
+  },
+  "DAMalacath": {
+    "level": "10",
+    "reward": "Volendrung"
+  },
+  "DAMephala": {
+    "level": "15",
+    "reward": "Ebony Blade"
+  },
+  "DAMeridia": {
+    "level": "10",
+    "reward": "Ring of Khajiiti"
+  },
+  "DAMolagBal": {
+    "level": "17",
+    "reward": "Mace of Molag Bal"
+  },
+  "DANamira": {
+    "level": "5",
+    "reward": "Ring of Namira"
+  },
+  "DANocturnal": {
+    "level": "10",
+    "reward": "Skeleton Key"
+  },
+  "DAPeryite": {
+    "level": "10",
+    "reward": "Spell Breaker"
+  },
+  "DASanguine": {
+    "level": "8",
+    "reward": "Sanguine Rose"
+  },
+  "DASheogorath": {
+    "level": "2",
+    "reward": "Wabbajack"
+  },
+  "DAVaermina": {
+    "level": "5",
+    "reward": "Skull of Corruption"
+  },
+  "DAHermaeusMora": {
+    "level": "20+",
+    "reward": "Oghma Infinium"
+  }
+}

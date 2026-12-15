@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect to Oblivion Atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;min-height:100vh;padding:20px;color:#f8e9ce;background:radial-gradient(ellipse at top,#4e321e,#170e09 76%);font:17px/1.5 system-ui,sans-serif}main{width:min(100%,420px);padding:32px;background:#281a10;border:1px solid #a77f43;box-shadow:inset 0 0 0 5px #20140c,0 14px 55px #0007}h1{font:normal 32px Georgia;margin:14px 0}small{font:15px Georgia;letter-spacing:3px;color:#dfbb77;text-transform:uppercase}p{color:#d3bd99}input,button{width:100%;border-radius:4px;margin-top:10px;padding:12px;border:1px solid #a47b42}input{background:#170e09;color:#fee7b2;letter-spacing:.22em;font:28px monospace;text-align:center}button{font:bold 17px system-ui;background:#edca8d;color:#412810;cursor:pointer}input:focus,button:focus{outline:2px solid #fff1ca;outline-offset:3px}[role=alert]{color:#ffba93}
+</style>
+<main>
+<small>Oblivion Atlas</small>
+<h1>Connect your journal</h1>
+<p>On your gaming PC, open Atlas and go to <b>Settings → Second PC</b>. Enter the code shown there.</p>
+<form method="post" action="/pair">
+<label>Pairing code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" required maxlength="8" placeholder="00000000" autofocus></label>
+<p role="alert">{{message}}</p>
+<button>Connect to Atlas</button>
+</form>
+<p>Use only on your trusted home network. This connection uses unencrypted HTTP.</p>
+</main>
+</html>

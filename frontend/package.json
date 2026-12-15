@@ -1,0 +1,31 @@
+{
+  "name": "oblivion-atlas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "react": "19.2.1",
+    "react-dom": "19.2.1",
+    "@tanstack/react-query": "5.90.10",
+    "leaflet": "1.9.4",
+    "lucide-react": "0.554.0",
+    "@fontsource/cinzel": "5.2.6",
+    "@fontsource/lora": "5.2.6",
+    "@fontsource/source-sans-3": "5.2.6"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/react": "19.2.5",
+    "@types/react-dom": "19.2.3",
+    "@types/leaflet": "1.9.21",
+    "vite": "7.2.2",
+    "vitest": "4.0.9",
+    "@playwright/test": "1.56.1",
+    "@testing-library/react": "16.3.0",
+    "jsdom": "27.2.0"
+  }
+}

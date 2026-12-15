@@ -1,0 +1,936 @@
+import { useEffect, useState, useRef, ReactNode, CSSProperties } from 'react'
+import {
+  Check,
+  ChevronRight,
+  ChevronLeft,
+  Search,
+  Star,
+  X,
+  ArrowUpRight,
+  Link2,
+  MapPin,
+  BookOpen,
+} from 'lucide-react'
+import {
+  api,
+  Row,
+  labels,
+  pages,
+  verbs,
+  useAtlas,
+  param,
+  query,
+  pretty,
+  fmt,
+  tabs,
+  choose,
+} from './data'
+export function Meter({ n, d }: { n: number; d: number }) {
+  return (
+    <div
+      className="meter"
+      role="progressbar"
+      aria-label="Progress"
+      aria-valuenow={n}
+      aria-valuemax={d}
+    >
+      <i style={{ width: (d ? (100 * n) / d : 0) + '%' }} />
+    </div>
+  )
+}
+export function Modal({
+  children,
+  close,
+  label,
+  small = false,
+}: {
+  children: ReactNode
+  close: () => void
+  label: string
+  small?: boolean
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const el = ref.current!
+    el.showModal()
+    el.querySelector<HTMLInputElement>(
+      'input[type=search],input[name=profileName]',
+    )?.focus()
+    return () => el.close()
+  }, [])
+  return (
+    <dialog
+      aria-label={label}
+      ref={ref}
+      className={small ? 'modal small' : 'modal'}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) close()
+      }}
+    >
+      <section>
+        <button
+          autoFocus={false}
+          aria-label="Close"
+          className="close icon"
+          onClick={close}
+        >
+          <X />
+        </button>
+        {children}
+      </section>
+    </dialog>
+  )
+}
+export function Chips({
+  options,
+  active,
+  set,
+}: {
+  options: any[]
+  active: string
+  set: (s: string) => void
+}) {
+  return (
+    <div className="chips">
+      {options.map((o) => {
+        let [id, name] = Array.isArray(o) ? o : [o, pretty(o)]
+        return (
+          <button key={id} aria-pressed={active === id} onClick={() => set(id)}>
+            {name}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+export function Result({ r, mini = false }: { r: Row; mini?: boolean }) {
+  const { open, change, busy } = useAtlas()
+  const [optimistic, set] = useState<boolean | null>(null)
+  const done = optimistic ?? !!r.state.done
+  const multi = r.type === 'items' && r.variants > 1
+  const info =
+    r.type === 'items'
+      ? multi
+        ? r.variants + ' variants'
+        : r.form
+      : r.type === 'quests' &&
+          r.state.status &&
+          r.state.status !== 'not_started'
+        ? pretty(r.state.status)
+        : ''
+
+  return (
+    <div className={'entry ' + (done ? 'done' : '')}>
+      {r.type !== 'items' && (
+        <button
+          className="check"
+          role="checkbox"
+          aria-checked={done}
+          aria-label={verbs[r.type] + ' · ' + r.name}
+          disabled={!!busy}
+          onClick={async () => {
+            if (multi) return open(r)
+            set(!done)
+            try {
+              await change(r, { done: !done })
+            } finally {
+              set(null)
+            }
+          }}
+        >
+          <span>{done && <Check size={16} />}</span>
+        </button>
+      )}
+      <button className="entrybody" onClick={() => open(r)}>
+        {r.type === 'quests' && (
+          <img
+            alt=""
+            className="rowIcon"
+            loading="lazy"
+            src={api + 'art/icon/' + r.id}
+          />
+        )}
+        <span>
+          {r.name}
+          {r.state.favorite && (
+            <Star className="gold" size={14} fill="currentColor" />
+          )}
+          {r.state.notes && <BookOpen size={15} />}
+        </span>
+        {!mini && <small>{r.category}</small>}
+        {info && !mini && <small>{info}</small>}
+
+        <ChevronRight size={16} />
+      </button>
+    </div>
+  )
+}
+export function Notes({
+  initial,
+  save,
+  height = 110,
+  label = 'Personal notes',
+}: {
+  initial: string
+  save: (v: string) => Promise<any>
+  height?: number
+  label?: string
+}) {
+  const [v, set] = useState(initial || '')
+  const lastSaved = useRef(initial || '')
+  useEffect(() => {
+    const previous = lastSaved.current
+    lastSaved.current = initial || ''
+    set((draft) => (draft === previous ? initial || '' : draft))
+  }, [initial])
+  return (
+    <div className="notes">
+      <textarea
+        aria-label={label}
+        style={{ height }}
+        maxLength={12000}
+        value={v}
+        onChange={(e) => set(e.target.value)}
+        placeholder="Write a reminder for your next session…"
+      />
+      <div className="end">
+        <button
+          className="soft"
+          disabled={v === (initial || '')}
+          onClick={() => save(v)}
+        >
+          Save notes
+        </button>
+      </div>
+    </div>
+  )
+}
+// Keep the subject in frame when landscape cards are cropped to fit the grid.
+const framing: Record<string, CSSProperties> = {
+  'Main Quest': { objectPosition: '50% 33%', filter: 'brightness(1.14)' },
+  'Fighters Guild': { objectPosition: '50% 32%' },
+  'Mages Guild': { objectPosition: '50% 60%', filter: 'brightness(1.45)' },
+  'Thieves Guild': { objectPosition: '65% 44%', filter: 'brightness(1.48)' },
+  'Dark Brotherhood': { objectPosition: '50% 90%', filter: 'brightness(1.85)' },
+  Arena: { objectPosition: '50% 24%' },
+  'Daedric Quests': { objectPosition: '50% 5%' },
+  'Shivering Isles': { objectPosition: '50% 62%' },
+  'Knights of the Nine': { objectPosition: '50% 36%' },
+  'Official Add-ons': { objectPosition: '50% 28%' },
+  'Master Training': { objectPosition: '50% 34%' },
+  'Imperial City': { objectPosition: '60% 25%' },
+  Cheydinhal: { filter: 'brightness(1.25)' },
+  Kvatch: { objectPosition: '50% 76%', filter: 'brightness(1.2)' },
+}
+
+function JournalImage({
+  name,
+  header = false,
+}: {
+  name: string
+  header?: boolean
+}) {
+  const { data } = query('art/journal')
+  const [failed, fail] = useState(false)
+  if (failed || !data?.includes(name)) return null
+  return (
+    <img
+      className={header ? 'groupPicture' : 'painting'}
+      alt=""
+      loading={header || name === 'Main Quest' ? 'eager' : 'lazy'}
+      src={api + 'art/journal/' + encodeURIComponent(name)}
+      style={framing[name]}
+      onError={() => fail(true)}
+    />
+  )
+}
+
+function QuestCategory({ group }: { group: Row }) {
+  const { name, done, total } = group
+  return (
+    <a
+      href={'#quests/' + encodeURIComponent(name)}
+      className={'card category' + (name === 'Main Quest' ? ' featured' : '')}
+    >
+      <JournalImage name={name} />
+      <div className="categoryCaption">
+        <div className="line">
+          <strong>{name}</strong>
+          <ChevronRight aria-hidden="true" />
+        </div>
+        <div className="line">
+          <Meter n={done} d={total} />
+          <small>
+            {done} / {total}
+          </small>
+        </div>
+      </div>
+    </a>
+  )
+}
+
+export function CategoryGrid() {
+  const { summary } = useAtlas()
+  const ref = query('reference/index').data
+  const [term, find] = useState('')
+  const fold = (v: string) => v.toLowerCase().replaceAll('’', "'").trim()
+  const needle = fold(term)
+  const matches: Row[] = needle
+    ? Object.values<Row>(ref?.articles || {})
+        .filter((a) =>
+          fold([a.name, a.category, a.ed, ...a.steps].join(' ')).includes(
+            needle,
+          ),
+        )
+        .sort(
+          (a, b) =>
+            Number(fold(b.name).startsWith(needle)) -
+              Number(fold(a.name).startsWith(needle)) || a.order - b.order,
+        )
+    : []
+  const groups: Row[] = summary.groups.quests
+  const order: Record<string, string[]> = {
+    Questlines: [
+      'Main Quest',
+      'Fighters Guild',
+      'Mages Guild',
+      'Thieves Guild',
+      'Dark Brotherhood',
+      'Arena',
+      'Daedric Quests',
+    ],
+    'Expansions & add-ons': [
+      'Shivering Isles',
+      'Knights of the Nine',
+      'Official Add-ons',
+    ],
+    'Other pursuits': ['Master Training', 'Homes'],
+  }
+  const byName = new Map(groups.map((g) => [g.name, g]))
+  const named = new Set(Object.values(order).flat())
+  const regions = ['City & Regional', 'Settlements & Wilderness']
+  order['Cities & regions'] = groups
+    .map((g) => g.name)
+    .filter((name) => !named.has(name))
+    .sort((a, b) => Number(regions.includes(a)) - Number(regions.includes(b)))
+  return (
+    <>
+      <div className="pagehead journalHeading">
+        <h1>Quest journal</h1>
+        <div className="searchbox journalSearch">
+          <Search />
+          <input
+            type="search"
+            aria-label="Search quests and walkthroughs"
+            placeholder="Find a quest, place or person…"
+            value={term}
+            onChange={(e) => find(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && matches.length) {
+                e.preventDefault()
+                choose('quest/' + matches[0].ed)
+              }
+              if (e.key === 'Escape') find('')
+            }}
+          />
+        </div>
+        <a className="soft" href="#quests/all">
+          All quests <ChevronRight />
+        </a>
+      </div>
+      {needle ? (
+        <div className="finder">
+          <div className="line split">
+            <span role="status">
+              {!ref
+                ? 'Searching…'
+                : matches.length +
+                  ' ' +
+                  (matches.length === 1 ? 'match' : 'matches') +
+                  ' in titles and quick walkthroughs'}
+            </span>
+            <button className="link" onClick={() => find('')}>
+              Clear search
+            </button>
+          </div>
+          {matches.map((a) => {
+            const cue = a.steps.find((v: string) => fold(v).includes(needle))
+            return (
+              <a href={'#quest/' + a.ed} key={a.id} className="related">
+                <img
+                  className="rowIcon"
+                  src={api + 'art/icon/' + a.id}
+                  alt=""
+                  loading="lazy"
+                />
+                <div>
+                  <strong>{a.name}</strong>
+                  <small>
+                    {a.category}
+                    {cue ? ' · ' + cue : ''}
+                  </small>
+                </div>
+                <ChevronRight size={18} />
+              </a>
+            )
+          })}
+        </div>
+      ) : (
+        Object.entries(order).map(([label, names]) => {
+          const rows = names.flatMap((name) => byName.get(name) ?? [])
+          return (
+            rows.length > 0 && (
+              <section className="questSection" key={label}>
+                <h3>{label}</h3>
+                <div className="categories">
+                  {rows.map((g) => (
+                    <QuestCategory group={g} key={g.name} />
+                  ))}
+                </div>
+              </section>
+            )
+          )
+        })
+      )}
+    </>
+  )
+}
+export function useFilters(key: string) {
+  const initial = () => JSON.parse(sessionStorage.getItem(key) || '{}')
+  const [values, set] = useState<Row>(initial)
+  function update(x: Row) {
+    const next = { ...values, cursor: 0, ...x }
+    set(next)
+    sessionStorage.setItem(key, JSON.stringify(next))
+  }
+  return [values, update] as const
+}
+export function Filters({
+  kind,
+  f,
+  update,
+  fixed = false,
+}: {
+  kind: string
+  f: Row
+  update: (x: Row) => void
+  fixed?: boolean
+}) {
+  const { summary } = useAtlas()
+  const groups = summary.groups[kind] || []
+  const extra: Row = {
+    quests: ['in_progress', 'failed', 'blocked'],
+    items: ['leveled', 'enchanted'],
+    people: [],
+    locations: ['cleared'],
+  }
+
+  return (
+    <div className="filters">
+      <div className="line wrap">
+        <div className="searchbox">
+          <Search />
+          <input
+            type="search"
+            aria-label={'Filter ' + labels[kind]}
+            value={f.q || ''}
+            onChange={(e) => update({ q: e.target.value })}
+            placeholder={'Search ' + labels[kind].toLowerCase() + '…'}
+          />
+        </div>
+        {!fixed && (
+          <select
+            aria-label="Category"
+            value={f.category || ''}
+            onChange={(e) => update({ category: e.target.value })}
+          >
+            <option value="">
+              All {kind === 'people' ? 'classes' : 'categories'}
+            </option>
+            {groups.map((g: Row) => (
+              <option key={g.name}>{g.name}</option>
+            ))}
+          </select>
+        )}
+        {kind === 'quests' && (
+          <select
+            aria-label="Sort quests"
+            value={f.sort || 'journal'}
+            onChange={(e) => update({ sort: e.target.value })}
+          >
+            <option value="journal">
+              {f.category === 'Main Quest' ? 'Questline order' : 'Guide order'}
+            </option>
+            <option value="name">Name A–Z</option>
+          </select>
+        )}
+      </div>
+      <Chips
+        options={[
+          ...tabs.slice(0, 2),
+          ['completed', verbs[kind]],
+          ...extra[kind],
+          'favorite',
+        ]}
+        active={f.status || 'all'}
+        set={(status) => update({ status })}
+      />
+    </div>
+  )
+}
+export function List({
+  kind,
+  group = '',
+  preset = '',
+  title = '',
+}: {
+  kind: string
+  group?: string
+  preset?: string
+  title?: string
+}) {
+  const { cid } = useAtlas()
+  const [f, update] = useFilters('filter:' + kind + group + preset)
+  const opts = {
+    ...f,
+    character_id: cid,
+    source: undefined,
+    category: group || f.category,
+    browse: kind === 'search' || undefined,
+    status: preset || f.status,
+  }
+  const { data, error, isLoading } = query(kind + '?' + param(opts))
+  const cursor = f.cursor || 0
+  return (
+    <>
+      {!preset && (
+        <>
+          <div className="pagehead">
+            {group && <JournalImage name={group} header key={group} />}
+            <div style={{ flex: 1 }}>
+              {kind === 'quests' && (
+                <a className="back" href="#quests">
+                  <ChevronLeft /> Quest journal
+                </a>
+              )}
+              <h1>{title || group || labels[kind]}</h1>
+            </div>
+            {data && <small>{fmt(data.total)} entries</small>}
+          </div>
+          <Filters
+            kind={kind}
+            f={{ ...f, category: opts.category }}
+            update={update}
+            fixed={!!group}
+          />
+        </>
+      )}
+      {preset && (
+        <div className="searchbox">
+          <Search />
+          <input
+            type="search"
+            aria-label="Filter entries"
+            placeholder="Filter entries…"
+            value={f.q || ''}
+            onChange={(e) => update({ q: e.target.value })}
+          />
+        </div>
+      )}
+      <div className={kind === 'quests' ? 'card list questlist' : 'card list'}>
+        {isLoading ? (
+          <p>Opening journal…</p>
+        ) : error ? (
+          <p>{error.message}</p>
+        ) : !data?.rows.length ? (
+          <p>
+            {preset
+              ? 'Entries you save will appear here.'
+              : 'No matches. Try another search or filter.'}
+          </p>
+        ) : (
+          data.rows.map((r: Row) => <Result key={r.id} r={r} />)
+        )}
+      </div>
+      {data && (data.total > 45 || cursor > 0) && (
+        <div className="pagination">
+          <button
+            className="soft"
+            disabled={!cursor}
+            onClick={() => {
+              update({ cursor: Math.max(0, cursor - 45) })
+              window.scrollTo(0, 0)
+            }}
+          >
+            Previous
+          </button>
+          <small>
+            {cursor + 1}–{Math.min(cursor + 45, data.total)} of{' '}
+            {fmt(data.total)}
+          </small>
+          <button
+            className="soft"
+            disabled={cursor + 45 >= data.total}
+            onClick={() => {
+              update({ cursor: cursor + 45 })
+              window.scrollTo(0, 0)
+            }}
+          >
+            Next
+          </button>
+        </div>
+      )}
+    </>
+  )
+}
+function Facts({ info }: { info: Row }) {
+  return (
+    <dl className="facts">
+      {Object.entries(info).map(([k, v]) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+function ItemFacts({ r }: { r: Row }) {
+  const { summary } = useAtlas()
+  const tiers: Row[] = r.variants || [r]
+  const heroLevel = Number(summary.character.level)
+  const eligible = tiers.filter((t) => t.level <= heroLevel)
+  const initial = eligible.at(-1) || tiers[0]
+  const [chosen, chooseTier] = useState(initial.id)
+  const current = tiers.find((t) => t.id === chosen) || initial
+  const cols = Array.from(
+    new Set<string>(tiers.flatMap((t) => Object.keys(t.info))),
+  ).filter(
+    (k) => !['Type', 'Enchantment', 'Effects', 'Effect codes'].includes(k),
+  )
+  const effects =
+    current.info.Effects ||
+    current.info['Effect codes'] ||
+    current.info.Enchantment
+  return (
+    <div className="itemEntry">
+      <div className="itemSubhead">
+        <h3>{current.info.Type || r.category}</h3>
+        {r.variants && (
+          <select
+            aria-label="Item level"
+            value={chosen}
+            onChange={(e) => chooseTier(e.target.value)}
+          >
+            {tiers.map((v) => (
+              <option value={v.id} key={v.id}>
+                Level {v.level}
+                {v.id === initial.id ? ' · Default' : ''}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+      <div className="numericFacts">
+        {cols.map((k) => (
+          <div key={k}>
+            <small>{k}</small>
+            <b>{current.info[k] ?? '—'}</b>
+          </div>
+        ))}
+      </div>
+      {effects && (
+        <div className="enchantNote">
+          <h3>Effects</h3>
+          {effects}
+        </div>
+      )}
+      {r.variants && (
+        <>
+          <h3>Stats by level</h3>
+          <div className="scrollTable">
+            <table className="tiers">
+              <thead>
+                <tr>
+                  <th scope="col">Level</th>
+                  {cols.map((k) => (
+                    <th key={k} scope="col">
+                      {k}
+                    </th>
+                  ))}
+                  {effects && <th scope="col">Effects</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {tiers.map((t) => (
+                  <tr
+                    key={t.id}
+                    className={current.id === t.id ? 'currentTier' : ''}
+                    onClick={() => chooseTier(t.id)}
+                  >
+                    <th scope="row">
+                      <button
+                        aria-pressed={current.id === t.id}
+                        onClick={() => chooseTier(t.id)}
+                      >
+                        {t.level}
+                      </button>
+                    </th>
+                    {cols.map((k) => (
+                      <td key={k}>{t.info[k] ?? '—'}</td>
+                    ))}
+                    {effects && (
+                      <td>
+                        {t.info.Effects ||
+                          t.info['Effect codes'] ||
+                          t.info.Enchantment ||
+                          '—'}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <small>
+            Selected tier · {current.form}. The default uses your character’s
+            level.
+          </small>
+        </>
+      )}
+    </div>
+  )
+}
+export function Detail({ target, close }: { target: Row; close: () => void }) {
+  const { cid, change, open, busy, toast } = useAtlas()
+  const { data: r, error } = query(
+    target.type + '/' + target.id + '?character_id=' + cid,
+  )
+  const s = r?.state
+  const external: Row = {
+    quests: 'Quests',
+    locations: 'Maps',
+    people: r?.name?.replaceAll(' ', '_'),
+    items: r?.sig === 'ARMO' ? 'Armor' : r?.sig === 'WEAP' ? 'Weapons' : '',
+  }
+  return (
+    <Modal close={close} label="Journal entry">
+      {!r ? (
+        <p>{error?.message || 'Opening entry…'}</p>
+      ) : (
+        <>
+          <div className="eyebrow">
+            {r.category}
+            {r.type === 'items' && '   ·   ' + r.form}
+          </div>
+          <h2 className="name">
+            {r.type === 'items' && (
+              <img
+                className="objectIcon"
+                alt=""
+                src={api + 'art/icon/' + r.id}
+              />
+            )}
+            {r.name}
+          </h2>
+          <div className="line wrap">
+            {r.type === 'locations' && (
+              <label className="tick">
+                <input
+                  type="checkbox"
+                  disabled={!!busy}
+                  checked={s.done}
+                  onChange={() => change(r, { done: !s.done })}
+                />
+                Discovered
+              </label>
+            )}
+            {r.type === 'locations' && (
+              <label className="tick">
+                <input
+                  type="checkbox"
+                  checked={s.cleared}
+                  onChange={() => change(r, { cleared: !s.cleared })}
+                />
+                Cleared
+              </label>
+            )}
+            <button
+              className={'soft ' + (s.favorite ? 'gold' : '')}
+              onClick={() => change(r, { favorite: !s.favorite })}
+            >
+              <Star size={16} fill={s.favorite ? 'currentColor' : 'none'} />
+              {s.favorite ? 'Favorited' : 'Favorite'}
+            </button>
+            {r.tags.map((t: string) => (
+              <small key={t}>{t}</small>
+            ))}
+          </div>
+          {toast && (
+            <div className="inlineNotice">
+              {toast.text}{' '}
+              {toast.action && (
+                <button className="link" onClick={toast.action}>
+                  {toast.label}
+                </button>
+              )}
+            </div>
+          )}
+          {r.type === 'items' ? (
+            <ItemFacts r={r} />
+          ) : (
+            Object.keys(r.info).length > 0 && <Facts info={r.info} />
+          )}
+          {r.world && (
+            <div className="line">
+              <MapPin size={16} />
+              {r.world}
+              <a
+                className="link"
+                href={'#locations/' + encodeURIComponent(r.id)}
+                onClick={close}
+              >
+                Show on map
+              </a>
+            </div>
+          )}
+          {r.type === 'people' && r.info['Recorded placement'] && (
+            <small>Static placement. Characters can travel.</small>
+          )}
+          {r.links.some((l: Row) => l.type !== 'people') && (
+            <>
+              <h3>Related entries</h3>
+              {r.links
+                .filter((l: Row) => l.type !== 'people')
+                .map((l: Row) => (
+                  <button
+                    key={l.id}
+                    className="related"
+                    onClick={() => open(l)}
+                  >
+                    <Link2 />
+                    {l.name}
+                    <small>{l.relation}</small>
+                  </button>
+                ))}
+            </>
+          )}
+          <h3>My notes</h3>
+          <Notes initial={s.notes} save={(notes) => change(r, { notes })} />
+          {r.type !== 'items' && (
+            <details>
+              <summary>Source &amp; identifiers</summary>
+              <p>
+                {r.plugin} · {r.sig} · {r.form}
+                <br />
+                {r.ed} · byte {r.offset}
+              </p>
+              <small>{r.sources.join(' · ')}</small>
+              <p>Provisional catalog. Missing relationships are unverified.</p>
+            </details>
+          )}
+          {external[r.type] && (
+            <a
+              className="back"
+              target="_blank"
+              rel="noreferrer"
+              href={'https://en.uesp.net/wiki/Oblivion:' + external[r.type]}
+            >
+              UESP · {r.type === 'people' ? r.name : external[r.type]}{' '}
+              <ArrowUpRight />
+            </a>
+          )}
+        </>
+      )}
+    </Modal>
+  )
+}
+export function SearchDialog({ close }: { close: () => void }) {
+  const { cid, open } = useAtlas()
+  const [q, set] = useState(''),
+    [type, filter] = useState(''),
+    [index, pick] = useState(0)
+  const { data, error } = query(
+    'search?' + param({ character_id: cid, q, type, limit: 20, browse: true }),
+    !!q.trim(),
+  )
+  const rows: Row[] = data?.rows || []
+  const go = (r: Row) => {
+    close()
+    open(r)
+  }
+  return (
+    <Modal close={close} label="Search the atlas">
+      <h2>Search the atlas</h2>
+      <div className="searchbox">
+        <Search />
+        <input
+          autoFocus
+          type="search"
+          aria-label="Global search"
+          value={q}
+          onChange={(e) => {
+            set(e.target.value)
+            pick(0)
+          }}
+          placeholder="Name, category, EditorID or FormID…"
+          onKeyDown={(e) => {
+            if (!rows.length) return
+            if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
+              e.preventDefault()
+              const n =
+                (index + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) %
+                rows.length
+              pick(n)
+              document
+                .getElementById('hit-' + n)
+                ?.scrollIntoView({ block: 'nearest' })
+            }
+            if (e.key === 'Enter' && rows[index]) {
+              e.preventDefault()
+              go(rows[index])
+            }
+          }}
+        />
+      </div>
+      <Chips
+        active={type}
+        set={(s) => {
+          filter(s)
+          pick(0)
+        }}
+        options={[
+          ['', 'All'],
+          ...Object.entries(labels).filter(([id]) => id !== 'people'),
+        ]}
+      />
+      <p>
+        {error?.message ||
+          (!q
+            ? 'Search across your local catalog.'
+            : data
+              ? fmt(data.total) + ' matches'
+              : 'Searching…')}
+      </p>
+      {rows.map((r, i) => {
+        const Icon = pages[r.type][1]
+        return (
+          <button
+            key={r.id}
+            id={'hit-' + i}
+            className={'related ' + (i === index ? 'focus' : '')}
+            onClick={() => go(r)}
+          >
+            <Icon />
+            {r.name}
+            <small>{r.category}</small>
+          </button>
+        )
+      })}
+    </Modal>
+  )
+}

@@ -1,0 +1,181 @@
+import hashlib
+from importlib import metadata
+from pathlib import Path
+import sys, zipfile, io
+
+here = Path(__file__).resolve().parent
+src = here.parents[1]
+if not __debug__:
+    raise RuntimeError(
+        "Run packaging without Python optimization so checks are enabled."
+    )
+assert (src / "backend/atlas/config.py").exists()
+assert (
+    sys.platform == "win32"
+    and sys.maxsize > (1 << 32)
+    and sys.version_info[:2] == (3, 12)
+)
+base = Path(sys.base_prefix)
+out = src / "dist"
+out.mkdir(exist_ok=True)
+release = out / "Oblivion-Atlas-v1.0.0-Windows-x64.zip"
+root = "Oblivion Atlas/"
+skip = {
+    "site-packages",
+    "__pycache__",
+    "test",
+    "tests",
+    "tkinter",
+    "ensurepip",
+    "turtledemo",
+    "idlelib",
+    "lib2to3",
+    "venv",
+    "distutils",
+}
+lib = io.BytesIO()
+with zipfile.ZipFile(lib, "w", compression=zipfile.ZIP_STORED) as libz:
+    for p in (base / "Lib").rglob("*.py"):
+        name = p.relative_to(base / "Lib")
+        if not skip.intersection(name.parts):
+            libz.write(p, name.as_posix())
+seen = set()
+with zipfile.ZipFile(
+    release, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
+) as z:
+
+    def add(name, data):
+        assert not Path(name).anchor and ".." not in Path(name).parts
+        assert not set(name.lower().split("/")).intersection(
+            {
+                "backups",
+                "catalogs",
+                "wallpapers",
+                "scenes",
+                "staging",
+                "exports",
+                ".git",
+                "user",
+            }
+        )
+        assert name.lower() not in seen, name
+        seen.add(name.lower())
+        if isinstance(data, Path):
+            data = data.read_bytes()
+        if isinstance(data, str):
+            data = data.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf8")
+        assert not any(
+            bad in data.lower()
+            for bad in (
+                str(Path.home()).lower().encode(),
+                str(Path.home()).lower().replace("\\", "/").encode(),
+            )
+        ), name
+        assert not name.lower().endswith(
+            (
+                ".sqlite",
+                ".sqlite3",
+                ".db",
+                ".esp",
+                ".bsa",
+                ".esm",
+                ".pdf",
+                ".ess",
+                ".sav",
+                ".pyc",
+                ".pyo",
+                ".webp",
+                ".jpg",
+                ".jpeg",
+                ".dds",
+                ".png",
+                ".env",
+                ".csv",
+                ".bak",
+                ".jsonl",
+            )
+        ), name
+        assert ".sqlite" not in name.lower() and not data.startswith(
+            b"SQLite format 3"
+        ), name
+        z.writestr(root + name, data)
+
+    for item in ("Read me.txt", "Start Atlas.cmd", "Get artwork.cmd"):
+        add(item, (here / item).read_text(encoding="utf8"))
+    for pattern in (
+        "backend/atlas/*.py",
+        "backend/atlas/pair.html",
+        "backend/migrations/001.sql",
+        "frontend/dist/index.html",
+        "frontend/dist/assets/index-*.js",
+        "frontend/dist/assets/index-*.css",
+        "frontend/dist/assets/*.woff*",
+        "editorial/classic.json",
+        "editorial/policy.json",
+        "editorial/illustrations.json",
+        "editorial/shrines.json",
+        "editorial/reading.tsv",
+        "docs/GUIDE.md",
+        "docs/THIRD_PARTY.md",
+        "docs/SOURCES_AND_LICENSES.md",
+    ):
+        sources = sorted(src.glob(pattern))
+        assert sources, pattern
+        for p in sources:
+            assert not p.is_symlink() and p.resolve().is_relative_to(src)
+            add("App/" + p.relative_to(src).as_posix(), p)
+    for helper in (
+        "Allow Atlas on private network.cmd",
+        "Remove Atlas firewall rule.cmd",
+    ):
+        add(helper, (src / helper).read_text(encoding="utf8"))
+    rt = "App/runtime/"
+    for f in (
+        "python.exe",
+        "python3.dll",
+        "python312.dll",
+        "vcruntime140.dll",
+        "vcruntime140_1.dll",
+        "LICENSE.txt",
+    ):
+        add(rt + f, base / f)
+    add(rt + "python312.zip", lib.getvalue())
+    add(rt + "python312._pth", "python312.zip\nDLLs\n.\npackages\n..\\backend\n")
+    for p in (base / "DLLs").iterdir():
+        if p.suffix.lower() not in (".pyd", ".dll") or p.name.startswith(
+            ("_test", "_tkinter", "_ctypes_test", "tk86", "tcl86")
+        ):
+            continue
+        add(rt + "DLLs/" + p.name, p)
+    packages = "annotated-doc annotated-types anyio click colorama fastapi h11 idna pillow pydantic pydantic_core pypdfium2 starlette typing-inspection typing_extensions uvicorn vdf".split()
+    versions = []
+    for name in packages:
+        dist = metadata.distribution(name)
+        versions.append(f"{name}=={dist.version}")
+        for file in dist.files:
+            if (
+                file.is_absolute()
+                or ".." in file.parts
+                or "__pycache__" in file.parts
+                or file.suffix in (".pyc", ".pyo")
+                or file.name in ("direct_url.json", "RECORD", "INSTALLER", "REQUESTED")
+            ):
+                continue
+            p = Path(dist.locate_file(file))
+            if p.is_file():
+                add(rt + "packages/" + file.as_posix(), p)
+    add(
+        rt + "components.txt",
+        f"CPython {sys.version.split()[0]} (Windows AMD64)\n"
+        + "\n".join(versions)
+        + "\n",
+    )
+print("Built", release.name, len(seen), release.stat().st_size, "bytes")
+with zipfile.ZipFile(release) as z:
+    assert z.testzip() is None
+    assert len(z.namelist()) == len(seen)
+digest = hashlib.sha256(release.read_bytes()).hexdigest()
+release.with_suffix(".zip.sha256").write_text(
+    f"{digest}  {release.name}\n", encoding="ascii"
+)
+print("SHA256", digest)

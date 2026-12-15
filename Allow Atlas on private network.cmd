@@ -1,0 +1,9 @@
+@echo off
+setlocal
+title Oblivion Atlas - Private network
+echo Run as administrator on the gaming PC while Second PC sharing is on.
+echo This allows only the active Atlas program on TCP 8766 from the local subnet
+echo on Windows Private networks. The rule remains until removed.
+echo.
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "$ErrorActionPreference='Stop'; $admin=[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()); if(-not $admin.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){throw 'Right-click this file and choose Run as administrator.'}; $h=Invoke-RestMethod -UseBasicParsing -Uri http://127.0.0.1:8765/api/v1/health -TimeoutSec 4; $s=Invoke-RestMethod -UseBasicParsing -Uri http://127.0.0.1:8765/api/v1/sharing -TimeoutSec 4; if($h.service -ne 'Oblivion Atlas' -or -not $s.active){throw 'Start sharing in Atlas first.'}; $addr=([uri]$s.url).Host; $owner=(Get-NetTCPConnection -LocalPort 8765 -LocalAddress 127.0.0.1 -State Listen).OwningProcess; $server=Get-NetTCPConnection -LocalPort 8766 -LocalAddress $addr -State Listen; if($server.OwningProcess -ne $owner){throw 'The Atlas listener does not match.'}; $program=(Get-Process -Id $owner).Path; if([IO.Path]::GetFileName($program) -ne 'python.exe'){throw 'Unexpected Atlas service.'}; $rule='OblivionAtlas-SecondPC-8766'; if(Get-NetFirewallRule -Name $rule -ErrorAction SilentlyContinue){throw 'The Atlas rule already exists. To move it, use Remove Atlas firewall rule.cmd first.'}; New-NetFirewallRule -Name $rule -DisplayName 'Oblivion Atlas - Second PC' -Direction Inbound -Action Allow -Enabled True -Profile Private -Program $program -Protocol TCP -LocalPort 8766 -RemoteAddress LocalSubnet -EdgeTraversalPolicy Block | Out-Null; Write-Host 'Rule added. Try the journal from your other PC now.'"
+pause

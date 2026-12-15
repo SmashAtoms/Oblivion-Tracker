@@ -1,0 +1,68 @@
+OBLIVION ATLAS  |  V1.0.0  |  Windows x64  |  Classic edition
+Unofficial personal companion for The Elder Scrolls IV Oblivion
+
+OPEN YOUR JOURNAL
+1. Use Extract All on the ZIP. Keep the App folder beside Start Atlas.cmd.
+2. Double-click Start Atlas.cmd. Atlas opens in your default browser.
+   If a browser does not appear, open http://127.0.0.1:8765/ on this PC.
+3. Keep the Atlas window open. Save any notes and press Ctrl+C in that
+   window to stop the server. Reopening the launcher reuses a running copy.
+
+No installation, administrator access, Node or separate Python is needed.
+Atlas starts in local-only mode. It does not run or modify the game.
+
+YOUR FIRST CHARACTER
+Install the classic Steam version of Oblivion on this PC. Remastered is
+detected but cannot be imported. Select Scan Steam, review the content
+and choose Build catalog. Leave Atlas running during the first import.
+Select Create character and enter your name. You start with no progress.
+
+There are no characters or saves in this download. Atlas stores journals
+under %LOCALAPPDATA%\OblivionAtlas. If you've used Atlas on this Windows
+account before, your existing journal will reopen automatically.
+Share the original ZIP with friends. Keep your data folder and backups private.
+
+USE A SECOND PC AS YOUR JOURNAL SCREEN
+Only launch Atlas on the gaming PC. Keep it awake and leave Atlas running.
+On the gaming PC choose Settings > Second PC > Start sharing.
+On your other PC open the displayed address in a browser on the same home
+network, then enter the eight-digit code. Select the same character.
+No installation or second copy of the game is needed on that PC.
+
+Use only on a trusted Private network. HTTP is unencrypted. Do not forward
+ports to the internet. Only one browser pairs at a time. Codes last ten
+minutes. Five failed attempts require a new code. Pairing lasts up to
+12 hours. Stop sharing or get a new code to disconnect the second PC.
+Sharing is off each time Atlas starts. Both browsers can edit all characters.
+Save notes on one PC before editing the same notes on the other.
+
+If the page is blocked by Windows Firewall, keep sharing on and right-click
+Allow Atlas on private network.cmd on the gaming PC. Choose Run as
+administrator. This permits the current Atlas program on TCP 8766 from the
+local subnet on Private networks only. To undo, right-click Remove Atlas
+firewall rule.cmd and run it as administrator. If you move this folder,
+recreate the rule for the new program location.
+
+MOVE THE HOST TO ANOTHER PC
+Install your classic Steam copy of Oblivion. Start Atlas, scan Steam,
+review the plugins and build the catalog. Remastered is detection-only.
+Create a character to access Settings > Backups.
+To transfer progress, first create a JSON backup on your old PC in
+Settings > Backups. Restore it on the new PC. Restoring adds characters.
+
+To get the journal scenes and backdrops, double-click Get artwork.cmd
+while online. This optional step uses the Elder Scrolls Wiki and the Steam
+galleries. You can reuse existing cached images offline. If a source
+changes, the journal still works without the corresponding picture.
+
+For the Prima page reader, keep your own matching 545-page PDF in Downloads
+under its original name:
+The Elder Scrolls IV Oblivion Game of the Year Prima Official Guide.pdf
+
+This download excludes game files, the guide PDF, screenshots, save files,
+personal progress and backups. See App\docs for guide notes, credits and
+licenses. The catalog is provisional and can include unreachable entries.
+
+If port 8765 is in use by another program, close that program or run
+App\runtime\python.exe -I -B -m atlas.desktop --port 8766
+from the extracted folder in a Windows command prompt.

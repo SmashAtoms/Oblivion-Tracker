@@ -1,0 +1,582 @@
+from .progress import *
+from .reading import GUIDE, item_facts, supplement
+from .equipment import EQUIPMENT
+from .catalog import verify, rebuild, fold
+from .steam import locate, scan, discover
+from fastapi import APIRouter, Query, Request, Body
+from fastapi.responses import FileResponse, Response
+from contextlib import closing
+import csv, io
+from PIL import Image, ImageOps
+
+router = APIRouter()
+Domain = Literal["quests", "items", "people", "locations"]
+
+
+def snap():
+    f = current()
+    if not f:
+        raise HTTPException(409, "Import a catalog in Settings.")
+    return f
+
+
+@contextmanager
+def catalog():
+    with closing(source_connection(snap() / "catalog.sqlite")) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("ATTACH DATABASE ? AS userdb", (path().as_uri() + "?mode=ro",))
+        yield db
+
+
+@router.get("/catalog/manifest")
+def manifest():
+    return read(current() / "manifest.json") if current() else None
+
+
+@router.get("/catalog/counts")
+def counts():
+    return read(snap() / "counts.json")
+
+
+@router.get("/catalog/issues")
+def issues():
+    return read(snap() / "issues.json")
+
+
+@router.get("/catalog/verify")
+def check():
+    try:
+        return verify(snap())["snapshot_id"]
+    except (OSError, ValueError, sqlite3.Error):
+        raise HTTPException(
+            409, "Failed integrity check. Restore the previous catalog."
+        )
+
+
+@router.get("/catalog/report")
+def report():
+    return FileResponse(
+        snap() / "validation-report.md", filename="validation-report.md"
+    )
+
+
+@router.get("/characters")
+def characters():
+    with connection() as db:
+        return [
+            profile(db, r[0])
+            for r in db.execute("SELECT id FROM characters ORDER BY created,rowid")
+        ]
+
+
+@router.post("/characters")
+def new(p: Profile):
+    snap()
+    with lock, connection(True) as db:
+        return create(db, p)
+
+
+@router.patch("/characters/{cid}")
+def change(cid: str, p: Profile):
+    with lock, connection(True) as db:
+        profile(db, cid)
+        db.execute(
+            "UPDATE characters SET profile=?,updated=? WHERE id=?",
+            (p.model_dump_json(), now(), cid),
+        )
+        return profile(db, cid)
+
+
+JOIN = (
+    " FROM entities e LEFT JOIN userdb.progress p ON p.entity=e.id AND p.character=? "
+)
+DONE = "coalesce(json_extract(p.state,'$.done'),0)"
+UNITS = "coalesce((select sum(value) from json_each(p.state,'$.quantities')),0)"
+
+
+def summary_row(row):
+    x = dict(row)
+    x["state"] = json.loads(x["state"]) if x.get("state") else {}
+    return x
+
+
+CARD = "e.id,e.name,e.type,e.category,e.editor,e.origin,e.ord,json_extract(e.payload,'$.form') AS form,json_array_length(e.payload,'$.sources') as variants,json_extract(e.payload,'$.world') AS world,p.state,coalesce(p.rev,0) as revision"
+
+
+@router.get("/characters/{cid}/summary")
+def summary(cid: str):
+    with catalog() as db:
+        char = profile(db, cid)
+        groups = {}
+        totals = {}
+        for row in db.execute(
+            "SELECT e.type,e.category,count(*) n,sum("
+            + DONE
+            + ") d"
+            + JOIN
+            + "GROUP BY e.type,e.category ORDER BY e.category",
+            (cid,),
+        ):
+            typ, cat, n, d = row
+            groups.setdefault(typ, []).append(dict(name=cat, total=n, done=d))
+            bucket = totals.setdefault(typ, [0, 0])
+            bucket[0] += d
+            bucket[1] += n
+        recent = [
+            summary_row(r)
+            for r in db.execute(
+                "SELECT "
+                + CARD
+                + JOIN
+                + "WHERE e.type!='people' AND p.rev>0 ORDER BY p.updated DESC,p.rowid DESC LIMIT 6",
+                (cid,),
+            )
+        ]
+        active = [
+            summary_row(r)
+            for r in db.execute(
+                "SELECT "
+                + CARD
+                + JOIN
+                + "WHERE e.type='quests' AND json_extract(p.state,'$.status') IN ('in_progress','repeatable_active') ORDER BY p.updated DESC LIMIT 5",
+                (cid,),
+            )
+        ]
+        nextq = [
+            summary_row(r)
+            for r in db.execute(
+                "SELECT "
+                + CARD
+                + JOIN
+                + "WHERE e.category='Main Quest' AND "
+                + DONE
+                + "=0 AND coalesce(json_extract(p.state,'$.status'),'not_started')='not_started' ORDER BY ord LIMIT 4",
+                (cid,),
+            )
+        ]
+        inv = db.execute(
+            "SELECT count(*),coalesce(sum("
+            + UNITS
+            + "),0)"
+            + JOIN
+            + "WHERE e.type='items' AND "
+            + UNITS
+            + ">0",
+            (cid,),
+        ).fetchone()
+        variants = db.execute(
+            "SELECT count(*)"
+            + JOIN
+            + "JOIN json_each(p.state,'$.acquired') a WHERE e.type='items' AND a.value=1",
+            (cid,),
+        ).fetchone()[0]
+        cleared = db.execute(
+            "SELECT count(*)"
+            + JOIN
+            + "WHERE e.type='locations' AND json_extract(p.state,'$.cleared')=1",
+            (cid,),
+        ).fetchone()[0]
+        lost = db.execute(
+            "SELECT count(*) FROM userdb.progress p WHERE character=? AND NOT EXISTS(SELECT 1 FROM entities WHERE id=p.entity)",
+            (cid,),
+        ).fetchone()[0]
+        return dict(
+            character=char,
+            groups=groups,
+            totals=totals,
+            grand=[
+                sum(totals.get(k, [0, 0])[i] for k in ("quests", "locations"))
+                for i in (0, 1)
+            ],
+            recent=recent,
+            active=active,
+            suggested=nextq,
+            inventory=list(inv),
+            variants=variants,
+            cleared=cleared,
+            orphans=lost,
+        )
+
+
+def conditions(status, q, category, kind, world, source):
+    terms = []
+    params = []
+    for col, arg in [
+        ("e.type", kind),
+        ("e.category", category),
+        ("json_extract(e.payload,'$.world')", world),
+        ("e.origin", source),
+    ]:
+        if arg:
+            terms.append(col + "=?")
+            params.append(arg)
+    filters = {
+        "completed": DONE + "=1",
+        "remaining": DONE + "=0",
+        "owned": UNITS + ">0",
+        "favorite": "json_extract(p.state,'$.favorite')=1",
+        "notes": "length(json_extract(p.state,'$.notes'))>0",
+        "cleared": "json_extract(p.state,'$.cleared')=1",
+        "leveled": "json_array_length(e.payload,'$.sources')>1",
+        "enchanted": "json_extract(e.payload,'$.enchantment') IS NOT NULL",
+    }
+    if status in filters:
+        terms.append(filters[status])
+    elif status and status != "all":
+        terms.append("coalesce(json_extract(p.state,'$.status'),'not_started')=?")
+        params.append(status)
+    if q and q.strip():
+        query = fold(q.strip())
+        parts = re.findall(r"\w+", query)
+        if parts and manifest()["fts"]:
+            terms.append(
+                "(instr(e.search,?)>0 OR e.rowid IN (SELECT rowid FROM names WHERE names MATCH ?))"
+            )
+            params.extend([query, " AND ".join('"' + s + '"*' for s in parts)])
+        else:
+            terms.append("instr(e.search,?)>0")
+            params.append(query)
+    return " WHERE " + (" AND ".join(terms) or "1"), params
+
+
+@router.get("/reference/equipment")
+def guide_equipment(character_id: str):
+    with catalog() as db:
+        profile(db, character_id)
+        params = [character_id, *EQUIPMENT]
+        fields = ",".join("?" for k in EQUIPMENT)
+        rows = db.execute(
+            "SELECT "
+            + CARD
+            + ",e.payload"
+            + JOIN
+            + f"WHERE e.type='items' AND e.origin='oblivion.esm' AND lower(e.editor) IN ({fields})",
+            params,
+        )
+        result = []
+        for row in rows:
+            item = summary_row(row)
+            item["info"] = json.loads(item.pop("payload"))["info"]
+            item.update(EQUIPMENT[item["editor"].casefold()])
+            result.append(item)
+        return sorted(result, key=lambda r: r["position"])
+
+
+@router.get("/search")
+@router.get("/quests")
+@router.get("/items")
+@router.get("/people")
+@router.get("/locations")
+def listing(
+    request: Request,
+    character_id: str,
+    q: str = Query("", max_length=150),
+    type: Domain | None = None,
+    category: str = "",
+    status: str = "",
+    world: str = "",
+    source: str = "",
+    cursor: int = Query(0, ge=0, le=1000000),
+    limit: int = Query(45, ge=1, le=100),
+    sort: Literal[
+        "journal",
+        "name",
+        "Damage",
+        "Armor",
+        "Value",
+        "Health",
+        "Weight",
+        "Speed",
+        "Reach",
+        "Quality",
+    ] = "journal",
+    descending: bool = False,
+    browse: bool = False,
+):
+    resource = request.url.path.split("/")[-1]
+    clause, params = conditions(
+        status, q, category, type if resource == "search" else resource, world, source
+    )
+    if resource == "search" and browse:
+        clause += " AND e.type!='people'"
+    sql = JOIN + clause
+    params = [character_id] + params
+    with catalog() as db:
+        profile(db, character_id)
+        total = db.execute("SELECT count(*)" + sql, params).fetchone()[0]
+        order = "e.ord," if sort == "journal" and not q else ""
+        if q:
+            order = "CASE WHEN lower(e.name)=lower(?) THEN 0 WHEN lower(e.name) LIKE lower(?) THEN 1 ELSE 2 END,"
+            params.extend([q, q + "%"])
+        if resource == "quests" and sort == "journal" and not q:
+            db.create_function(
+                "reading", 1, lambda ed: GUIDE.get(ed, {}).get("order", 10000)
+            )
+            order = "reading(e.editor),"
+        if resource == "items" and sort == "name" and descending:
+            order += "e.name COLLATE NOCASE DESC,"
+        if resource == "items" and sort not in ("journal", "name"):
+            more = supplement(snap())[0]
+            db.create_function(
+                "stat",
+                2,
+                lambda key, n: more.get(key, {}).get(sort, n),
+                deterministic=True,
+            )
+            field = f"json_extract(e.payload,'$.info.{sort}')"
+            if sort == "Value":
+                field = f"""coalesce({field},json_extract(e.payload,'$.info."Base value"'))"""
+            field = f"stat(e.id,{field})"
+            order = f"({field} IS NULL),{field} " + ("DESC," if descending else "ASC,")
+        rows = db.execute(
+            "SELECT "
+            + CARD
+            + (",e.payload" if resource == "items" else "")
+            + sql
+            + " ORDER BY "
+            + order
+            + "e.name COLLATE NOCASE,e.id LIMIT ? OFFSET ?",
+            params + [limit, cursor],
+        )
+        result = [summary_row(r) for r in rows]
+        if resource == "items":
+            folder = snap()
+            for row in result:
+                entity = json.loads(row.pop("payload"))
+                row["info"] = item_facts(entity, folder)
+                row["level"] = entity.get("level")
+        return dict(total=total, rows=result)
+
+
+@router.get("/maps/{world}/markers")
+def markers(
+    world: str,
+    character_id: str,
+    status: str = "",
+    category: str = "",
+    q: str = Query("", max_length=150),
+    source: str = "",
+):
+    clause, params = conditions(status, q, category, "locations", world, source)
+    with catalog() as db:
+        profile(db, character_id)
+        rows = db.execute(
+            "SELECT "
+            + CARD
+            + ",json_extract(e.payload,'$.x') x,json_extract(e.payload,'$.y') y"
+            + JOIN
+            + clause,
+            [character_id] + params,
+        )
+        return [summary_row(r) for r in rows]
+
+
+def get_entity(db, key, domain):
+    rec = db.execute(
+        "SELECT payload FROM entities WHERE id=? AND type=?", (key, domain)
+    ).fetchone()
+    if not rec:
+        raise HTTPException(404, "No matching entry in this catalog.")
+    return json.loads(rec[0])
+
+
+@router.get("/{domain}/{key}/detail")
+def details(domain: Domain, key: str, character_id: str):
+    with catalog() as db:
+        profile(db, character_id)
+        e = get_entity(db, key, domain)
+        s, rev = state(db, character_id, key)
+        if domain == "items":
+            item_facts(e, snap())
+        return dict(**e, state=s.model_dump(), revision=rev)
+
+
+@router.put("/characters/{cid}/quests/{key}/stages/{stage}")
+def set_stage(cid: str, key: str, stage: str, c: Change):
+    c.stage = stage
+    return apply(cid, "quests", key, c)
+
+
+@router.put("/characters/{cid}/quests/{key}/progress")
+def quest(cid: str, key: str, c: Change):
+    return apply(cid, "quests", key, c)
+
+
+@router.put("/characters/{cid}/{domain}/{key}")
+def apply(
+    cid: str,
+    domain: Literal[
+        "quests", "people", "items", "locations", "collection", "inventory"
+    ],
+    key: str,
+    c: Change,
+):
+    if domain in ("collection", "inventory"):
+        domain = "items"
+    with lock, catalog() as db:
+        return mutate(cid, key, c, get_entity(db, key, domain))
+
+
+@router.get("/characters/{cid}/export.csv")
+def export(cid: str):
+    with catalog() as db:
+        profile(db, cid)
+        s = io.StringIO()
+        out = csv.writer(s)
+        out.writerow(
+            ["type", "entity", "name", "category", "done", "status", "units", "notes"]
+        )
+        for row in db.execute(
+            "SELECT e.type,e.id,e.name,e.category,"
+            + DONE
+            + ",json_extract(p.state,'$.status'),"
+            + UNITS
+            + ",json_extract(p.state,'$.notes')"
+            + JOIN
+            + "ORDER BY e.type,e.name",
+            (cid,),
+        ):
+            out.writerow(
+                [
+                    "'" + x
+                    if isinstance(x, str)
+                    and x.lstrip().startswith(("=", "+", "-", "@"))
+                    else x
+                    for x in row
+                ]
+            )
+        return Response(
+            "\ufeff" + s.getvalue(),
+            media_type="text/csv",
+            headers={"Content-Disposition": "attachment; filename=atlas.csv"},
+        )
+
+
+@router.get("/backups")
+def backups():
+    return sorted(
+        [p.name for p in (root() / "backups").glob("atlas-*.json")], reverse=True
+    )
+
+
+@router.post("/backups")
+def save():
+    return backup()
+
+
+@router.get("/backups/{filename}")
+def download(filename: str):
+    p = root() / "backups" / filename
+    if filename not in backups() or p.resolve().parent != root() / "backups":
+        raise HTTPException(404)
+    return FileResponse(p, filename=filename)
+
+
+@router.post("/backups/restore-preview")
+def preview(b: Bundle):
+    return restore(b)
+
+
+@router.post("/backups/restore")
+def load_backup(b: Bundle, confirm: bool = False):
+    if not confirm:
+        raise HTTPException(400, "Confirm restore first.")
+    return restore(b, True)
+
+
+@router.post("/imports/scan")
+def inspect():
+    return [scan(e, d, b) for e, d, b in discover()]
+
+
+job = {"status": "idle", "step": ""}
+joblock = threading.Lock()
+cancel = threading.Event()
+
+
+@router.post("/imports/run")
+def run(profile: Literal["official", "base"] = "official"):
+    if not joblock.acquire(False):
+        raise HTTPException(409, "An import is already running.")
+    cancel.clear()
+    job.update(status="running", step="Scanning plugins")
+
+    def step(s):
+        if cancel.is_set():
+            raise InterruptedError()
+        job.update(step=s)
+
+    def work():
+        try:
+            tag = rebuild(step, profile)
+            job.update(status="ready", step=tag)
+        except InterruptedError:
+            job.update(status="cancelled", step="No catalog changes.")
+        except Exception as ex:
+            job.update(
+                status="failed",
+                step=type(ex).__name__
+                + " during "
+                + job["step"]
+                + ". Verify the game files and retry.",
+            )
+        finally:
+            joblock.release()
+
+    threading.Thread(target=work, daemon=True).start()
+    return job
+
+
+@router.get("/imports/current")
+def getjob():
+    return job
+
+
+@router.post("/imports/cancel")
+def stop():
+    cancel.set()
+    return job
+
+
+@router.get("/wallpapers")
+def wallpapers():
+    return [
+        p.name
+        for p in (root() / "assets/wallpapers").glob("*.jpg")
+        if re.fullmatch(r"[0-9a-f]{64}.jpg", p.name)
+    ]
+
+
+@router.get("/wallpapers/{name}")
+def wallpaper(name: str):
+    p = root() / "assets/wallpapers" / name
+    if name not in wallpapers() or p.resolve().parent != root() / "assets/wallpapers":
+        raise HTTPException(404)
+    return FileResponse(p, media_type="image/jpeg")
+
+
+@router.post("/wallpapers")
+async def add_wallpaper(req: Request):
+    buf = await req.body()
+    if len(buf) > 16000000:
+        raise HTTPException(413, "Choose a smaller image.")
+    try:
+        with Image.open(io.BytesIO(buf), formats=["JPEG", "PNG", "WEBP"]) as im:
+            if im.width * im.height > 32000000:
+                raise ValueError()
+            im.thumbnail((2560, 1440))
+            image = ImageOps.exif_transpose(im).convert("RGB")
+            name = hashlib.sha256(buf).hexdigest() + ".jpg"
+            folder = root() / "assets/wallpapers"
+            folder.mkdir(parents=True, exist_ok=True)
+            if folder.resolve() != folder or (folder / name).is_symlink():
+                raise ValueError()
+            image.save(folder / name, quality=90)
+            return name
+    except (OSError, ValueError, Image.DecompressionBombError):
+        raise HTTPException(422, "Use a valid JPEG, PNG or WebP under 32 megapixels.")
+
+
+@router.get("/{domain}/{key}")
+def item_detail(domain: Domain, key: str, character_id: str):
+    return details(domain, key, character_id)

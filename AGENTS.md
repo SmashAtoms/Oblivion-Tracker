@@ -1,0 +1,2 @@
+# Oblivion Atlas
+Work on the local companion only. Read game files without editing or running them. Keep exports, progress, private paths and game assets out of Git. Keep classic and remastered identities separate. Validate before activation. Do not count an unreviewed mapping as verified. Label fixtures DEMO. Use individual character IDs for writes and preserve backups and orphaned entries. Update docs/gates.json with the evidence and run affected tests before claiming a gate.
