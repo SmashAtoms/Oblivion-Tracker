@@ -121,7 +121,7 @@ test('classic local journal, isolated profile and responsive layout', async ({
   await expect(page.locator('.inlineNotice')).toContainText('Saved')
   await page.keyboard.press('Escape')
   await page.goto('/#quests')
-  await expect(page.locator('nav a[href="#people"]')).toHaveCount(0)
+  await expect(page.locator('nav a[href="#people"]')).toHaveCount(1)
   await expect(page.locator('.category')).toHaveCount(23)
   await expect(page.locator('.category.featured')).toContainText('Main Quest')
   await expect(page.locator('.category [role="progressbar"]')).toHaveCount(23)
@@ -170,10 +170,10 @@ test('classic local journal, isolated profile and responsive layout', async ({
   await page.getByLabel('Search quests and walkthroughs').press('Enter')
   await expect(page).toHaveURL(/#quest\/MQ02$/)
   await page.locator('.summaryText').getByText('Jauffre').click()
-  await expect(
-    page.getByRole('dialog').getByRole('heading', { name: 'Jauffre' }),
-  ).toBeVisible()
-  await page.keyboard.press('Escape')
+  await expect(page.locator('.personSheet h1')).toHaveText('Jauffre')
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+  await page.goBack()
+  await expect(page.locator('.summaryText')).toBeVisible()
   const metadata = await (await request.get('/api/v1/reference/index')).json()
   if (metadata.available) {
     await page.locator('.bookButton').first().click()
@@ -193,6 +193,7 @@ test('classic local journal, isolated profile and responsive layout', async ({
   }
   await page.locator('.summaryText').getByText('Weynon Priory').click()
   await expect(page.locator('.selectedPlace')).toBeVisible()
+  await page.getByLabel('Map layer').selectOption('Parchment')
   await expect
     .poll(() =>
       page

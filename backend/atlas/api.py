@@ -7,7 +7,9 @@ from .sharing import sharing, denied
 from typing import Literal
 import secrets, os, re
 
-app = FastAPI(title="Oblivion Atlas", version=__version__, docs_url=None, redoc_url=None)
+app = FastAPI(
+    title="Oblivion Atlas", version=__version__, docs_url=None, redoc_url=None
+)
 token = secrets.token_urlsafe(32)
 prefix = "/api/v1"
 revision = secrets.token_hex(12)
@@ -30,9 +32,8 @@ async def guard(req: Request, call_next):
     else:
         host = req.headers.get("host", "")
         origin = req.headers.get("origin")
-        if (
-            not re.fullmatch(r"(127\.0\.0\.1|localhost)(:[0-9]{1,5})?", host)
-            or (origin and origin != "http://" + host)
+        if not re.fullmatch(r"(127\.0\.0\.1|localhost)(:[0-9]{1,5})?", host) or (
+            origin and origin != "http://" + host
         ):
             return denied("Use the local Atlas page and refresh before retrying.")
     if req.method not in ("HEAD", "GET"):
@@ -41,8 +42,11 @@ async def guard(req: Request, call_next):
         if not sent.isascii() or not secrets.compare_digest(sent, expected):
             return denied("Refresh Atlas before retrying.")
     r = await call_next(req)
-    if (req.method in ("POST", "PUT", "PATCH") and r.status_code < 300
-            and req.url.path.startswith(prefix + "/characters")):
+    if (
+        req.method in ("POST", "PUT", "PATCH", "DELETE")
+        and r.status_code < 300
+        and req.url.path.startswith(prefix + "/characters")
+    ):
         revision = secrets.token_hex(12)
     r.headers.update(
         {
@@ -90,6 +94,8 @@ def sharing_control(request: Request, action: Literal["start", "renew", "stop"])
 
 
 from .art import router as artwork
+from .fieldbook import router as fieldbook
+from .terrain import router as terrain
 from .routes import router
 from .progress import init
 from contextlib import asynccontextmanager
@@ -106,6 +112,8 @@ async def lifespan(app):
 
 app.router.lifespan_context = lifespan
 app.include_router(artwork, prefix=prefix)
+app.include_router(fieldbook, prefix=prefix)
+app.include_router(terrain, prefix=prefix)
 app.include_router(router, prefix=prefix)
 app.mount(
     "/", StaticFiles(directory=PROJECT / "frontend/dist", html=True, check_dir=False)

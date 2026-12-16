@@ -1,4 +1,4 @@
-"""Open an extracted V1 on its own port and check first-run state."""
+"""Open an extracted V2 on its own port and check first-run state."""
 
 import json
 import os
@@ -16,7 +16,7 @@ def verify():
     package = (
         Path(__file__).resolve().parents[2]
         / "dist"
-        / "Oblivion-Atlas-v1.0.0-Windows-x64.zip"
+        / "Oblivion-Atlas-v2.0.0-Windows-x64.zip"
     )
     with tempfile.TemporaryDirectory(prefix="Atlas test ") as tmp:
         with zipfile.ZipFile(package) as z:
@@ -37,6 +37,18 @@ def verify():
         def api(route):
             return json.loads(get("api/v1/" + route))
 
+        subprocess.run(
+            [python, "-I", "-B", "-c", "from tools import community as c; assert c.sha(c.PROJECT / 'editorial/community-media.json') == c.MANIFEST_SHA"],
+            cwd=app, env=env, check=True,
+        )
+        assert (app / "Build guides.cmd").is_file()
+        assert not list((app / "App/frontend/dist").glob("atlas-*"))
+        if os.environ.get("ATLAS_RELEASE_MEDIA"):
+            media = app / "App/starter-media"
+            assert len(list((media / "photos").glob("*.jpg"))) == 1143
+            assert len(list((media / "cities").iterdir())) == 41
+            assert len(list((media / "scenes").glob("*.jpg"))) == 9
+            assert len(list((media / "scenes/journal").iterdir())) == 23
         cmd = [
             python,
             "-I",
@@ -61,7 +73,7 @@ def verify():
             else:
                 raise RuntimeError("Atlas did not serve the browser app.")
             health = api("health")
-            assert health["test_mode"] and health["version"] == "1.0.0"
+            assert health["test_mode"] and health["version"] == "2.0.0"
             assert api("sharing") == {"active": False}
             assert api("catalog/manifest") is None
             for route in ("characters", "backups", "wallpapers"):

@@ -11,6 +11,9 @@ import './style.css'
 import './guide.css'
 import './theme.css'
 import './folio.css'
+import './fieldbook.css'
+import './people.css'
+import './almanac.css'
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={client}>
     <App />

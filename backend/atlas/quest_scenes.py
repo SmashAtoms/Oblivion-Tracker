@@ -9,7 +9,7 @@ from urllib.request import urlopen
 
 from PIL import Image
 
-from .config import root, sha, write
+from .config import PROJECT, root, sha, write
 
 # Public File: titles from the community's Oblivion Remastered location gallery.
 FILES = {
@@ -60,15 +60,12 @@ def local(category):
     if category not in FILES:
         return None
     # Key files by source title so changing the selection never reuses a stale image.
-    base = folder() / Path(FILES[category]).stem
-    for ext in (".webp", ".png"):
-        path = base.with_suffix(ext)
-        if (
-            path.is_file()
-            and not path.is_symlink()
-            and path.resolve().parent == folder().resolve()
-        ):
-            return path
+    for directory in (folder(), PROJECT / "starter-media/scenes/journal"):
+        base = directory / Path(FILES[category]).stem
+        for ext in (".webp", ".png"):
+            path = base.with_suffix(ext)
+            if path.is_file() and not path.is_symlink() and path.resolve().parent == directory.resolve():
+                return path
     return None
 
 

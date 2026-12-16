@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse
 from PIL import Image
 
 from .catalog import source_connection
-from .config import root, sha
+from .config import PROJECT, root, sha
 from .progress import current
 from .reading import ART, reference, supplement
 from .scenery import SCENES
@@ -364,7 +364,10 @@ def skin(name: str):
 
 
 def scenes():
-    return Path(os.environ.get("ATLAS_SCENES", root() / "assets" / "scenes"))
+    if override := os.environ.get("ATLAS_SCENES"):
+        return Path(override)
+    local = root() / "assets" / "scenes"
+    return local if local.is_dir() else PROJECT / "starter-media/scenes"
 
 
 @router.get("/art/scenes")

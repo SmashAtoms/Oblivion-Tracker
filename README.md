@@ -2,11 +2,15 @@
 
 A personal quest journal, item guide and interactive map for **The Elder Scrolls IV: Oblivion**. Play on your gaming PC and use a second browser on your home network to check off quests and write notes. You can also run everything on one PC.
 
-**[Download V1.0.0 for Windows x64](https://github.com/SmashAtoms/Oblivion-Tracker/releases/download/v1.0.0/Oblivion-Atlas-v1.0.0-Windows-x64.zip)** · [Release notes](https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/v1.0.0) · [Connection help](docs/RUNBOOK.md#second-pc)
+**[Download V2.0.0 for Windows x64](https://github.com/SmashAtoms/Oblivion-Tracker/releases/download/v2.0.0/Oblivion-Atlas-v2.0.0-Windows-x64.zip)** · [Release notes](https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/v2.0.0) · [Connection help](docs/RUNBOOK.md#second-pc)
+
+## What's new in V2
+
+Browse full People profiles and City guides. The map adds roads, routes, interior maps and loot. The spell guide, illustrated character profile and individual journal entries expand the original tracker.
 
 ## Start a new journal
 
-Use a 64-bit Windows PC with the **classic Steam edition** installed. V1 detects Remastered but cannot build a catalog from it. Only the gaming PC needs the game and the download.
+Use a 64-bit Windows PC with the **classic Steam edition** installed. Atlas detects Remastered but cannot build a catalog from it. Only the gaming PC needs the game and the download.
 
 1. Extract the entire Windows ZIP. Double-click **Start Atlas.cmd** and keep its window open. If your browser doesn’t open, go to [your local Atlas](http://127.0.0.1:8765/).
 2. Choose **Scan Steam**, review the detected game and select **Build catalog**. This can take several minutes. Atlas reads the installed game files without editing them.
@@ -33,15 +37,13 @@ Only completed quests and discovered locations count toward progress. Tracking i
 
 ## Your data stays on your PC
 
-V1 ships without characters, game files, databases, screenshots, custom wallpapers, the guide PDF or backups. Atlas stores journals in `%LOCALAPPDATA%\OblivionAtlas`. **If you already use Atlas on this Windows account, your existing characters will reappear.** Reinstalling or moving the app folder leaves your progress intact.
+V2 includes shared artwork and starts with an empty journal on a fresh Windows account. Atlas stores journals in `%LOCALAPPDATA%\OblivionAtlas`. **If you already use Atlas on this Windows account, your existing characters will reappear.** Reinstalling or moving the app folder leaves your progress intact.
 
 To share Atlas, send the download link. Keep your data directory and backup files private. To move your own progress, use **Settings → Backups → Create backup** and follow the [transfer instructions](docs/RUNBOOK.md#data-and-transfer).
 
 ## Artwork on a fresh machine
 
-Double-click **Get artwork.cmd** while online to fetch optional quest scenes from the Elder Scrolls Wiki and backdrops from Steam. Refresh the journal after the download. The tracker works offline without these pictures.
-
-For page illustrations, supply your own matching Prima GOTY PDF. The [guide notes](docs/GUIDE.md) explain file placement, page coverage and map alignment. The map and interface textures come from your own classic installation.
+The Windows release includes shared quest scenes, profile backgrounds, People portraits, city views and city maps. After building the Classic catalog, run **Build guides.cmd** to link the bundled pictures to your installation and build the extra guides. That first guide import downloads the UESP text archive. The matching Prima GOTY PDF is optional and stays on your PC.
 
 ## Build from source
 

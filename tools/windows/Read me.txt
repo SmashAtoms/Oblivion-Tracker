@@ -1,4 +1,4 @@
-OBLIVION ATLAS  |  V1.0.0  |  Windows x64  |  Classic edition
+OBLIVION ATLAS  |  V2.0.0  |  Windows x64  |  Classic edition
 Unofficial personal companion for The Elder Scrolls IV Oblivion
 
 OPEN YOUR JOURNAL
@@ -10,6 +10,19 @@ OPEN YOUR JOURNAL
 
 No installation, administrator access, Node or separate Python is needed.
 Atlas starts in local-only mode. It does not run or modify the game.
+
+FIELD GUIDE
+Map > Guide opens the location directory. Search by place or treasure.
+The local index uses your installed game and, when available, your own
+matching GOTY Prima PDF. See App/docs/GUIDE.md for details.
+The gaming PC can verify local files, download checksums and delete a
+profile after confirming its name. Atlas verifies a backup before deletion.
+
+After building your catalog, run Build guides.cmd once on the gaming PC.
+It adds the A-Z People pages, Cities, local maps and interior loot.
+Allow about 350 MB of downloads from the UESP archives and 1 GB of disk
+space. The guides work offline afterwards. Refresh both browsers.
+Run it again after changing the catalog, adding the PDF or upgrading.
 
 YOUR FIRST CHARACTER
 Install the classic Steam version of Oblivion on this PC. Remastered is

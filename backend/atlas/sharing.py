@@ -17,9 +17,10 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from .config import PROJECT
 
-NETWORKS = tuple(ipaddress.ip_network(net) for net in (
-    "192.168.0.0/16", "172.16.0.0/12", "10.0.0.0/8"
-))
+NETWORKS = tuple(
+    ipaddress.ip_network(net)
+    for net in ("192.168.0.0/16", "172.16.0.0/12", "10.0.0.0/8")
+)
 PAIR_PAGE = (PROJECT / "backend/atlas/pair.html").read_text(encoding="utf8")
 COOKIE = "atlas_second_pc"
 PIN_LIFE = 600
@@ -30,7 +31,10 @@ def private_interface():
     """Require a preferred address on a Windows Private network with a gateway."""
     if os.name != "nt":
         raise ValueError("Second PC hosting requires Windows.")
-    exe = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    exe = (
+        Path(os.environ["SystemRoot"])
+        / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    )
     script = """
     $ErrorActionPreference='Stop'
     Get-NetConnectionProfile -NetworkCategory Private |
@@ -45,7 +49,9 @@ def private_interface():
     """
     result = subprocess.run(
         [str(exe), "-NoProfile", "-NonInteractive", "-Command", script],
-        timeout=15, check=True, capture_output=True,
+        timeout=15,
+        check=True,
+        capture_output=True,
         creationflags=subprocess.CREATE_NO_WINDOW,
     )
     found = json.loads(result.stdout or b"[]")
@@ -57,12 +63,15 @@ def private_interface():
 
 
 def denied(message="Open Second PC on the host to pair this browser.", status=403):
-    return JSONResponse({"detail": message}, status, headers={"Cache-Control": "no-store"})
+    return JSONResponse(
+        {"detail": message}, status, headers={"Cache-Control": "no-store"}
+    )
 
 
 def prompt(message="", status=200):
     return HTMLResponse(
-        PAIR_PAGE.replace("{{message}}", message), status,
+        PAIR_PAGE.replace("{{message}}", message),
+        status,
         headers={
             "Cache-Control": "no-store",
             "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; "
@@ -77,19 +86,24 @@ def permitted(method, path):
     if method in ("GET", "HEAD"):
         if not path.startswith("/api/"):
             return True
-        return bool(re.fullmatch(
-            r"/api/v1/(?:health|catalog/manifest|reference/(?:index|equipment)|"
-            r"characters(?:/[0-9a-f]{32}/summary)?|search|maps/[^/]+/markers|"
-            r"(?:quests|items|locations|people)(?:/[^/]+(?:/detail)?)?|art/.+)", path
-        ))
+        return bool(
+            re.fullmatch(
+                r"/api/v1/(?:health|catalog/manifest|reference/(?:index|equipment|fieldbook|directory|spells|roads|places/[^/]+)|"
+                r"characters(?:/[0-9a-f]{32}/summary)?|search|maps/[^/]+/markers|"
+                r"(?:quests|items|locations|people)(?:/[^/]+(?:/detail)?)?|art/.+)",
+                path,
+            )
+        )
     if method == "POST":
         return path == "/api/v1/characters"
     if method == "PATCH":
-        return bool(re.fullmatch(r"/api/v1/characters/[a-f0-9]{32}", path))
-    return method == "PUT" and bool(re.fullmatch(
-        r"/api/v1/characters/[0-9a-f]{32}/(?:quests|locations|items|people)/[^/]+",
-        path,
-    ))
+        return bool(re.fullmatch(r"/api/v1/characters/[a-f0-9]{32}(?:/notes)?", path))
+    return method == "PUT" and bool(
+        re.fullmatch(
+            r"/api/v1/characters/[0-9a-f]{32}/(?:quests|locations|items|people)/[^/]+",
+            path,
+        )
+    )
 
 
 class Pairing:
@@ -113,7 +127,9 @@ class Pairing:
         with self.lock:
             remaining = max(0, int(self.expires - time.monotonic()))
             return dict(
-                active=True, url="http://" + self.host + "/", remaining=remaining,
+                active=True,
+                url="http://" + self.host + "/",
+                remaining=remaining,
                 code=self.code if remaining and not self.peer else None,
                 connected=bool(self.peer and remaining),
             )
@@ -126,13 +142,20 @@ class Pairing:
                 self.failures += 1
                 if self.failures >= 5:
                     self.expires = 0
-                    return prompt("Too many attempts. Request a new code on your gaming PC.", 429)
-                return prompt("That code did not match. Check the eight digits and try again.", 403)
+                    return prompt(
+                        "Too many attempts. Request a new code on your gaming PC.", 429
+                    )
+                return prompt(
+                    "That code did not match. Check the eight digits and try again.",
+                    403,
+                )
             self.peer = ip
             self.code = None
             self.session = secrets.token_urlsafe(32)
             self.expires = time.monotonic() + SESSION_LIFE
-            response = RedirectResponse("/", status_code=303, headers={"Cache-Control": "no-store"})
+            response = RedirectResponse(
+                "/", status_code=303, headers={"Cache-Control": "no-store"}
+            )
             response.set_cookie(COOKIE, self.session, httponly=True, samesite="strict")
             return response
 
@@ -141,21 +164,34 @@ class Pairing:
         origin = req.headers.get("origin")
         ip = req.client.host if req.client else ""
         if (
-            not self.active or host != self.host
+            not self.active
+            or host != self.host
             or (origin and origin != "http://" + self.host)
-            or not ip or ipaddress.ip_address(ip) not in self.interface.network
+            or not ip
+            or ipaddress.ip_address(ip) not in self.interface.network
         ):
             return denied()
         if req.url.path == "/pair" and req.method == "POST":
-            if (origin != "http://" + self.host or int(req.headers.get("content-length", "0")) > 128
-                    or req.headers.get("content-type") != "application/x-www-form-urlencoded"):
+            if (
+                origin != "http://" + self.host
+                or int(req.headers.get("content-length", "0")) > 128
+                or req.headers.get("content-type")
+                != "application/x-www-form-urlencoded"
+            ):
                 return denied()
             body = await req.body()
-            return self.pair(ip, body.removeprefix(b"code=") if body.startswith(b"code=") else b"")
+            return self.pair(
+                ip, body.removeprefix(b"code=") if body.startswith(b"code=") else b""
+            )
         with self.lock:
             cookie = req.cookies.get(COOKIE, "")
-            if (ip != self.peer or not self.session or time.monotonic() >= self.expires
-                    or not cookie.isascii() or not secrets.compare_digest(cookie, self.session)):
+            if (
+                ip != self.peer
+                or not self.session
+                or time.monotonic() >= self.expires
+                or not cookie.isascii()
+                or not secrets.compare_digest(cookie, self.session)
+            ):
                 if req.method == "GET" and req.url.path == "/":
                     return prompt()
                 return denied(status=401)
@@ -198,8 +234,9 @@ class Sharing:
                     raise
             except (OSError, ValueError, subprocess.SubprocessError) as exc:
                 raise HTTPException(
-                    409, "Could not start sharing. Check that Windows shows a Private home "
-                    f"network and that port {port} is free."
+                    409,
+                    "Could not start sharing. Check that Windows shows a Private home "
+                    f"network and that port {port} is free.",
                 ) from exc
             pairing = Pairing(interface, port)
 
@@ -208,8 +245,14 @@ class Sharing:
                 await app(scope, receive, send)
 
             config = uvicorn.Config(
-                remote, host=str(interface.ip), port=port, lifespan="off",
-                log_config=None, access_log=False, proxy_headers=False, ws="none",
+                remote,
+                host=str(interface.ip),
+                port=port,
+                lifespan="off",
+                log_config=None,
+                access_log=False,
+                proxy_headers=False,
+                ws="none",
                 timeout_graceful_shutdown=2,
             )
             server = uvicorn.Server(config)

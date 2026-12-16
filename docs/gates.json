@@ -2,7 +2,7 @@
   {
     "id": "G00",
     "status": "passed",
-    "evidence": "tests/test_shell.py and tools/windows/test_download.py verified an empty journal, no imported catalog, no backups, no custom wallpapers and sharing off in fresh storage.",
+    "evidence": "tests/test_shell.py and tools/windows/test_download.py verified an empty journal, no imported catalog, no backups, no custom wallpapers and sharing off in fresh storage. The local V1.1 Windows package also passed the isolated fresh-install test.",
     "title": "Fresh installation",
     "checkpoint": null
   },
@@ -51,7 +51,7 @@
   {
     "id": "G07",
     "status": "passed",
-    "evidence": "backend/atlas/progress.py, migrations/001.sql. pytest 5 passed including isolated profiles, reinitialization, stale and concurrent writes, rollback, undo, quantity and backup tampering. v1 only.",
+    "evidence": "backend/atlas/progress.py, migrations/001.sql. pytest 5 passed including isolated profiles, reinitialization, stale and concurrent writes, rollback, undo, quantity and backup tampering. v1 only. V1.1 adds a verified pre-delete backup, independent location checks and concurrent journal note tests in test_fieldbook.py and test_progress.py.",
     "title": "Character persistence",
     "checkpoint": null
   },
@@ -72,21 +72,21 @@
   {
     "id": "G10",
     "status": "passed",
-    "evidence": "976 reference candidates remain in the catalog. The standalone view is retired. Tested the inline Jauffre link, local profile and search exclusion. Historical records preserved.",
+    "evidence": "The private Classic directory includes 976 catalog records and 190 supplemental entries. Checks covered 1,143 portrait and thumbnail pairs, 1,153 UESP base-ID matches, 827 Prima name results and 825 entries with both. A guide mention is not editorial verification. Edge tested Agata, Dagail, Jauffre, Arnora and Lucien Lachance via directory, spells, quests, items, notes and global search. The DEMO profile retained its Met check. Tested 360px and desktop layouts. Full-page profile checks covered 1,166 IDs, 1,146 related quest links, 4,705 direct inventory references and 1,027 spell or ability references. Edge followed Mankar Camoran from page two of M, tested his icons, equipment, abilities, saved a DEMO note, then restored the directory and reopened the note via the named URL. New profiles also opened from city links. Only selected profiles have custom biographies.",
     "title": "Linked characters",
     "checkpoint": null
   },
   {
     "id": "G11",
     "status": "passed",
-    "evidence": "Local classic textures and symbols. 371 tracked locations and 19 additional waypoints. Tested the Cyrodiil overlay, Weynon Priory focus, pin visibility, Shivering Isles and list updates. See GUIDE.md for projection and visual alignment.",
+    "evidence": "Local classic textures and symbols. 371 tracked locations and 19 additional waypoints. Tested the Cyrodiil overlay, Weynon Priory focus, pin visibility, Shivering Isles and list updates. See GUIDE.md for projection and visual alignment. In V1.1 Edge switched between both overlays and all three areas. A named road and two-place route were rendered. The Amelion Tomb test reopened the saved helmet check, changed floors and tested the mobile layout. Local game paths linked 613 distinct interiors to 284 sites in the tested catalog. They are navigation sketches. The private interior loot check resolved 245 boss containers, 38 distinct container records and 2,399 item links. Edge tested the two interior tabs, seven Amelion heirlooms, the boss filter, a level-dependent roll, item details and the return to the same loot list. Complete editorial validation remains open. City guide coverage includes nine Cyrodiil cities plus New Sheoth. Checked 41 image digests, 22 maps, 412 numbered entries, 280 building-to-number links, 673 resident references and 183 local quest references. Two activities use UESP. Edge checked Anvil search, the shop at map key 8, map zoom, residents, starts, related quests and the Imperial City Market District on a 360px screen. These are archive and ID checks, not in-game inspection of every marker.",
     "title": "World map overlays",
     "checkpoint": null
   },
   {
     "id": "G12",
     "status": "passed",
-    "evidence": "Real classic scope. Nine Steam scenes and 22 selected interface textures. Tested gallery selection, item search and live width checks at 360, 768, 1280 and 1920 pixels.",
+    "evidence": "Real classic scope. Nine Steam scenes and 22 selected interface textures. Tested gallery selection, item search and live width checks at 360, 768, 1280 and 1920 pixels. V1.1 Edge tests selected a class and birthsign, rendered separate progress meters, saved two notebook entries and opened a spell in the illustrated lookup.",
     "title": "Search and illustrated dashboard",
     "checkpoint": null
   },
@@ -107,7 +107,7 @@
   {
     "id": "G15",
     "status": "passed",
-    "evidence": "16 backend tests and two frontend tests passed with a local classic catalog. Two separate PCs confirmed updates in both directions on a home network. The optional firewall rule remains untested.",
+    "evidence": "16 backend tests and two frontend tests passed with a local classic catalog. Two separate PCs confirmed updates in both directions on a home network. The optional firewall rule remains untested. V1.1 passed 23 backend tests, 3 frontend tests and two Edge workflows. The host-only checks cover profile deletion, local verification and audit download. A physical second PC has not been retested for this update.",
     "title": "Reliability and local security",
     "checkpoint": null
   },
@@ -128,7 +128,7 @@
   {
     "id": "G18",
     "status": "pending",
-    "evidence": "Extended modules deferred until verified core acceptance.",
+    "evidence": "V1.1 local feature branch includes the spell table and location cross-checks. Recomputing the 1,916 interior hashes and guide page checks reproduced the index. Selected fields gave 729 agreements and one level-count discrepancy at Rockmilk Cave. Coverage of scripted rewards, all wiki locations and in-game spell costs remains unverified.",
     "title": "Extended modules",
     "checkpoint": null
   }

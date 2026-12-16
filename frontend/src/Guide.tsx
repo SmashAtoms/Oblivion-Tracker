@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef } from 'react'
+import { PersonLink, Names } from './Directory'
 import {
   ArrowUpRight,
   BookOpen,
@@ -131,30 +132,7 @@ function entryLink(r: Row, open: (v: Row) => void, label: string, key: number) {
         {label}
       </a>
     )
-  if (r.type === 'people') {
-    const name = r.name === 'Emperor Uriel Septim' ? 'Uriel Septim VII' : r.name
-    return (
-      <a
-        className="inlineLink"
-        key={key}
-        href={
-          'https://en.uesp.net/wiki/Oblivion:' +
-          encodeURIComponent(name.replaceAll(' ', '_'))
-        }
-        target="_blank"
-        rel="noreferrer"
-        title={'Open ' + r.name + ' in Atlas. Ctrl+click for UESP.'}
-        onClick={(e) => {
-          if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-            e.preventDefault()
-            open(r)
-          }
-        }}
-      >
-        {label}
-      </a>
-    )
-  }
+  if (r.type === 'people') return <PersonLink r={r} label={label} key={key} />
   if (r.type === 'web')
     return (
       <a
@@ -174,6 +152,10 @@ function entryLink(r: Row, open: (v: Row) => void, label: string, key: number) {
 }
 function hyperlink(names: Row, open: (v: Row) => void) {
   const all: Row = { ...names }
+  for (const [name, entry] of Object.entries(names))
+    if (entry.type === 'people' && name.includes("'"))
+      all[name.replaceAll("'", '’')] = entry
+  if (all['The Gray Fox']) all['the Gray Fox'] = all['The Gray Fox']
   for (const [k, path] of Object.entries(aliases))
     if (!all[k]) all[k] = { type: 'web', path }
   const keys = Object.keys(all)
@@ -193,7 +175,7 @@ function jump(id: string) {
 }
 
 export function Article({ slug }: { slug: string }) {
-  const { cid, open, change, busy } = useAtlas()
+  const { cid, open, change, busy, directory } = useAtlas()
   const index = query('reference/index'),
     ref = index.data
   const entries: Row[] = Object.values(ref?.articles || {})
@@ -203,7 +185,10 @@ export function Article({ slug }: { slug: string }) {
     !!meta,
   )
   const [revealed, reveal] = useState(false)
-  const link = useMemo(() => hyperlink(ref?.names || {}, open), [ref, open])
+  const link = useMemo(
+    () => hyperlink({ ...directory?.aliases, ...ref?.names }, open),
+    [directory, ref, open],
+  )
   if (!r)
     return (
       <p>
@@ -259,7 +244,9 @@ export function Article({ slug }: { slug: string }) {
             <div className="kicker">
               {r.category} · {r.ed}
             </div>
-            <h1>{r.name}</h1>
+            <h1>
+              <Names text={r.name} />
+            </h1>
           </div>
           <div className="line">
             <select
@@ -349,7 +336,7 @@ export function Article({ slug }: { slug: string }) {
                       <dt>Minimum level</dt>
                       <dd>{meta.level}</dd>
                       <dt>Reward</dt>
-                      <dd>{meta.reward}</dd>
+                      <dd>{link(meta.reward || '')}</dd>
                     </>
                   )}
                   <dt>Quest ID</dt>

@@ -1,3 +1,6 @@
+import { Names, personHits } from './Directory'
+import { PlaceGuide } from './PlaceGuide'
+import { cities } from './Almanac'
 import { useEffect, useState, useRef, ReactNode, CSSProperties } from 'react'
 import {
   Check,
@@ -64,6 +67,9 @@ export function Modal({
       ref={ref}
       className={small ? 'modal small' : 'modal'}
       onCancel={(e) => {
+        // A guide page or item preview can sit above another open dialog.
+        if (e.target !== e.currentTarget) return
+        e.stopPropagation()
         e.preventDefault()
         close()
       }}
@@ -160,6 +166,15 @@ export function Result({ r, mini = false }: { r: Row; mini?: boolean }) {
             <Star className="gold" size={14} fill="currentColor" />
           )}
           {r.state.notes && <BookOpen size={15} />}
+          {!mini && r.state.notes && (
+            <small className="notePreview">
+              {r.state.notes
+                .split(separator)
+                .map((n: string) => readNote(n).title || readNote(n).body)
+                .join(' · ')
+                .slice(0, 150)}
+            </small>
+          )}
         </span>
         {!mini && <small>{r.category}</small>}
         {info && !mini && <small>{info}</small>}
@@ -169,43 +184,178 @@ export function Result({ r, mini = false }: { r: Row; mini?: boolean }) {
     </div>
   )
 }
+const separator = '\n\n─── ◆ ───\n\n'
+function readNote(value: string) {
+  const end = value.indexOf('\n')
+  return value.startsWith('## ') && end > 3
+    ? { title: value.slice(3, end), body: value.slice(end + 1) }
+    : { title: '', body: value }
+}
 export function Notes({
-  initial,
+  initial = '',
   save,
-  height = 110,
   label = 'Personal notes',
 }: {
   initial: string
   save: (v: string) => Promise<any>
-  height?: number
   label?: string
+  height?: number
 }) {
-  const [v, set] = useState(initial || '')
-  const lastSaved = useRef(initial || '')
-  useEffect(() => {
-    const previous = lastSaved.current
-    lastSaved.current = initial || ''
-    set((draft) => (draft === previous ? initial || '' : draft))
-  }, [initial])
+  const notes = initial ? initial.split(separator) : []
+  const [editing, edit] = useState<number | null>(null)
+  const [title, setTitle] = useState(''),
+    [body, setBody] = useState('')
+  const [base, remember] = useState(initial)
+  const [pending, lock] = useState(false),
+    [error, fail] = useState('')
+  const [deleting, ask] = useState<number | null>(null)
+  const limit = label === 'Field notes' ? 30000 : 12000
+  function begin(i: number) {
+    const entry = readNote(notes[i] || '')
+    remember(initial)
+    setTitle(entry.title)
+    setBody(entry.body)
+    edit(i)
+    ask(null)
+    fail('')
+  }
+  const blank = editing === null && !notes.length
+  const dirty = editing !== null && base !== initial
+  const next = [...notes]
+  next[editing ?? notes.length] =
+    (title.trim() ? '## ' + title.trim() + '\n' : '') + body.trim()
+  const value = next.join(separator)
+  async function commit(text: string) {
+    lock(true)
+    fail('')
+    try {
+      if (await save(text)) {
+        setTitle('')
+        setBody('')
+        edit(null)
+        ask(null)
+      } else fail('Could not save. Your draft is still here.')
+    } finally {
+      lock(false)
+    }
+  }
   return (
-    <div className="notes">
-      <textarea
-        aria-label={label}
-        style={{ height }}
-        maxLength={12000}
-        value={v}
-        onChange={(e) => set(e.target.value)}
-        placeholder="Write a reminder for your next session…"
-      />
-      <div className="end">
-        <button
-          className="soft"
-          disabled={v === (initial || '')}
-          onClick={() => save(v)}
-        >
-          Save notes
+    <div className="notes notebook">
+      {notes.map((n, i) => {
+        const row = readNote(n)
+        if (editing === i) return null
+        return (
+          <div key={i} className="noteLeaf">
+            <div className="line split">
+              <strong>
+                <Names text={row.title || 'Entry ' + (i + 1)} />
+              </strong>
+              {editing === null && (
+                <div className="line">
+                  <button className="link" onClick={() => begin(i)}>
+                    Edit
+                  </button>
+                  <button
+                    className="link"
+                    onClick={() => {
+                      remember(initial)
+                      ask(i)
+                    }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="noteBody">
+              <Names text={row.body} />
+            </div>
+            {deleting === i && (
+              <div className="line wrap">
+                <button className="soft" onClick={() => ask(null)}>
+                  Keep
+                </button>
+                <button
+                  className="soft"
+                  disabled={pending || base !== initial}
+                  onClick={() =>
+                    commit(notes.filter((_, j) => j !== i).join(separator))
+                  }
+                >
+                  Delete this note
+                </button>
+              </div>
+            )}
+          </div>
+        )
+      })}
+      {blank || editing !== null ? (
+        <div className="compose">
+          <input
+            aria-label="Note title"
+            value={title}
+            placeholder="Title (optional)"
+            maxLength={100}
+            onChange={(e) => {
+              if (blank) begin(0)
+              setTitle(e.target.value)
+            }}
+          />
+          <textarea
+            aria-label={label}
+            placeholder="Write a reminder, a route or a discovery…"
+            value={body}
+            maxLength={limit}
+            onChange={(e) => {
+              if (blank) begin(0)
+              setBody(e.target.value)
+            }}
+          />
+          {dirty && (
+            <p role="alert">
+              Another screen changed these notes. Copy your draft before
+              canceling to see the latest entries.
+            </p>
+          )}
+          <div className="line wrap">
+            <small>
+              {value.length.toLocaleString()} / {limit.toLocaleString()}
+            </small>
+            {!blank && (
+              <button
+                className="link"
+                disabled={pending}
+                onClick={() => {
+                  edit(null)
+                  setBody('')
+                  setTitle('')
+                  fail('')
+                }}
+              >
+                Cancel
+              </button>
+            )}
+            <button
+              className="soft"
+              disabled={
+                pending ||
+                dirty ||
+                !body.trim() ||
+                value.length > limit ||
+                value === initial
+              }
+              onClick={() => commit(value)}
+            >
+              Save notes
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button className="soft addNote" onClick={() => begin(notes.length)}>
+          + Add note
         </button>
-      </div>
+      )}
+      {error && <p role="alert">{error}</p>}
     </div>
   )
 }
@@ -227,7 +377,7 @@ const framing: Record<string, CSSProperties> = {
   Kvatch: { objectPosition: '50% 76%', filter: 'brightness(1.2)' },
 }
 
-function JournalImage({
+export function JournalImage({
   name,
   header = false,
 }: {
@@ -500,7 +650,7 @@ export function List({
     character_id: cid,
     source: undefined,
     category: group || f.category,
-    browse: kind === 'search' || undefined,
+    browse: (kind === 'search' && !preset) || undefined,
     status: preset || f.status,
   }
   const { data, error, isLoading } = query(kind + '?' + param(opts))
@@ -593,7 +743,9 @@ function Facts({ info }: { info: Row }) {
       {Object.entries(info).map(([k, v]) => (
         <div key={k}>
           <dt>{k}</dt>
-          <dd>{v}</dd>
+          <dd>
+            <Names text={v} />
+          </dd>
         </div>
       ))}
     </dl>
@@ -713,7 +865,7 @@ export function Detail({ target, close }: { target: Row; close: () => void }) {
   const s = r?.state
   const external: Row = {
     quests: 'Quests',
-    locations: 'Maps',
+    locations: '',
     people: r?.name?.replaceAll(' ', '_'),
     items: r?.sig === 'ARMO' ? 'Armor' : r?.sig === 'WEAP' ? 'Weapons' : '',
   }
@@ -735,7 +887,7 @@ export function Detail({ target, close }: { target: Row; close: () => void }) {
                 src={api + 'art/icon/' + r.id}
               />
             )}
-            {r.name}
+            <Names text={r.name} skip={r.id} />
           </h2>
           <div className="line wrap">
             {r.type === 'locations' && (
@@ -783,6 +935,7 @@ export function Detail({ target, close }: { target: Row; close: () => void }) {
           {r.type === 'items' ? (
             <ItemFacts r={r} />
           ) : (
+            r.type !== 'locations' &&
             Object.keys(r.info).length > 0 && <Facts info={r.info} />
           )}
           {r.world && (
@@ -798,25 +951,20 @@ export function Detail({ target, close }: { target: Row; close: () => void }) {
               </a>
             </div>
           )}
+          {r.type === 'locations' && <PlaceGuide r={r} />}
           {r.type === 'people' && r.info['Recorded placement'] && (
             <small>Static placement. Characters can travel.</small>
           )}
-          {r.links.some((l: Row) => l.type !== 'people') && (
+          {r.links.length > 0 && (
             <>
               <h3>Related entries</h3>
-              {r.links
-                .filter((l: Row) => l.type !== 'people')
-                .map((l: Row) => (
-                  <button
-                    key={l.id}
-                    className="related"
-                    onClick={() => open(l)}
-                  >
-                    <Link2 />
-                    {l.name}
-                    <small>{l.relation}</small>
-                  </button>
-                ))}
+              {r.links.map((l: Row) => (
+                <button key={l.id} className="related" onClick={() => open(l)}>
+                  <Link2 />
+                  {l.name}
+                  <small>{l.relation}</small>
+                </button>
+              ))}
             </>
           )}
           <h3>My notes</h3>
@@ -850,15 +998,38 @@ export function Detail({ target, close }: { target: Row; close: () => void }) {
   )
 }
 export function SearchDialog({ close }: { close: () => void }) {
-  const { cid, open } = useAtlas()
+  const { cid, open, directory } = useAtlas()
   const [q, set] = useState(''),
     [type, filter] = useState(''),
     [index, pick] = useState(0)
   const { data, error } = query(
-    'search?' + param({ character_id: cid, q, type, limit: 20, browse: true }),
-    !!q.trim(),
+    'search?' +
+      param({
+        character_id: cid,
+        q,
+        type: type === 'cities' ? '' : type,
+        limit: 20,
+        browse: !!directory,
+      }),
+    !!q.trim() && type !== 'cities',
   )
-  const rows: Row[] = data?.rows || []
+  const hits: Row[] = !type || type === 'people' ? personHits(directory, q) : []
+  const cityHits =
+    q.trim() && (!type || type === 'cities')
+      ? cities
+          .filter((c) => c.toLowerCase().includes(q.trim().toLowerCase()))
+          .map((name) => ({
+            name,
+            id: name,
+            type: 'cities',
+            category: 'City guide',
+          }))
+      : []
+  const rows: Row[] = [
+    ...cityHits.slice(0, type ? 20 : 3),
+    ...hits.slice(0, type ? 20 : 5),
+    ...(data?.rows || []),
+  ].slice(0, 20)
   const go = (r: Row) => {
     close()
     open(r)
@@ -903,17 +1074,15 @@ export function SearchDialog({ close }: { close: () => void }) {
           filter(s)
           pick(0)
         }}
-        options={[
-          ['', 'All'],
-          ...Object.entries(labels).filter(([id]) => id !== 'people'),
-        ]}
+        options={[['', 'All'], ...Object.entries(labels), ['cities', 'Cities']]}
       />
       <p>
         {error?.message ||
           (!q
             ? 'Search across your local catalog.'
-            : data
-              ? fmt(data.total) + ' matches'
+            : data || type === 'cities'
+              ? fmt((data?.total || 0) + hits.length + cityHits.length) +
+                ' matches'
               : 'Searching…')}
       </p>
       {rows.map((r, i) => {

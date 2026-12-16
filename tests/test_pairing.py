@@ -29,16 +29,30 @@ def test_pairing_is_one_time_and_host_controls_stay_local():
     assert c.get("/api/v1/characters").status_code == 401
     assert c.get("/api/v1/art/journal").status_code == 401
     assert c.get("/", headers={"host": "localhost"}).status_code == 403
-    assert c.post("/pair", data={"code": code}, headers={"origin": "http://other"}).status_code == 403
-    assert c.post("/pair", data={"code": code}, follow_redirects=False).status_code == 303
+    assert (
+        c.post(
+            "/pair", data={"code": code}, headers={"origin": "http://other"}
+        ).status_code
+        == 403
+    )
+    assert (
+        c.post("/pair", data={"code": code}, follow_redirects=False).status_code == 303
+    )
     assert c.post("/pair", data={"code": code}).status_code == 403
     health = c.get("/api/v1/health").json()
     assert health["remote"] and health["token"] != token
     assert pair.status()["connected"] and not pair.status()["code"]
     assert c.get("/api/v1/art/journal").status_code == 200
     c.headers.update({"x-atlas-token": health["token"]})
-    for url in ("backups", "sharing", "catalog/report", "wallpapers",
-                "imports/current", "characters/" + "a" * 32 + "/export.csv"):
+    assert c.delete("/api/v1/characters/" + "a" * 32).status_code == 403
+    for url in (
+        "backups",
+        "sharing",
+        "catalog/report",
+        "wallpapers",
+        "imports/current",
+        "characters/" + "a" * 32 + "/export.csv",
+    ):
         assert c.get("/api/v1/" + url).status_code == 403
     for url in ("sharing/stop", "backups/restore", "imports/run", "wallpapers"):
         assert c.post("/api/v1/" + url).status_code == 403

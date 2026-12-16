@@ -1,3 +1,4 @@
+import { Names } from './Directory'
 import { useState } from 'react'
 import { ArrowUpDown, Search, Scale, X, Star } from 'lucide-react'
 import { api, fmt, param, query, Row, useAtlas } from './data'
@@ -81,7 +82,7 @@ function Comparison({ rows, close }: { rows: Row[]; close: () => void }) {
                 {rows.map((r) => (
                   <th scope="col" key={r.id}>
                     <img alt="" src={api + 'art/icon/' + r.id} />
-                    {r.name}
+                    <Names text={r.name} />
                     <small>
                       {r.level ? 'Level ' + r.level + ' · ' : ''}
                       {r.form}
@@ -452,14 +453,16 @@ export function Items() {
                     onClick={() => open(r)}
                   >
                     <td>
-                      <button className="itemLink">
-                        <img
-                          src={api + 'art/icon/' + r.id}
-                          loading="lazy"
-                          alt=""
-                        />
+                      <div className="itemLink">
+                        <button aria-label={'View ' + r.name}>
+                          <img
+                            src={api + 'art/icon/' + r.id}
+                            loading="lazy"
+                            alt=""
+                          />
+                        </button>
                         <span>
-                          {r.name}{' '}
+                          <Names text={r.name} />{' '}
                           {r.state.favorite && (
                             <Star size={13} fill="currentColor" />
                           )}
@@ -482,7 +485,7 @@ export function Items() {
                             </small>
                           )}
                         </span>
-                      </button>
+                      </div>
                     </td>
                     {[...fields, ...(guide ? ['Level'] : [])].map((k) => (
                       <td key={k} data-stat={k}>

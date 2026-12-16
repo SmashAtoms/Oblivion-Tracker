@@ -1,0 +1,783 @@
+/* Character seals and progress */
+.identity,
+.insignia,
+.journalBars,
+.zoneTabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.identity {
+  margin: 19px 0 15px;
+  color: #fceaca;
+  position: relative;
+}
+.insignia {
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 5px 10px;
+  background: #211509bd;
+  border: 1px solid #b5945e87;
+  border-radius: 4px;
+  min-height: 55px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.insignia:hover,
+.zoneTabs button:hover {
+  border-color: #e6bb6c;
+}
+.insignia span {
+  display: block;
+  line-height: 1.1;
+}
+.insignia small {
+  display: block;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 1.4px;
+  color: #e6bd78;
+  margin-bottom: 3px;
+}
+.insignia img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+.insignia.empty {
+  border-style: dashed;
+  color: #edd5ae;
+}
+.hero .bio {
+  width: min(80%, 900px);
+  padding: 31px 4.5%;
+}
+.hero .heroProgress {
+  flex: 1;
+  min-width: min(200px, 100%);
+  margin-top: 3px;
+  display: block;
+}
+.journalBars {
+  gap: 16px 26px;
+  max-width: 620px;
+}
+.heroProgress .line {
+  gap: 5px;
+}
+.hero .scrim {
+  background:
+    linear-gradient(
+      90deg,
+      #190e07fa 0%,
+      #211407d9 28%,
+      #26180c40 68%,
+      transparent
+    ),
+    linear-gradient(0deg, #180e0a80, transparent);
+}
+.stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.stats .stat.card {
+  padding: 18px 15px;
+  min-width: 0;
+}
+.stats .stat .line {
+  gap: 9px;
+}
+.stats .stat strong {
+  font-size: clamp(16px, 1.5vw, 21px);
+}
+.stats .stat .badge,
+.stats .stat .badge .skin {
+  width: 30px;
+  height: 30px;
+}
+.stat.spells .statPainting {
+  opacity: 0.42;
+}
+dialog.modal:has(.profileChoices) {
+  width: min(590px, 96vw);
+}
+.profileChoice {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin: 17px 0;
+}
+.profileChoice .field {
+  margin: 0 0 5px;
+}
+.profileChoice .insignia {
+  width: 82px;
+  height: 86px;
+  justify-content: center;
+  padding: 2px;
+}
+.profileChoice .insignia img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.profileChoice small,
+.profileChoices > small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.35;
+  margin-bottom: 10px;
+}
+.profileChoices select,
+.profileChoices input {
+  width: 100%;
+}
+.profileChoices + .primary {
+  margin: 10px 0;
+}
+button.deleteProfile {
+  color: #f1b49e;
+  margin-top: 10px;
+}
+.dangerZone {
+  margin: 15px 0 0;
+  padding: 15px;
+  border: 1px solid #b06143;
+}
+.notebook {
+  display: grid;
+  gap: 16px;
+  margin: 15px 0;
+  position: relative;
+}
+.noteLeaf,
+.notebook .compose {
+  padding: 14px 17px;
+  border: 1px solid #92744b85;
+  border-left: 3px solid #ae8348;
+  background: #150e0873;
+  border-radius: 3px;
+  color: #edded0;
+}
+.noteLeaf strong {
+  color: #f2cf94;
+  font-family: var(--serif);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.noteLeaf .line {
+  flex-wrap: wrap;
+}
+.noteBody {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  font-size: 17px;
+  margin-top: 9px;
+}
+.notebook .compose input,
+.notebook .compose textarea {
+  width: 100%;
+  border-radius: 3px;
+  border: 1px solid #906e45;
+  display: block;
+  padding: 12px 14px;
+  background: #f5e5c4;
+  color: #301f14;
+}
+.notebook .compose textarea {
+  margin: 8px 0 12px;
+  font-size: 18px;
+  min-height: 168px;
+  line-height: 1.6;
+  resize: vertical;
+  max-height: none;
+}
+.notebook .compose input {
+  font-size: 17px;
+  font-family: var(--serif);
+}
+.notebook .compose input::placeholder,
+.notebook .compose textarea::placeholder {
+  color: #73593a;
+}
+.notebook .compose .line small {
+  margin-right: auto;
+  color: #dbc196;
+}
+.notebook .compose .line {
+  justify-content: end;
+}
+.notebook .addNote {
+  justify-self: start;
+}
+.paper .notebook .noteLeaf,
+.paper .notebook .compose {
+  background: #392417;
+  color: #fff2d5;
+}
+.notebook .link,
+.paper .notebook .link {
+  color: #ffd890;
+}
+.entrybody .notePreview {
+  display: block;
+  font-size: 15px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  margin-top: 5px;
+}
+/* Field guide */
+dialog.modal:has(.expedition) {
+  width: min(1140px, 97vw);
+}
+dialog.modal:has(.expedition) > .close,
+dialog.modal:has(.expedition) > section > .close {
+  position: sticky;
+  float: right;
+  top: 4px;
+  background: #352214;
+  z-index: 4;
+}
+.expedition {
+  margin-top: 15px;
+}
+.siteFacts,
+.schoolCards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.siteFacts > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #c793565e;
+  border-radius: 4px;
+  padding: 8px 16px;
+  background: #180e0899;
+}
+.siteFacts strong {
+  font: 25px var(--serif);
+  color: #f7d28e;
+}
+.siteFacts small {
+  font-size: 15px;
+}
+.siteBrief {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 25px;
+  margin: 20px 0;
+}
+.siteBrief p {
+  font-size: 17px;
+  line-height: 1.52;
+  margin: 6px 0;
+}
+.siteBrief .tip {
+  border-left: 2px solid #c59754;
+  padding-left: 12px;
+  margin-top: 12px;
+  color: #f9daaa;
+}
+.sourceLinks {
+  display: flex;
+  align-items: start;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 250px;
+}
+.sourceLinks .bookButton {
+  display: flex;
+  white-space: normal;
+}
+.sourceLinks details {
+  max-height: 190px;
+  overflow: auto;
+}
+.zoneTabs {
+  border-bottom: 1px solid #98713d;
+  gap: 5px;
+}
+.zoneTabs button {
+  padding: 10px 15px;
+  border: 1px solid #6c563b;
+  border-bottom: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: #1c130a;
+  border-radius: 5px 5px 0 0;
+  color: #dfc498;
+}
+.zoneTabs [aria-pressed='true'] {
+  background: #ebcf9c;
+  color: #3a240c;
+}
+.planTools {
+  margin: 12px 0;
+}
+.planTools .soft {
+  padding: 3px 12px;
+  min-height: 32px;
+}
+.floorPlan {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  gap: 18px;
+}
+.floorPlan > * {
+  min-width: 0;
+}
+.planFrame {
+  aspect-ratio: 690/644;
+  overflow: auto;
+  border: 2px solid #926f43;
+  background: #ead5ab url('/api/v1/art/skin/paperTile') center/cover;
+  box-shadow: inset 0 0 25px #a9855680;
+  border-radius: 4px;
+}
+.planFrame svg {
+  display: block;
+  max-width: none;
+}
+.planFrame g[role='button']:focus-visible circle,
+.planFrame g[role='button']:hover circle {
+  stroke: white;
+  stroke-width: 5;
+}
+.mapCaption,
+.pointReadout {
+  display: block;
+  line-height: 1.4;
+  margin-top: 9px;
+}
+.placeKey {
+  display: flex;
+  flex-direction: column;
+}
+.placeKey h3 {
+  margin: 4px 0 9px;
+}
+.markerList {
+  position: relative;
+  overflow: auto;
+  flex: 1;
+  height: 0;
+  flex-basis: 0;
+  max-height: 540px;
+  min-height: 280px;
+  overscroll-behavior: contain;
+}
+.markerRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid transparent;
+  border-top-color: #aa855758;
+  padding-right: 12px;
+}
+.markerRow button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+}
+.markerRow b {
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  line-height: 26px;
+  color: white;
+  border: 1px solid #dfc79d;
+  text-align: center;
+}
+.markerRow strong,
+.markerRow small,
+.markerRow span {
+  display: block;
+  line-height: 1.34;
+}
+.markerRow strong {
+  font-size: 17px;
+}
+.markerRow small {
+  color: #e1ba7c;
+  font-size: 13px;
+}
+.markerRow span span {
+  color: #d4c5af;
+  font-size: 15px;
+}
+.markerRow:hover,
+.markerRow.active {
+  border-color: #bc8c48;
+  background: #b5833824;
+}
+.markerRow.marked strong {
+  text-decoration: line-through;
+  color: #b6cb9b;
+}
+.markerRow input {
+  width: 20px;
+  height: 20px;
+  accent-color: #d9ad69;
+  cursor: pointer;
+}
+.checkLine,
+.hashLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid #90694052;
+  padding: 8px 0;
+  flex-wrap: wrap;
+}
+.hashLine code {
+  font-size: 13px;
+  color: #e4c187;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.checks {
+  margin-top: 20px;
+}
+.directoryRow {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) 100px 175px 16px;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: 1px solid #99744174;
+  width: 100%;
+}
+.directoryRow:hover {
+  background: #b5853533;
+}
+.directoryRow small {
+  display: block;
+}
+.directory input {
+  width: min(100%, 380px);
+}
+.roadPanel {
+  display: grid;
+  gap: 9px;
+  margin-bottom: 6px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid #806646;
+}
+.roadPanel select {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1;
+}
+.roadPanel .line {
+  gap: 6px;
+}
+.mapFilters {
+  min-width: 0;
+}
+.mapFilters .roadPanel .tick {
+  font-size: 14px;
+  gap: 5px;
+}
+.roadPanel small {
+  color: #efcd94;
+}
+.mapwrap:has(.landscapeTile) .pin.cluster {
+  color: #f6d391;
+  background: #271a10da;
+  border: 1px solid #e5bd7f;
+}
+.mapwrap:has(.landscapeTile) .leaflet-tooltip {
+  background: #23160fe8;
+  border: 1px solid #bc914e;
+  color: #fff2d0;
+  font: 14px var(--serif);
+}
+.enlarged {
+  overflow: auto;
+}
+/* Spell folio */
+.schoolCards {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.schoolCards button {
+  position: relative;
+  overflow: hidden;
+  background: #23160c;
+  border: 1px solid #916c40;
+  border-radius: 4px;
+}
+.schoolCards img {
+  width: 100%;
+  display: block;
+  object-fit: cover;
+  height: clamp(110px, 10vw, 178px);
+}
+.schoolCards span {
+  background: linear-gradient(transparent, #1d1005e8 62%);
+  padding: 32px 3px 10px;
+  width: 100%;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  color: #ffeac5;
+  text-align: center;
+  font: clamp(14px, 1.25vw, 20px) var(--serif);
+}
+.schoolCards button:hover,
+.schoolCards button[aria-pressed='true'] {
+  border-color: #ffdc90;
+  box-shadow: 0 0 0 2px #ca9646;
+}
+.schoolCards button[aria-pressed='true'] span {
+  color: #ffda8c;
+}
+.spellFilters {
+  margin: 24px 0;
+}
+.spellFilters .searchbox {
+  flex: 1;
+  min-width: min(245px, 100%);
+}
+.spellFilters input {
+  min-width: 0;
+  width: 100%;
+}
+.spellTable {
+  border: 1px solid #8b6234;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #edd9b4;
+  color: #342414;
+  margin-top: 10px;
+}
+.spellRow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1.45fr) 1fr 0.77fr minmax(0, 2fr) 0.5fr;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 16px;
+  border-top: 1px solid #ad895988;
+  overflow-wrap: anywhere;
+}
+.spellRow > span:first-child,
+.spellRow > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.spellRow > span:last-child {
+  justify-content: space-between;
+}
+.spellRow small {
+  display: block;
+  color: #745433;
+  font-size: 14px;
+}
+.spellRow b {
+  font: 17px var(--serif);
+  color: #5b3019;
+}
+.spellRow:nth-child(odd) {
+  background: #dfc29370;
+}
+.spellRow.heading {
+  background: #51351d;
+  color: #f9dcab;
+  font-family: var(--serif);
+}
+button.spellRow:hover {
+  background: #f9ebca;
+}
+.effectIcon {
+  height: 40px;
+  width: 40px;
+  object-fit: contain;
+}
+.spellEffect {
+  display: grid;
+  padding: 15px;
+  background: #1d140c8c;
+  border: 1px solid #b98a48aa;
+  border-radius: 3px;
+  margin-bottom: 8px;
+}
+.spellTable p {
+  padding: 15px;
+}
+@media (max-width: 1120px) {
+  .stats .stat .angle {
+    display: none;
+  }
+  .stats .stat.card {
+    padding: 13px;
+  }
+  .hero .bio {
+    width: 86%;
+  }
+}
+@media (max-width: 960px) {
+  .roadPanel {
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .roadPanel > .line {
+    flex: 1;
+    min-width: 180px;
+  }
+  .roadPanel select {
+    max-width: 240px;
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .siteFacts > div {
+    padding: 6px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .schoolCards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .hero .bio {
+    width: 100%;
+    padding: 25px;
+  }
+  .hero .scrim {
+    background: linear-gradient(0deg, #170c06ee, #21130898);
+  }
+  .stats .stat.items {
+    grid-column: auto;
+  }
+  .floorPlan,
+  .siteBrief {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+  .siteFacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .markerList {
+    flex-basis: 310px;
+  }
+  .sourceLinks {
+    flex-direction: row;
+    flex-wrap: wrap;
+    max-width: none;
+  }
+  .directoryRow {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    padding: 12px;
+  }
+  .directoryRow svg {
+    display: none;
+  }
+  .identity {
+    gap: 6px;
+  }
+  .identity > strong {
+    width: 100%;
+  }
+  .insignia {
+    padding: 5px 6px;
+    font-size: 14px;
+  }
+  .insignia img {
+    width: 30px;
+    height: 32px;
+  }
+  .insignia small {
+    letter-spacing: 0.5px;
+    font-size: 10px;
+  }
+  .journalBars {
+    gap: 8px;
+  }
+  .spellRow.heading {
+    display: none;
+  }
+  .spellRow {
+    grid-template-columns: 1fr 1fr auto;
+    font-size: 15px;
+    gap: 6px;
+  }
+  .spellRow > span:first-child,
+  .spellRow > span:nth-child(4) {
+    grid-column: 1/-1;
+  }
+  .spellRow > span:last-child {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .spellRow > span:last-child:before {
+    content: 'Cost ';
+  }
+  .spellRow > span:last-child svg {
+    display: none;
+  }
+  .spellFilters {
+    gap: 7px;
+  }
+  .spellFilters select {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .schoolCards {
+    gap: 6px;
+  }
+  .schoolCards img {
+    height: 96px;
+  }
+  .schoolCards span {
+    font-size: 13px;
+  }
+  .notebook .compose,
+  .noteLeaf {
+    padding: 10px;
+    min-width: 0;
+  }
+}
+@media (max-width: 460px) {
+  .hero .bio {
+    padding: 22px 15px;
+  }
+  .hero .heroName h1 {
+    font-size: 30px;
+  }
+  .hero .eyebrow {
+    letter-spacing: 1px;
+    font-size: 10px;
+  }
+  .stat.card .badge {
+    display: none;
+  }
+  .stats .stat.card {
+    padding: 11px 10px;
+  }
+  .stats .stat strong {
+    font-size: 15px;
+  }
+  .roadPanel > .line {
+    flex: 1 0 100%;
+  }
+  .roadPanel > select {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+  dialog.modal > section {
+    padding: 18px 13px;
+  }
+}

@@ -1,3 +1,5 @@
+import { RoadControls, terrain } from './Roads'
+import { Directory } from './PlaceGuide'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { Search, LocateFixed, Eye, EyeOff, Expand, Shrink } from 'lucide-react'
 import L from 'leaflet'
@@ -21,7 +23,13 @@ function projection(world: string) {
 function extent(rows: Row[]) {
   return L.latLngBounds(rows.map((r) => [r.y, r.x] as L.LatLngTuple))
 }
-export function MapPage({ focus }: { focus: string }) {
+export function MapPage({
+  focus,
+  guideId,
+}: {
+  focus: string
+  guideId?: string
+}) {
   const { cid, open, summary } = useAtlas()
   const [world, select] = useState(
     focus ? areas[0] : sessionStorage.getItem('world') || areas[0],
@@ -32,6 +40,16 @@ export function MapPage({ focus }: { focus: string }) {
     [list, view] = useState(false),
     [hide, hidePins] = useState(false),
     [wide, expand] = useState(false)
+  const [directory, browse] = useState(guideId !== undefined)
+  useEffect(() => {
+    if (guideId?.startsWith('classic:'))
+      open({ id: guideId, type: 'locations' })
+  }, [guideId])
+  const [mode, setMode] = useState('Terrain')
+  const [resetCount, resetRoutes] = useState(0)
+  const [ready, setReady] = useState<{ world: string; instance: L.Map } | null>(
+    null,
+  )
   const [failed, fail] = useState(false)
   const mapRef = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null)
@@ -73,7 +91,7 @@ export function MapPage({ focus }: { focus: string }) {
     })
   }
   useEffect(() => {
-    if (list || !mapRef.current) return
+    if (list || directory || !mapRef.current) return
     fail(false)
     const bounds = projection(world)
     const m = L.map(mapRef.current, {
@@ -95,18 +113,44 @@ export function MapPage({ focus }: { focus: string }) {
     })
       .on('error', () => fail(true))
       .addTo(m)
+    if (mode === 'Terrain' && world !== areas[2])
+      terrain(m, world, () => fail(true))
     m.fitBounds(bounds)
+    setReady({ world, instance: m })
     const resize = new ResizeObserver(() => {
       if (map.current === m) m.invalidateSize()
     })
     resize.observe(mapRef.current)
     return () => {
       resize.disconnect()
+      setReady(null)
       map.current = null
       m.stop()
       m.remove()
     }
-  }, [world, list])
+  }, [world, list, directory])
+  useEffect(() => {
+    const m = map.current
+    if (!m || world === areas[2]) return
+    if (mode === 'Terrain') {
+      let exists = false
+      m.eachLayer((a) => {
+        if (
+          a instanceof L.ImageOverlay &&
+          a.options.className === 'landscapeTile'
+        )
+          exists = true
+      })
+      if (!exists) terrain(m, world, () => fail(true))
+    } else
+      m.eachLayer((a) => {
+        if (
+          a instanceof L.ImageOverlay &&
+          a.options.className === 'landscapeTile'
+        )
+          m.removeLayer(a)
+      })
+  }, [mode])
   useEffect(() => {
     const m = map.current
     if (!m || !data || !rows.length || hide) return
@@ -204,7 +248,7 @@ export function MapPage({ focus }: { focus: string }) {
       m.off('zoomend', draw)
       group.remove()
     }
-  }, [rows, hide, data, list, world])
+  }, [rows, hide, data, list, world, directory])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !document.querySelector('dialog[open]'))
@@ -219,6 +263,7 @@ export function MapPage({ focus }: { focus: string }) {
     setStatus('all')
 
     hidePins(false)
+    resetRoutes((i) => i + 1)
     map.current?.fitBounds(projection(world))
   }
   return (
@@ -230,15 +275,20 @@ export function MapPage({ focus }: { focus: string }) {
           active={world}
           set={(v) => {
             select(v)
+            browse(false)
             sessionStorage.setItem('world', v)
             reset()
           }}
         />
         <div className="line">
           <Chips
-            options={['Map', 'List']}
-            active={list ? 'List' : 'Map'}
-            set={(v) => view(v === 'List')}
+            options={['Map', 'List', 'Guide']}
+            active={directory ? 'Guide' : list ? 'List' : 'Map'}
+            set={(v) => {
+              view(v === 'List')
+              browse(v === 'Guide')
+              hidePins(false)
+            }}
           />
           <button
             className="icon"
@@ -249,124 +299,155 @@ export function MapPage({ focus }: { focus: string }) {
           </button>
         </div>
       </div>
-      <div className="mapDesk">
-        <div className="mapFilters card">
-          <div className="searchbox">
-            <Search />
-            <input
-              type="search"
-              aria-label="Find a location"
-              placeholder="Find a location…"
-              value={search}
+      {directory ? (
+        <Directory />
+      ) : (
+        <div className="mapDesk">
+          <div className="mapFilters card">
+            {ready?.world === world && !list && world !== areas[2] && (
+              <RoadControls
+                key={world}
+                map={ready.instance}
+                world={world}
+                rows={[
+                  ...(data || []),
+                  ...(world === areas[0] ? ref?.landmarks || [] : []),
+                ]}
+                mode={mode}
+                setMode={setMode}
+                hide={hidePins}
+                reset={resetCount}
+              />
+            )}
+            <div className="searchbox">
+              <Search />
+              <input
+                type="search"
+                aria-label="Find a location"
+                placeholder="Find a location…"
+                value={search}
+                onChange={(e) => {
+                  find(e.target.value)
+                  setCategory('')
+                }}
+              />
+            </div>
+            <select
+              aria-label="Discovery status"
+              value={status}
               onChange={(e) => {
-                find(e.target.value)
+                setStatus(e.target.value)
                 setCategory('')
               }}
-            />
-          </div>
-          <select
-            aria-label="Discovery status"
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value)
-              setCategory('')
-            }}
-          >
-            {Object.entries({
-              all: 'All locations',
-              remaining: 'Undiscovered',
-              completed: 'Discovered',
-              cleared: 'Cleared',
-              favorite: 'Favorites',
-            }).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
+            >
+              {Object.entries({
+                all: 'All locations',
+                remaining: 'Undiscovered',
+                completed: 'Discovered',
+                cleared: 'Cleared',
+                favorite: 'Favorites',
+              }).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
 
-          <div className="line split">
-            <h3>Categories</h3>
-            <button className="link" onClick={reset}>
-              Reset
-            </button>
-          </div>
-          <div className="placeTypes">
-            {['', ...types].map((t) => (
-              <button
-                key={t}
-                aria-pressed={t === category}
-                onClick={() => setCategory(t === category ? '' : t)}
-              >
-                {t && <img alt="" src={symbol(t)} />}
-                <span>{t || 'Show all'}</span>
-                <b>
-                  {t ? all.filter((x) => x.category === t).length : all.length}
-                </b>
+            <div className="line split">
+              <h3>Categories</h3>
+              <button className="link" onClick={reset}>
+                Reset
               </button>
-            ))}
-          </div>
-        </div>
-        <div className="mapBoard">
-          <div className="line split wrap mapTools">
-            <span>
-              {error?.message ||
-                (!data
-                  ? 'Opening map…'
-                  : rows.length
-                    ? rows.length + ' results'
-                    : 'No matches')}
-            </span>
-            {!list && (
-              <div className="line">
-                <button className="link" onClick={() => hidePins(!hide)}>
-                  {hide ? <Eye /> : <EyeOff />}
-                  {hide ? 'Show pins' : 'Hide pins'}
+            </div>
+            <div className="placeTypes">
+              {['', ...types].map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={t === category}
+                  onClick={() => setCategory(t === category ? '' : t)}
+                >
+                  {t && <img alt="" src={symbol(t)} />}
+                  <span>{t || 'Show all'}</span>
+                  <b>
+                    {t
+                      ? all.filter((x) => x.category === t).length
+                      : all.length}
+                  </b>
                 </button>
-                <button className="link" onClick={fit}>
-                  <LocateFixed />
-                  Fit markers
-                </button>
-              </div>
-            )}
+              ))}
+            </div>
           </div>
-          {list ? (
-            <div className="card list">
-              {rows.map((r) =>
-                r.type === 'context' ? (
-                  <a
-                    key={r.id}
-                    className="related"
-                    href={'#locations/' + r.id}
-                    onClick={() => {
-                      selected.current = r.id
-                      view(false)
-                    }}
-                  >
-                    {r.name} · Reference waypoint
-                  </a>
-                ) : (
-                  <Result key={r.id} r={r} />
-                ),
+          <div className="mapBoard">
+            <div className="line split wrap mapTools">
+              <span>
+                {error?.message ||
+                  (!data
+                    ? 'Opening map…'
+                    : rows.length
+                      ? rows.length + ' results'
+                      : 'No matches')}
+              </span>
+              {!list && (
+                <div className="line">
+                  <button className="link" onClick={() => hidePins(!hide)}>
+                    {hide ? <Eye /> : <EyeOff />}
+                    {hide ? 'Show pins' : 'Hide pins'}
+                  </button>
+                  <button className="link" onClick={fit}>
+                    <LocateFixed />
+                    Fit markers
+                  </button>
+                </div>
               )}
             </div>
-          ) : (
-            <div className="mapwrap">
-              <div className="map" ref={mapRef} />
-              <span className="north">↑ N</span>
-            </div>
-          )}
-          {failed && !list && (
-            <p>
-              Could not load the local map texture. Showing coordinates only.
-            </p>
-          )}
-          <small className="legend">
-            Green marks discovered places. Blue waypoints are for reference.{' '}
-            {summary.cleared} cleared.
-          </small>
+            {list ? (
+              <div className="card list">
+                {rows.map((r) =>
+                  r.type === 'context' ? (
+                    <a
+                      key={r.id}
+                      className="related"
+                      href={'#locations/' + r.id}
+                      onClick={() => {
+                        selected.current = r.id
+                        view(false)
+                      }}
+                    >
+                      {r.name} · Reference waypoint
+                    </a>
+                  ) : (
+                    <Result key={r.id} r={r} />
+                  ),
+                )}
+              </div>
+            ) : (
+              <div className="mapwrap">
+                <div className="map" ref={mapRef} />
+                <span className="north">↑ N</span>
+              </div>
+            )}
+            {failed && !list && (
+              <p>
+                Part of the local map could not load. Try the parchment layer.
+              </p>
+            )}
+            <small className="legend">
+              Green marks discovered places. Blue waypoints are for reference.{' '}
+              {summary.cleared} cleared.{' '}
+              {world === 'Cyrodiil' && (
+                <a
+                  className="link"
+                  target="_blank"
+                  rel="noreferrer"
+                  href="https://en.uesp.net/wiki/Oblivion:Roads"
+                >
+                  UESP roads ↗
+                </a>
+              )}
+            </small>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

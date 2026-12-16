@@ -76,13 +76,42 @@ def new(p: Profile):
         return create(db, p)
 
 
+@router.delete("/characters/{cid}")
+def delete_character(cid: str, confirm_name: str = Body(embed=True)):
+    return remove_profile(cid, confirm_name)
+
+
 @router.patch("/characters/{cid}")
 def change(cid: str, p: Profile):
     with lock, connection(True) as db:
-        profile(db, cid)
+        existing = profile(db, cid)
+        if "notes" not in p.model_fields_set:
+            p.notes = existing["notes"]
         db.execute(
             "UPDATE characters SET profile=?,updated=? WHERE id=?",
             (p.model_dump_json(), now(), cid),
+        )
+        return profile(db, cid)
+
+
+@router.patch("/characters/{cid}/notes")
+def character_notes(
+    cid: str,
+    previous: str = Body(max_length=30000),
+    notes: str = Body(max_length=30000),
+):
+    with lock, connection(True) as db:
+        selected = profile(db, cid)
+        if selected["notes"] != previous:
+            raise HTTPException(
+                409,
+                "Notes changed on another screen. Review the latest notes before saving.",
+            )
+        selected.pop("id")
+        selected["notes"] = notes
+        db.execute(
+            "UPDATE characters SET profile=?,updated=? WHERE id=?",
+            (Profile(**selected).model_dump_json(), now(), cid),
         )
         return profile(db, cid)
 
@@ -413,6 +442,16 @@ def apply(
 ):
     if domain in ("collection", "inventory"):
         domain = "items"
+    if domain == "locations" and c.stage is not None:
+        from .fieldbook import detail
+
+        place = detail(key)
+        if not any(
+            c.stage == "find:" + p["id"]
+            for zone in [*place["zones"], {"points": place["near"]}]
+            for p in zone["points"]
+        ):
+            raise HTTPException(422, "Unknown location marker")
     with lock, catalog() as db:
         return mutate(cid, key, c, get_entity(db, key, domain))
 

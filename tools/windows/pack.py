@@ -1,10 +1,12 @@
 import hashlib
 from importlib import metadata
 from pathlib import Path
-import sys, zipfile, io
+import sys, zipfile, io, os
+from PIL import Image
 
 here = Path(__file__).resolve().parent
 src = here.parents[1]
+sys.path.insert(0, str(src))
 if not __debug__:
     raise RuntimeError(
         "Run packaging without Python optimization so checks are enabled."
@@ -16,9 +18,10 @@ assert (
     and sys.version_info[:2] == (3, 12)
 )
 base = Path(sys.base_prefix)
+frontend_build = Path(os.environ.get("ATLAS_RELEASE_DIST", src / "frontend/dist"))
 out = src / "dist"
 out.mkdir(exist_ok=True)
-release = out / "Oblivion-Atlas-v1.0.0-Windows-x64.zip"
+release = out / "Oblivion-Atlas-v2.0.0-Windows-x64.zip"
 root = "Oblivion Atlas/"
 skip = {
     "site-packages",
@@ -44,9 +47,9 @@ with zipfile.ZipFile(
     release, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
 ) as z:
 
-    def add(name, data):
+    def add(name, data, *, starter_image=False):
         assert not Path(name).anchor and ".." not in Path(name).parts
-        assert not set(name.lower().split("/")).intersection(
+        assert starter_image or not set(name.lower().split("/")).intersection(
             {
                 "backups",
                 "catalogs",
@@ -79,7 +82,7 @@ with zipfile.ZipFile(
                 str(Path.home()).lower().replace("\\", "/").encode(),
             )
         ), name
-        assert not name.lower().endswith(
+        assert starter_image or not name.lower().endswith(
             (
                 ".sqlite",
                 ".sqlite3",
@@ -108,16 +111,18 @@ with zipfile.ZipFile(
         ), name
         z.writestr(root + name, data)
 
-    for item in ("Read me.txt", "Start Atlas.cmd", "Get artwork.cmd"):
+    for item in ("Read me.txt", "Start Atlas.cmd", "Get artwork.cmd", "Build guides.cmd"):
         add(item, (here / item).read_text(encoding="utf8"))
     for pattern in (
         "backend/atlas/*.py",
         "backend/atlas/pair.html",
         "backend/migrations/001.sql",
-        "frontend/dist/index.html",
-        "frontend/dist/assets/index-*.js",
-        "frontend/dist/assets/index-*.css",
-        "frontend/dist/assets/*.woff*",
+        "tools/build_people.py",
+        "tools/build_cities.py",
+        "tools/build_loot.py",
+        "tools/community.py",
+        "editorial/community-media.json",
+        "docs/PEOPLE.md",
         "editorial/classic.json",
         "editorial/policy.json",
         "editorial/illustrations.json",
@@ -132,6 +137,19 @@ with zipfile.ZipFile(
         for p in sources:
             assert not p.is_symlink() and p.resolve().is_relative_to(src)
             add("App/" + p.relative_to(src).as_posix(), p)
+    for pattern in ("index.html", "assets/index-*.js", "assets/index-*.css", "assets/*.woff*"):
+        files = sorted(frontend_build.glob(pattern))
+        assert files, pattern
+        for path in files:
+            add("App/frontend/dist/" + path.relative_to(frontend_build).as_posix(), path)
+    if artwork := os.environ.get("ATLAS_RELEASE_MEDIA"):
+        media = Path(artwork).resolve()
+        from tools.windows.release_media import artwork_paths
+        for path in artwork_paths(media):
+            assert not path.is_symlink() and path.resolve().is_relative_to(media)
+            with Image.open(path) as image:
+                image.verify()
+            add("App/starter-media/" + path.relative_to(media).as_posix(), path, starter_image=True)
     for helper in (
         "Allow Atlas on private network.cmd",
         "Remove Atlas firewall rule.cmd",
@@ -148,14 +166,14 @@ with zipfile.ZipFile(
     ):
         add(rt + f, base / f)
     add(rt + "python312.zip", lib.getvalue())
-    add(rt + "python312._pth", "python312.zip\nDLLs\n.\npackages\n..\\backend\n")
+    add(rt + "python312._pth", "python312.zip\nDLLs\n.\npackages\n..\\backend\n..\n")
     for p in (base / "DLLs").iterdir():
         if p.suffix.lower() not in (".pyd", ".dll") or p.name.startswith(
             ("_test", "_tkinter", "_ctypes_test", "tk86", "tcl86")
         ):
             continue
         add(rt + "DLLs/" + p.name, p)
-    packages = "annotated-doc annotated-types anyio click colorama fastapi h11 idna pillow pydantic pydantic_core pypdfium2 starlette typing-inspection typing_extensions uvicorn vdf".split()
+    packages = "annotated-doc annotated-types anyio click colorama fastapi h11 idna pillow pydantic pydantic_core pypdfium2 starlette typing-inspection typing_extensions uvicorn vdf zstandard".split()
     versions = []
     for name in packages:
         dist = metadata.distribution(name)

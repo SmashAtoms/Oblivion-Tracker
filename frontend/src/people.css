@@ -1,0 +1,290 @@
+.peopleDirectory .pagehead {
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.personFilters {
+  flex: 1;
+  justify-content: flex-end;
+}
+.personFilters .searchbox {
+  min-width: 190px;
+  flex: 1;
+  max-width: 410px;
+}
+.personFilters select {
+  max-width: 182px;
+}
+.indexLetters {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  padding: 9px;
+  border-block: 1px solid #ad824875;
+  background: #1d120989;
+}
+.indexLetters button {
+  flex: 1;
+  min-width: 26px;
+  min-height: 34px;
+  font:
+    600 15px Cinzel,
+    Georgia,
+    serif;
+  text-align: center;
+  border-radius: 3px;
+  color: #edce96;
+}
+.indexLetters button:first-child {
+  min-width: 45px;
+}
+.indexLetters button:hover,
+.indexLetters button[aria-pressed='true'] {
+  background: #e6c280;
+  color: #2f190c;
+}
+.directoryTitle,
+.personFoot {
+  margin: 14px 0;
+}
+.personPager {
+  gap: 7px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.personPager .icon {
+  width: 34px;
+  height: 34px;
+}
+.peopleGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 13px;
+}
+.personTile.card {
+  display: grid;
+  grid-template-columns: 86px 1fr 15px;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px 8px 8px;
+  overflow: hidden;
+  border: 1px solid #956d406b;
+  background: linear-gradient(110deg, #50301b5c, #201610d9 80%);
+  transition:
+    background 0.14s,
+    border-color 0.14s;
+}
+.personTile:hover,
+.personTile:focus-visible {
+  border-color: #dbaf69;
+  background: #382416;
+}
+.personArt {
+  width: 86px;
+  height: 109px;
+  object-position: 50% 20%;
+  object-fit: cover;
+  display: block;
+  border: 1px solid #bd92579e;
+  box-shadow: 0 1px 5px #0f0905;
+  border-radius: 3px;
+}
+.personArt.missing {
+  background: #231711;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+.personArt.missing .skin {
+  width: 40px;
+  height: 40px;
+}
+.personTile > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.personTile strong {
+  font: 500 19px/1.23 var(--serif);
+  color: #ffe6b6;
+  display: block;
+}
+.personTile span:not(.missing) {
+  display: block;
+  color: #e4d6be;
+  margin: 6px 0 3px;
+  font-size: 15px;
+}
+.personTile small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #c0ab8d;
+  font-size: 14px;
+}
+.personTile small svg {
+  vertical-align: -2px;
+  margin-right: 5px;
+}
+.tileAngle {
+  color: var(--gold);
+}
+.personLink,
+.lootItem span .personLink {
+  color: var(--gold);
+  text-decoration: underline;
+  text-decoration-color: #cb9c5478;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  display: inline;
+}
+.personLink:hover {
+  color: #ffdd94;
+}
+.paper .personLink {
+  color: #82471b;
+}
+.personSheet .eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+}
+.personSheet .personChecks {
+  padding-bottom: 0;
+}
+.personSheet .sourcePage small {
+  display: block;
+  overflow-wrap: anywhere;
+  margin: 4px 0 14px;
+}
+.personChecks .bookButton {
+  margin-right: 10px;
+}
+.locationLoot {
+  margin: 18px 0 24px;
+}
+.locationLoot h3,
+.locationLoot h4,
+.lootBrowser h2 {
+  margin: 0;
+}
+.lootZone {
+  padding: 14px 18px;
+  margin: 10px 0;
+  background: #1a100a88;
+  border: 1px solid #98704580;
+  border-radius: 5px;
+}
+.locationLoot .roomJump {
+  font: 500 18px var(--serif);
+  gap: 7px;
+  color: #f1c174;
+}
+.locationLoot h4 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0 3px;
+  font-size: 17px;
+}
+.lootColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+  margin-top: 6px;
+}
+.lootItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid #bc955433;
+}
+.lootItem small {
+  display: block;
+  font-size: 14px;
+}
+.lootItem button.link {
+  flex-shrink: 0;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+  min-height: 34px;
+}
+.lootBrowser .line {
+  margin-bottom: 16px;
+}
+.lootBrowser select {
+  max-width: 210px;
+}
+.lootBrowser .searchbox {
+  flex: 1;
+  min-width: 170px;
+}
+.lootBrowser .soft,
+.browseLoot {
+  margin-top: 10px;
+}
+.zoneTabs {
+  scroll-margin: 12px;
+}
+@media (max-width: 900px) {
+  .personFilters {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+  .personFilters .searchbox {
+    max-width: none;
+  }
+  .lootColumns {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 620px) {
+  .personFilters .searchbox {
+    flex-basis: 100%;
+  }
+  .personFilters select {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+  }
+  .personTile.card {
+    grid-template-columns: 73px 1fr 14px;
+  }
+  .personTile .personArt {
+    width: 73px;
+    height: 94px;
+  }
+  .indexLetters {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+  .indexLetters button:first-child {
+    min-width: 0;
+  }
+  .personFilters {
+    width: 100%;
+  }
+  .personSheet .eyebrow {
+    padding-right: 18px;
+  }
+  .lootZone {
+    padding: 12px;
+  }
+}
+.lootLevel {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.lootLevel input {
+  width: 85px;
+}
+.locals .line {
+  margin: 12px 0;
+}
+.locationLoot > .line {
+  padding-right: 40px;
+}

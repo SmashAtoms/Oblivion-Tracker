@@ -17,6 +17,9 @@ tools/**/obj/
 playwright-report/
 test-results/
 .local/
+/frontend/public/atlas-people/
+/frontend/public/atlas-loot/
+/frontend/public/atlas-almanac/
 *.log
 .env.*
 !.env.example

@@ -1,3 +1,8 @@
+import { Identity, FieldNotes } from './Identity'
+import { Spells } from './Spells'
+import { People } from './People'
+import { Cities } from './Cities'
+import { useDirectory } from './Directory'
 import { useState, useEffect } from 'react'
 import {
   Search,
@@ -56,7 +61,7 @@ import { Skin, Scene, sceneTitles } from './Theme'
 function Overview() {
   const { summary: s, edit, saveProfile, wall } = useAtlas()
   const c = s.character,
-    [done, total] = s.grand
+    field = query('reference/fieldbook').data
   const active = !!s.active.length
   const quests = active ? s.active : s.suggested
   return (
@@ -97,25 +102,22 @@ function Overview() {
               <PenLine size={17} />
             </button>
           </div>
-          <div className="subline">
-            {['Level ' + c.level, c.race, c.job, c.birthsign]
-              .filter(Boolean)
-              .join('   ·   ')}
-            {!c.job && !c.race && (
-              <button className="link" onClick={() => edit(c)}>
-                Set up profile <ChevronRight />
-              </button>
-            )}
-          </div>
-          <div className="heroProgress">
-            <div className="line split">
-              <span>
-                <strong>{fmt(done)}</strong> / {fmt(total)} quests &amp;
-                locations
-              </span>
-              <b>{percent(done, total)}</b>
-            </div>
-            <Meter n={done} d={total} />
+          <Identity c={c} />
+          <div className="journalBars">
+            {['quests', 'locations'].map((kind) => {
+              const [n, d] = s.totals[kind] || [0, 0]
+              return (
+                <a href={'#' + kind} key={kind} className="heroProgress">
+                  <div className="line split">
+                    <span>
+                      {labels[kind]} · <strong>{fmt(n)}</strong> / {fmt(d)}
+                    </span>
+                    <b>{percent(n, d)}</b>
+                  </div>
+                  <Meter n={n} d={d} />
+                </a>
+              )
+            })}
           </div>
         </div>
       </section>
@@ -130,7 +132,7 @@ function Overview() {
         </a>
       </div>
       <div className="stats">
-        {['quests', 'locations', 'items'].map((kind) => {
+        {['quests', 'locations', 'items', 'spells'].map((kind) => {
           const Icon = pages[kind][1],
             [n, d] = s.totals[kind] || [0, 0]
           return (
@@ -142,7 +144,9 @@ function Overview() {
                     ? 'chapel'
                     : kind === 'locations'
                       ? 'ruins'
-                      : 'study'
+                      : kind === 'spells'
+                        ? 'inn'
+                        : 'study'
                 }
               />
               <div className="line">
@@ -153,17 +157,25 @@ function Overview() {
                         ? 'scroll'
                         : kind === 'locations'
                           ? 'map'
-                          : 'book'
+                          : kind === 'spells'
+                            ? 'gem'
+                            : 'book'
                     }
                     fallback={<Icon />}
                   />
                 </span>
                 <strong>
-                  {kind === 'items' ? 'Item guide' : labels[kind]}
+                  {pages[kind][0] === 'Map' ? 'Locations' : pages[kind][0]}
                 </strong>
                 <ChevronRight className="angle" />
               </div>
-              {kind === 'items' ? (
+              {kind === 'spells' ? (
+                <div className="lookup">
+                  <b>{field?.standard ?? 'Six'}</b>{' '}
+                  {field ? 'standard spells' : 'schools'}
+                  <small>Ranks, effects and teachers</small>
+                </div>
+              ) : kind === 'items' ? (
                 <div className="lookup">
                   <b>{fmt(d)}</b> entries
                   <small>Look up stats and effects</small>
@@ -208,12 +220,7 @@ function Overview() {
             <Skin name="quill" fallback={<Feather />} />
             Field notes
           </h2>
-          <Notes
-            initial={c.notes}
-            label="Field notes"
-            height={139}
-            save={(notes) => saveProfile({ ...c, notes })}
-          />
+          <FieldNotes c={c} />
         </section>
       </div>
       {s.recent.length > 0 && (
@@ -236,6 +243,9 @@ function AppBody({
 }) {
   const [selected, select] = useState(localStorage.getItem('character') || '')
   const cid = characters.find((x) => x.id === selected)?.id || characters[0]?.id
+  const { data: directory, error: directoryError } = useDirectory(
+    cid ? manifest?.snapshot_id : undefined,
+  )
   const { data: summary, error } = query(
     'characters/' + cid + '/summary',
     !!cid && !!manifest,
@@ -259,6 +269,11 @@ function AppBody({
     route.slice(1) || 'overview',
   ).split('/')
   const open = (r: Row | null) => {
+    if (r?.type === 'people' || r?.type === 'cities') {
+      setTarget(null)
+      choose(r.type + '/' + encodeURIComponent(r.id))
+      return
+    }
     if (r?.type === 'quests') {
       setTarget(null)
       choose('quest/' + encodeURIComponent(r.ed || r.editor || r.id))
@@ -275,6 +290,7 @@ function AppBody({
     const onChange = () => {
       sessionStorage.setItem('y:' + route, String(window.scrollY))
       routeTo(location.hash)
+      message(null)
       toggle(false)
       open(null)
       showSearch(false)
@@ -315,7 +331,7 @@ function AppBody({
     return () => clearTimeout(id)
   }, [toast])
   async function saveProfile(form: Row) {
-    const { id, ...data } = form
+    const { id, notes, ...data } = form
     try {
       const r = await load(
         id ? 'characters/' + id : 'characters',
@@ -357,16 +373,19 @@ function AppBody({
       )
       await client.invalidateQueries({
         predicate: (q) =>
+          !String(q.queryKey[0]).startsWith('reference/') &&
           !['catalog/manifest', 'characters', 'wallpapers', 'health'].includes(
             String(q.queryKey[0]),
           ),
       })
       if (delta.undo) notify('Change undone')
       else notify('Saved · ' + r.name, () => applyUndo(r, s.revision))
+      return true
     } catch (e: any) {
       if (previous) client.setQueryData(cacheKey, previous)
       await client.invalidateQueries()
       notify(e.message, () => change(r, delta), 'Retry')
+      return false
     } finally {
       loading(false)
     }
@@ -385,6 +404,8 @@ function AppBody({
   }
   const c = summary?.character
   const ctx = {
+    directory,
+    directoryError,
     remote: !!client.getQueryData<Row>(['health'])?.remote,
     cid,
     summary,
@@ -474,7 +495,7 @@ function AppBody({
           <aside className={nav ? 'shown' : ''}>
             <nav>
               {Object.entries<any>(pages)
-                .filter(([id]) => id !== 'people' && id !== 'settings')
+                .filter(([id]) => id !== 'settings')
                 .map(([id, [name, Icon]]) => (
                   <a
                     href={'#' + id}
@@ -483,25 +504,34 @@ function AppBody({
                     title={name}
                     onClick={() => toggle(false)}
                     aria-current={
-                      (page === 'quest' ? 'quests' : page) === id
+                      (page === 'quest'
+                        ? 'quests'
+                        : page === 'places'
+                          ? 'locations'
+                          : page) === id
                         ? 'page'
                         : undefined
                     }
                   >
-                    <Skin
-                      name={
-                        (
-                          {
-                            overview: 'seal',
-                            quests: 'journal',
-                            items: 'satchel',
-                            locations: 'map',
-                            character: 'portrait',
-                          } as Row
-                        )[id]
-                      }
-                      fallback={<Icon />}
-                    />
+                    {id === 'people' || id === 'cities' ? (
+                      <Icon />
+                    ) : (
+                      <Skin
+                        name={
+                          (
+                            {
+                              overview: 'seal',
+                              quests: 'journal',
+                              items: 'satchel',
+                              spells: 'gem',
+                              locations: 'map',
+                              character: 'portrait',
+                            } as Row
+                          )[id]
+                        }
+                        fallback={<Icon />}
+                      />
+                    )}
                     <span>{name}</span>
                   </a>
                 ))}
@@ -562,8 +592,16 @@ function AppBody({
           )
         ) : page === 'quest' ? (
           <Article key={group} slug={group} />
+        ) : page === 'spells' ? (
+          <Spells key={group} teacher={group} />
+        ) : page === 'people' ? (
+          <People slug={group} />
+        ) : page === 'cities' ? (
+          <Cities key={group} slug={group} />
         ) : page === 'items' ? (
           <Items />
+        ) : page === 'places' ? (
+          <MapPage key={'places' + group} guideId={group} focus="" />
         ) : page === 'locations' ? (
           <MapPage key={group} focus={group} />
         ) : page === 'character' ? (

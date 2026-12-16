@@ -10,6 +10,30 @@ def users(tmp_path, monkeypatch):
         return [create(db, Profile(name=n))["id"] for n in ("DEMO A", "DEMO B")]
 
 
+def test_delete_character_recovers_and_preserves_other_profile(users):
+    a, b = users
+    for cid in (a, b):
+        mutate(
+            cid, "demo", Change(revision=0, notes="DEMO log"), dict(type="locations")
+        )
+    with pytest.raises(HTTPException):
+        remove_profile(a, "DEMO B")
+    result = remove_profile(a, "DEMO A")
+    bundle = Bundle.model_validate_json(
+        (root() / "backups" / result["backup"]).read_bytes()
+    )
+    assert len(bundle.payload.profiles) == 2
+    assert all(p.rows[0].state.notes == "DEMO log" for p in bundle.payload.profiles)
+    with connection() as db:
+        assert profile(db, b)["name"] == "DEMO B"
+        assert state(db, b, "demo")[1] == 1
+        for table in ("progress", "history"):
+            assert db.execute(f"select character from {table}").fetchall()[0][0] == b
+            assert db.execute(f"select count(*) from {table}").fetchone()[0] == 1
+        with pytest.raises(HTTPException):
+            profile(db, a)
+
+
 def test_independent(users):
     a, b = users
     q = dict(type="quests", stages=[{"key": "a"}, {"key": "b"}])

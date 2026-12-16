@@ -1,3 +1,4 @@
+import { Identity, Choices, DeleteProfile, FieldNotes } from './Identity'
 import { SecondPC } from './Sharing'
 import { useEffect, useState } from 'react'
 import {
@@ -49,9 +50,6 @@ export function ProfileEditor({
         {Object.entries({
           name: 'Name',
           level: 'Level',
-          race: 'Race',
-          birthsign: 'Birthsign',
-          job: 'Class',
         }).map(([k, label]) => (
           <label className="field" key={k}>
             {label}
@@ -73,6 +71,7 @@ export function ProfileEditor({
             />
           </label>
         ))}
+        <Choices form={form} set={set} />
         <button
           className="primary"
           disabled={!form.name?.trim() || !form.level}
@@ -80,6 +79,7 @@ export function ProfileEditor({
           {initial ? 'Save changes' : 'Create character'}
         </button>
       </form>
+      {initial && <DeleteProfile c={initial} close={close} />}
     </Modal>
   )
 }
@@ -109,24 +109,9 @@ export function Character({ tab }: { tab: string }) {
                 Edit profile
               </button>
             </div>
-            <div className="facts">
-              {Object.entries({
-                Level: c.level,
-                Race: c.race || 'Unset',
-                Birthsign: c.birthsign || 'Unset',
-                Class: c.job || 'Unset',
-              }).map(([k, v]) => (
-                <div key={k}>
-                  <small>{k}</small>
-                  <div>{v as string}</div>
-                </div>
-              ))}
-            </div>
+            <Identity c={c} />
             <h3>Field notes</h3>
-            <p className="pre">
-              {c.notes ||
-                'Use the field notes on Overview to keep a personal log.'}
-            </p>
+            <FieldNotes c={c} />
           </div>
           <h3>Local characters</h3>
           <div className="card list">
@@ -145,7 +130,16 @@ export function Character({ tab }: { tab: string }) {
           </div>
         </>
       ) : (
-        <List kind="search" preset={tab === 'notes' ? 'notes' : 'favorite'} />
+        <>
+          {tab === 'notes' && (
+            <div className="card padded">
+              <h2>Field notes</h2>
+              <FieldNotes c={c} />
+              <h3>Notes on journal entries</h3>
+            </div>
+          )}
+          <List kind="search" preset={tab === 'notes' ? 'notes' : 'favorite'} />
+        </>
       )}
     </>
   )

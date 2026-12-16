@@ -124,7 +124,20 @@ def state(db, cid, key):
 
 def update(s, c, e):
     typ = e["type"]
-    if any(a is not None for a in (c.stage, c.status, c.checked)) and typ != "quests":
+    if (
+        typ == "locations"
+        and c.stage is not None
+        and c.stage.startswith("find:")
+        and c.checked is not None
+        and c.status is None
+    ):
+        if c.checked:
+            if len(s.stages) >= 2000 and c.stage not in s.stages:
+                raise HTTPException(422, "Location marker limit reached")
+            s.stages[c.stage] = True
+        else:
+            s.stages.pop(c.stage, None)
+    elif any(a is not None for a in (c.stage, c.status, c.checked)) and typ != "quests":
         raise HTTPException(422, "Choose a quest")
     if c.cleared is not None and typ != "locations":
         raise HTTPException(422, "Choose a location")
@@ -261,6 +274,27 @@ def backup():
         write(tmp, bundle.model_dump())
         os.replace(tmp, folder / name)
         return dict(name=name, sha256=bundle.sha256)
+
+
+def remove_profile(cid, confirm_name):
+    # Hold the write transaction while the backup reads the committed state.
+    with lock, connection(True) as db:
+        selected = profile(db, cid)
+        if selected["name"] != confirm_name:
+            raise HTTPException(409, "The name changed. Reopen the character first.")
+        saved = backup()
+        archive = Bundle.model_validate_json(
+            (root() / "backups" / saved["name"]).read_bytes()
+        )
+        if (
+            digest(archive.payload.model_dump()) != archive.sha256
+            or archive.sha256 != saved["sha256"]
+        ):
+            raise HTTPException(500, "Could not verify the backup. Character kept.")
+        db.execute("DELETE FROM history WHERE character=?", (cid,))
+        db.execute("DELETE FROM progress WHERE character=?", (cid,))
+        db.execute("DELETE FROM characters WHERE id=?", (cid,))
+        return dict(removed=cid, backup=saved["name"])
 
 
 def restore(bundle, confirm=False):
