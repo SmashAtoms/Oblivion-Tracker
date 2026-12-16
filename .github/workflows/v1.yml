@@ -17,7 +17,6 @@ jobs:
     env:
       PYTHONPATH: backend
       PYTHONUTF8: '1'
-      ATLAS_RELEASE_MEDIA: ${{ runner.temp }}/atlas-starter-media
     permissions:
       contents: write
     steps:
@@ -43,6 +42,8 @@ jobs:
         env:
           PYTHONPATH: backend
           PYTHONUTF8: '1'
+      - name: Set the artwork staging directory
+        run: Add-Content -Path $env:GITHUB_ENV -Value "ATLAS_RELEASE_MEDIA=$env:RUNNER_TEMP/atlas-starter-media"
       - name: Fetch shared artwork from the credited sources
         run: python -m tools.windows.release_media
       - name: Package the Windows download and verify the pinned runtime
