@@ -116,7 +116,9 @@ def pictures(folder, entries):
                         chunk = body[off-start:off-start+length]
                         decoder = lzma.LZMADecompressor(format=lzma.FORMAT_RAW,
                             filters=[{"id":codec,"dict_size":16 << 20}])
-                        pixels = decoder.decompress(chunk, max_length=size+1)
+                        # Some raw 7z LZMA streams omit an end marker.
+                        # The indexed size and CRC identify the complete member.
+                        pixels = decoder.decompress(chunk, max_length=size)
                         if len(pixels) != size or zlib.crc32(pixels) != crc:
                             raise ValueError("Media checksum mismatch")
                         (folder / name).write_bytes(pixels)
