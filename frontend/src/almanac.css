@@ -553,14 +553,14 @@
   min-width: 26px;
   color: #f0cc93;
 }
-.cityMapPane li button {
+.cityMapPane li a {
   color: var(--gold);
 }
 .cityMapPane li.picked,
 .cityMapPane li:hover {
   background: #58381ee8;
 }
-.cityMapPane li button:hover {
+.cityMapPane li a:hover {
   text-decoration: underline;
 }
 .cityGuide .checks {
@@ -594,26 +594,46 @@
     background: linear-gradient(180deg, transparent 15px, #1d110b 206px);
   }
   .cityGrid,
-  .profileLayout,
   .cityMapPane {
     grid-template-columns: 1fr;
   }
   .profileLayout {
-    gap: 18px;
+    grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+    gap: 0 14px;
   }
-  .profileAside {
-    display: grid;
-    grid-template-columns: 32% 1fr;
-    align-items: start;
-    gap: 10px;
+  .profileAside,
+  .profileStory {
+    display: contents;
+  }
+  .profileIdentity {
+    overflow-wrap: anywhere;
+  }
+  .profileStory > :not(.profileIdentity),
+  .profileStats {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .profileIdentity .actorRole {
+    font-size: 16px;
+  }
+  .actorCondition {
+    margin-top: 12px;
   }
   .profileAside .personArt {
     min-height: 0;
     max-height: 195px;
+    aspect-ratio: 4 / 5;
   }
   .profileStats {
-    padding: 4px;
-    min-width: 0;
+    order: 1;
+    padding: 14px;
+    margin-top: 18px;
+    border: 1px solid #91693b8f;
+    background: #1a0f09a3;
+  }
+  .profileStory .profileLead,
+  .profileStory .profileActions {
+    margin-top: 0;
   }
   .profileStats dl div {
     font-size: 14px;
@@ -665,4 +685,431 @@
   .cityIntro h1 {
     font-size: 28px;
   }
+}
+.placeAtlasButton {
+  border: 1px solid var(--edge);
+  padding: 11px 15px;
+  color: var(--gold);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(125deg, #4d321e, #24170e);
+}
+.allPlacesPage .pageIntro {
+  max-width: 720px;
+  color: var(--muted);
+  margin: 10px 0 0;
+}
+.allPlacesFilters {
+  margin: 22px 0 16px;
+}
+.allPlacesFilters .searchbox {
+  flex: 1;
+  min-width: min(320px, 100%);
+}
+.placeAtlasSection {
+  margin: 32px 0;
+}
+.placeAtlasSection h2 {
+  margin: 0 0 14px;
+  font-family: var(--serif);
+}
+.placeAtlasSection h2 small {
+  color: var(--muted);
+  font-family: var(--ui);
+  font-size: 13px;
+}
+.placeAtlasGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.placeAtlasCard {
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, #362518, #21150e);
+  overflow: hidden;
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
+}
+.placeAtlasCard:hover {
+  border-color: var(--gold);
+  transform: translateY(-2px);
+}
+.placeAtlasImage {
+  height: clamp(145px, 12vw, 210px);
+  background-size: cover;
+  background-position: center;
+  position: relative;
+}
+.placeAtlasImage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 35%, #160d09e8);
+}
+.placeAtlasImage span {
+  position: absolute;
+  z-index: 1;
+  bottom: 10px;
+  left: 14px;
+  color: #f5d9a7;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.placeAtlasBody {
+  padding: 14px 16px 16px;
+}
+.placeAtlasBody > small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.placeAtlasBody h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 7px 0 8px;
+  font-family: var(--serif);
+  font-size: 20px;
+}
+.placeAtlasBody p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+  min-height: 61px;
+  margin: 0 0 13px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.placeAtlasMeta {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  color: var(--gold);
+  font-size: 12px;
+}
+.placeDetailPage {
+  max-width: 1200px;
+}
+.placeDetailHero {
+  display: grid;
+  grid-template-columns: minmax(300px, 42%) 1fr;
+  gap: 30px;
+  margin: 22px 0 28px;
+  padding: 18px;
+  border: 1px solid var(--edge);
+  background: #2b1b10b8;
+}
+.placeDetailPhoto {
+  min-height: 290px;
+  background-size: cover;
+  background-position: center;
+  position: relative;
+}
+.placeDetailPhoto::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 45%, #170c08cc);
+}
+.placeDetailPhoto span {
+  position: absolute;
+  z-index: 1;
+  bottom: 16px;
+  left: 18px;
+  color: #f4d5a1;
+  letter-spacing: 0.16em;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.placeDetailIntro {
+  align-self: center;
+}
+.placeDetailIntro h1 {
+  margin: 9px 0 14px;
+}
+.placeDetailIntro > p {
+  max-width: 680px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.placeDetailFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 20px 0;
+}
+.placeDetailFacts span,
+.placeServices span {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  color: var(--gold);
+  font-size: 13px;
+}
+.placeDetailColumns {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 18px;
+}
+.placeDetailPanel {
+  padding: 22px;
+  border: 1px solid var(--line);
+  background: #2a1c12a8;
+}
+.placeDetailPanel h2 {
+  margin-top: 0;
+}
+.placePeopleList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.placePeopleList a {
+  color: var(--gold);
+}
+.placeServices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 20px;
+}
+.placeGuideNote {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.placeChecks {
+  margin-top: 26px;
+}
+@media (min-width: 1600px) {
+  .placeAtlasGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .placeAtlasGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .placeDetailHero,
+  .placeDetailColumns {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 620px) {
+  .placeAtlasGrid {
+    grid-template-columns: 1fr;
+  }
+  .placeDetailHero {
+    padding: 12px;
+  }
+  .placeDetailPhoto {
+    min-height: 190px;
+  }
+}
+.placeAtlasImage img,
+.placeDetailPhoto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.placeResults {
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+.cityShortcuts,
+.businessFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cityShortcuts a,
+.businessFacts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #95704066;
+  background: #29190ee0;
+  padding: 6px 10px;
+  color: #f1d099;
+  font-size: 14px;
+}
+.cityShortcuts .cityCrest {
+  width: 19px;
+  height: 23px;
+  object-fit: contain;
+}
+.cityShortcuts a:hover,
+.business.card:hover {
+  border-color: var(--gold);
+}
+.worldList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 6px;
+}
+.worldList a,
+.businessMore {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gold);
+  padding: 10px 0;
+}
+.worldList a {
+  background: #20160fc9;
+  padding: 10px;
+}
+.worldList a:hover,
+.businessMore:hover {
+  color: #fff1ca;
+}
+.worldList a svg:last-child,
+.businessMore svg {
+  margin-left: auto;
+}
+.placeAtlasCard,
+.business.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.placeAtlasBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.placeAtlasMeta {
+  margin-top: auto;
+}
+.establishments {
+  align-items: stretch;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+}
+.business.card {
+  overflow: hidden;
+  padding-bottom: 5px;
+}
+.businessPhoto {
+  display: block;
+  margin: -16px -18px 15px;
+}
+.businessPhoto:focus-visible {
+  outline-offset: -4px;
+}
+.businessPhoto .placeAtlasImage {
+  height: 155px;
+}
+.businessStory {
+  font-size: 15px;
+  color: #dfccb0;
+  line-height: 1.45;
+  margin: 0 0 12px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.businessFacts:not(:empty) {
+  margin-bottom: 12px;
+}
+.businessMore {
+  font-size: 14px;
+  border-top: 1px solid #97704647;
+  margin-top: auto;
+}
+.placePeopleList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+}
+.placeContact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.placeContact .personArt {
+  width: 48px;
+  height: 60px;
+  flex: none;
+  object-fit: cover;
+  object-position: 50% 15%;
+  border: 1px solid #9e7548;
+}
+.placeContact small {
+  display: block;
+  color: var(--muted);
+}
+.placeDetailPage .plainHero {
+  grid-template-columns: 1fr;
+}
+.placeQuestPanel {
+  margin-top: 24px;
+}
+.placeDetailPanel,
+.placeDetailIntro,
+.placeDetailPage,
+.placeDetailHero {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.placeGuideNote small {
+  color: #d9bc8d;
+}
+.placeDetailPanel p {
+  line-height: 1.55;
+}
+.allPlacesFilters select {
+  max-width: 100%;
+}
+.placeDetailIntro h1 {
+  font-size: clamp(26px, 3vw, 42px);
+}
+.placeDetailPage .hashLine code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 620px) {
+  .placeDetailPage .placeDetailHero {
+    gap: 14px;
+  }
+  .placeDetailPanel {
+    padding: 15px;
+  }
+  .allPlacesFilters select {
+    flex: 1;
+    min-width: 140px;
+  }
+  .placeDetailIntro > p {
+    font-size: 16px;
+  }
+}
+.otherPages summary {
+  cursor: pointer;
+  color: var(--gold);
+  margin: 10px 0;
+}
+.business h3 {
+  margin: 4px 0;
+}
+.business h3 a.link,
+.placeAtlasBody h3 {
+  font-weight: 500;
+  font-family: var(--serif);
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 19px;
+}
+.placeAtlasBody h3 {
+  color: #ffe9bd;
+}
+.placeDetailPanel h2 {
+  margin-bottom: 16px;
 }

@@ -12,7 +12,9 @@ import { Row, query, useAtlas } from './data'
 import { Names, foldName, personHref, PersonLink } from './Directory'
 import { useAlmanac, QuestRows, wikiUrl, cityHref } from './Almanac'
 import { useFilters } from './Journal'
+import { useQuestIndex, hallHref } from './QuestIndex'
 import { Portrait } from './People'
+import { BookButton } from './Guide'
 
 const sections = [
   'Shops & services',
@@ -21,6 +23,8 @@ const sections = [
   'Government',
   'Homes',
   'Landmarks',
+  'Settlements',
+  'Farms',
   'Other residents',
 ]
 const src = (data: Row, filename: string) =>
@@ -29,6 +33,10 @@ const peopleIn = (place: Row) =>
   (place.people as Row[]).map((p): Row => ({ ...p, place }))
 const match = (s: string, needle: string) =>
   foldName(s).includes(foldName(needle))
+const placeSlug = (name: string) =>
+  foldName(name)
+    .replace(/^the /, '')
+    .replace(/[^a-z0-9]/g, '')
 const terms = (place: Row) =>
   [
     place.name,
@@ -71,6 +79,9 @@ function CityIndex({ data }: { data: Row }) {
             placeholder="City, shop, resident or quest…"
           />
         </div>
+        <a className="placeAtlasButton" href="#cities/all">
+          Browse all locations <ChevronRight size={16} />
+        </a>
       </div>
       {['Cyrodiil', 'Shivering Isles'].map((region) => {
         const cities = rows.filter((c) =>
@@ -108,7 +119,9 @@ function CityIndex({ data }: { data: Row }) {
                     }}
                   >
                     <div className="cityCanvas">
-                      {c.art && <img alt="" src={src(data, c.art)} loading="lazy" />}
+                      {c.art && (
+                        <img alt="" src={src(data, c.art)} loading="lazy" />
+                      )}
                       <Crest c={c} data={data} />
                     </div>
                     <div className="cityCaption">
@@ -154,6 +167,552 @@ function CityIndex({ data }: { data: Row }) {
     </div>
   )
 }
+function overviewArt(data: Row, place: Row, city: Row) {
+  if (city.art) return { file: city.art, label: city.name + ' overview' }
+  const parent = data.settlements.find(
+    (v: Row) =>
+      v.art &&
+      v.name === place.district.replace(/ \((settlement|place)\)$/, ''),
+  )
+  return parent ? { file: parent.art, label: parent.name + ' overview' } : null
+}
+function Photo({
+  data,
+  place,
+  city,
+  hero = false,
+}: {
+  data: Row
+  place: Row
+  city: Row
+  hero?: boolean
+}) {
+  const overview = place.art ? null : overviewArt(data, place, city)
+  const file = place.art || overview?.file
+  if (!file) return null
+  return (
+    <div className={hero ? 'placeDetailPhoto' : 'placeAtlasImage'}>
+      <img
+        src={src(data, file)}
+        alt={place.art ? place.name : overview?.label}
+        loading={hero ? 'eager' : 'lazy'}
+      />
+      <span>{place.art ? place.group : overview?.label}</span>
+    </div>
+  )
+}
+
+function PlaceCard({
+  city,
+  place,
+  data,
+}: {
+  city: Row
+  place: Row
+  data: Row
+}) {
+  return (
+    <a className="placeAtlasCard" href={place.href}>
+      <Photo data={data} place={place} city={city} />
+      <div className="placeAtlasBody">
+        <small>
+          {city.name === 'Settlements' ? place.realm : city.name}
+          {place.district ? ' · ' + place.district : ''}
+        </small>
+        <h3>
+          {place.name} <ChevronRight size={16} />
+        </h3>
+        <p>{place.lore}</p>
+        <div className="placeAtlasMeta">
+          {place.room && <strong>{place.room}</strong>}
+          {!!place.people.length && (
+            <span>
+              {place.people.length}{' '}
+              {place.people.length === 1 ? 'person' : 'people'}
+            </span>
+          )}
+          {place.guide?.length ? (
+            <span>Prima p. {place.guide[0].page}</span>
+          ) : null}
+        </div>
+      </div>
+    </a>
+  )
+}
+
+function AllPlaces({
+  data,
+  outside = false,
+}: {
+  data: Row
+  outside?: boolean
+}) {
+  const [f, update] = useFilters(outside ? 'settlementSearch' : 'allPlaces')
+  const q = f.q || ''
+  const group = f.group || ''
+  const world = query('reference/directory').data || []
+  const settlementSite = {
+    ...data.settlementSite,
+    places: data.settlements || [],
+  }
+  const locationSources = outside
+    ? [settlementSite]
+    : [...data.cities, settlementSite]
+  const rows: Row[] = locationSources.flatMap((city: Row) =>
+    city.places
+      .filter((p: Row) => !p.directoryOnly)
+      .map((place: Row) => ({ ...place, cityRecord: city })),
+  )
+  const pinned = new Set([...rows, ...data.cities].map((p) => foldName(p.name)))
+  const worldRows: Row[] =
+    outside || (group && group !== 'World map') || f.city
+      ? []
+      : world.filter(
+          (r: Row) =>
+            !pinned.has(foldName(r.name)) &&
+            match([r.name, ...r.finds].join(' '), q),
+        )
+  const eligible = rows.filter(
+    (place) =>
+      (!group || place.group === group) &&
+      (!f.city || place.city === f.city) &&
+      match(
+        [
+          terms(place),
+          place.city,
+          place.realm,
+          place.room,
+          place.lore,
+          ...place.quests.map((t: Row) => t.name),
+        ].join(' '),
+        q,
+      ),
+  )
+  const exact = eligible.filter((p) => foldName(p.name) === foldName(q))
+  const filtered = exact.length ? exact : eligible
+  const categories = sections.filter((name) =>
+    rows.some((p) => p.group === name),
+  )
+  return (
+    <div className="allPlacesPage">
+      <div className="line split wrap">
+        <div>
+          <div className="eyebrow">Cyrodiil &amp; the Shivering Isles</div>
+          <h1>{outside ? 'Beyond the cities' : 'All locations'}</h1>
+        </div>
+        <a
+          className="placeAtlasButton"
+          href={outside ? '#cities/all' : '#cities'}
+        >
+          {outside ? 'All locations' : 'City guides & maps'}{' '}
+          <ChevronRight size={16} />
+        </a>
+      </div>
+      <div className="line wrap allPlacesFilters">
+        <div className="searchbox">
+          <Search size={17} />
+          <input
+            aria-label="Search all locations"
+            type="search"
+            placeholder="Place, person, service or quest…"
+            value={q}
+            onChange={(e) => update({ q: e.target.value })}
+          />
+        </div>
+        {!outside && (
+          <select
+            aria-label="City or region"
+            value={f.city || ''}
+            onChange={(e) => update({ city: e.target.value, group: '' })}
+          >
+            <option value="">All regions</option>
+            {locationSources.map((c: Row) => (
+              <option value={c.name} key={c.name}>
+                {c.name === 'Settlements' ? 'Beyond the cities' : c.name}
+              </option>
+            ))}
+          </select>
+        )}
+        <select
+          aria-label="Location category"
+          value={group}
+          onChange={(e) => update({ group: e.target.value })}
+        >
+          <option value="">All categories</option>
+          {categories.map((s) => (
+            <option key={s}>{s}</option>
+          ))}
+          {!outside && !f.city && <option>World map</option>}
+        </select>
+        {(q || group || f.city) && (
+          <button
+            className="link"
+            onClick={() => update({ q: '', group: '', city: '' })}
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
+      <div className="line wrap split placeResults">
+        <span>
+          {filtered.length} places{' '}
+          {worldRows.length > 0 && (
+            <>
+              {' '}
+              ·{' '}
+              <button
+                className="link"
+                onClick={() => update({ group: 'World map' })}
+              >
+                {worldRows.length} world map entries
+              </button>
+            </>
+          )}
+        </span>
+        <a
+          className="link"
+          href={wikiUrl('Oblivion:Places')}
+          target="_blank"
+          rel="noreferrer"
+        >
+          UESP · Places <ArrowUpRight size={15} />
+        </a>
+      </div>
+      {!outside && !group && !f.city && (
+        <div className="cityShortcuts">
+          {data.cities
+            .filter((c: Row) => match(c.name, q))
+            .map((c: Row) => (
+              <a key={c.name} href={cityHref(c.name)}>
+                <Crest data={data} c={c} />
+                {c.name}
+              </a>
+            ))}
+        </div>
+      )}
+      {categories.map((name) => {
+        const places = filtered.filter((p) => p.group === name)
+        if (!places.length) return null
+        return (
+          <section className="placeAtlasSection" key={name}>
+            <h2>
+              {name} <small>{places.length}</small>
+            </h2>
+            <div className="placeAtlasGrid">
+              {places.map((p) => (
+                <PlaceCard
+                  key={p.id}
+                  city={p.cityRecord}
+                  place={p}
+                  data={data}
+                />
+              ))}
+            </div>
+          </section>
+        )
+      })}
+      {!!worldRows.length && (
+        <section className="placeAtlasSection">
+          <h2>
+            World map <small>{worldRows.length}</small>
+          </h2>
+          <div className="worldList">
+            {worldRows.map((r) => (
+              <a key={r.id} href={'#places/' + encodeURIComponent(r.id)}>
+                <MapPin size={15} />
+                <span>{r.name}</span>
+                <ChevronRight size={15} />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+      {!filtered.length && !worldRows.length && (
+        <p>No locations match those filters.</p>
+      )}
+      <details className="checks">
+        <summary>Source coverage &amp; checksums</summary>
+        <p>
+          {data.placeStats.places} place pages · {data.placeStats.withUesp} UESP
+          records · {data.placeStats.withPrima} Prima mentions ·{' '}
+          {data.placeStats.portraits} place photos
+        </p>
+        <p>
+          UESP contributors · CC BY-SA 2.5 · Game artwork © Bethesda Softworks
+        </p>
+        <div className="hashLine">
+          SHA-256 <code>{data.checksum}</code>
+        </div>
+        <a
+          className="link"
+          download="Atlas-Location-Checks.json"
+          href="/atlas-almanac/index.json"
+        >
+          Download location data and checksums
+        </a>
+      </details>
+    </div>
+  )
+}
+
+function PlaceDetail({
+  city,
+  place,
+  data,
+}: {
+  city: Row
+  place: Row
+  data: Row
+}) {
+  const { directory } = useAtlas()
+  const ref = query('reference/index').data
+  const hall = city.name + ' ' + place.name
+  const halls = useQuestIndex().data?.halls
+  const pin = ref?.names?.[place.name]
+  const fieldPage = query('reference/directory').data?.find(
+    (r: Row) => r.name === place.name,
+  )
+  const outside = city.name === 'Settlements'
+  const people: Row[] = place.people
+  const checks: Row[] = place.checks
+  const linked = [
+    ...data.settlements,
+    ...data.cities.flatMap((c: Row) => c.places),
+  ].filter(
+    (p: Row) =>
+      p.href &&
+      p.id !== place.id &&
+      (place.neighbors?.includes(p.title) ||
+        (outside &&
+          (p.name === place.district ||
+            p.district === place.name ||
+            p.district === place.name + ' (settlement)'))),
+  )
+  return (
+    <article className="placeDetailPage">
+      <div className="line split wrap">
+        <a className="back" href={cityHref(city.name)}>
+          <ChevronLeft size={16} />
+          {outside ? 'Beyond the cities' : city.name}
+        </a>
+        <a className="link" href="#cities/all">
+          All locations <ChevronRight size={15} />
+        </a>
+      </div>
+      <div
+        className={
+          'placeDetailHero' +
+          (place.art || overviewArt(data, place, city) ? '' : ' plainHero')
+        }
+      >
+        <Photo data={data} city={city} place={place} hero />
+        <div className="placeDetailIntro">
+          <div className="eyebrow">
+            {outside ? place.realm : city.name}
+            {place.district ? ' · ' + place.district : ''}
+          </div>
+          <h1>{halls?.[hall] ? hall : place.name}</h1>
+          <p>
+            <Names text={place.lore} />
+          </p>
+          <div className="placeDetailFacts">
+            {place.room && <span>{place.room}</span>}
+            {place.tradeGold && (
+              <span>
+                {place.proprietor ? place.proprietor + ' · ' : ''}
+                {place.tradeGold} barter gold
+              </span>
+            )}
+            {place.sale && <span>Player home</span>}
+            {fieldPage && (
+              <a
+                className="mapNumber"
+                href={'#places/' + encodeURIComponent(fieldPage.id)}
+              >
+                Map guide &amp; loot
+              </a>
+            )}
+            {place.markers.length > 0 && (
+              <a
+                className="mapNumber"
+                href={cityHref(city.name)}
+                onClick={() =>
+                  sessionStorage.setItem(
+                    'city:' + city.name,
+                    JSON.stringify({
+                      tab: 'Local map',
+                      map: place.district || city.name,
+                      marker: place.markers[0],
+                    }),
+                  )
+                }
+              >
+                <MapPin size={15} />
+                Local map · {place.markers.join(', ')}
+              </a>
+            )}
+            {['locations', 'context'].includes(pin?.type) && (
+              <a
+                className="mapNumber"
+                href={'#locations/' + encodeURIComponent(pin.id)}
+              >
+                <MapPin size={15} />
+                World map
+              </a>
+            )}
+          </div>
+          <div className="line wrap">
+            {halls?.[hall] && (
+              <a className="link" href={hallHref(hall)}>
+                Guild contracts &amp; training →
+              </a>
+            )}
+            {place.sources.uesp.sha256 && (
+              <a
+                className="link"
+                href={wikiUrl(place.title)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                UESP article <ArrowUpRight size={14} />
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="placeDetailColumns">
+        <section className="placeDetailPanel">
+          <h2>People &amp; services</h2>
+          {people.length ? (
+            <div className="placePeopleList">
+              {people.map((r) => {
+                const p = directory?.byId[r.id]
+                return (
+                  <div className="placeContact" key={r.id}>
+                    {p && <Portrait p={p} />}
+                    <div>
+                      <PersonLink r={{ ...r, type: 'people' }} label={r.name} />
+                      <small>
+                        {r.services.join(' · ') ||
+                          (r.name === place.proprietor ? 'Proprietor' : p?.job)}
+                      </small>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <p>No linked people recorded.</p>
+          )}
+        </section>
+        <section className="placeDetailPanel">
+          <h2>Field notes</h2>
+          {place.note && <p>{place.note}</p>}
+          {place.guide.length > 0 && (
+            <div className="placeGuideNote line split wrap">
+              <BookButton
+                start={place.guide[0].page}
+                end={place.guide[0].page}
+              />
+              <small>
+                {place.guide[0].number
+                  ? 'Map entry ' + place.guide[0].number
+                  : 'Name mention'}
+              </small>
+            </div>
+          )}
+          {place.guide.length > 1 && (
+            <details className="otherPages">
+              <summary>
+                More Prima references · {place.guide.length - 1}
+              </summary>
+              {place.guide.slice(1).map((g: Row) => (
+                <div key={g.page} className="placeGuideNote line split wrap">
+                  <BookButton start={g.page} end={g.page} />
+                  <small>
+                    {g.number ? 'Map entry ' + g.number : 'Name mention'}
+                  </small>
+                </div>
+              ))}
+            </details>
+          )}
+          {!place.guide.length && <p>No matching Prima entry found.</p>}
+          {!!linked.length && (
+            <>
+              <h3>Connected places</h3>
+              <div className="line wrap">
+                {linked.map((v: Row) => (
+                  <a className="link" key={v.id} href={v.href}>
+                    {v.name}
+                  </a>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+      {!!place.quests.length && (
+        <section className="placeQuestPanel">
+          <h2>Related quests</h2>
+          <QuestRows rows={place.quests} />
+        </section>
+      )}
+      <details className="checks placeChecks">
+        <summary>
+          Cross-checks &amp; checksums ·{' '}
+          {checks.length
+            ? checks.length + ' comparisons'
+            : 'No comparable fields'}
+        </summary>
+        <p>
+          {place.sources.uesp.revision
+            ? 'UESP revision ' + place.sources.uesp.revision
+            : 'City directory only'}{' '}
+          ·{' '}
+          {place.guide.length
+            ? place.guide[0].number
+              ? 'Prima map entry'
+              : 'Prima mentions only'
+            : 'No Prima match'}
+        </p>
+        <p>
+          Names are listed when present in both the UESP article and the
+          numbered Prima entry. A shared name alone cannot verify a schedule or
+          a service.
+        </p>
+        {checks.map((c) => (
+          <div className="checkLine" key={c.field}>
+            <span>{c.field}</span>
+            <span>
+              {c.match
+                ? '✓ ' + c.actual
+                : 'Review · UESP ' + c.expected + ' / Prima ' + c.actual}
+            </span>
+          </div>
+        ))}
+        <div className="hashLine">
+          Place SHA-256 <code>{place.checksum}</code>
+        </div>
+        {place.sources.uesp.sha256 && (
+          <div className="hashLine">
+            UESP text SHA-256 <code>{place.sources.uesp.sha256}</code>
+          </div>
+        )}
+        {place.imageSha256 && (
+          <div className="hashLine">
+            Image SHA-256 <code>{place.imageSha256}</code>
+          </div>
+        )}
+        {place.guide.map((g: Row) => (
+          <div className="hashLine" key={g.page}>
+            Prima p. {g.page} SHA-256 <code>{g.sha256}</code>
+          </div>
+        ))}
+      </details>
+    </article>
+  )
+}
+
 function CityMap({
   c,
   data,
@@ -196,46 +755,52 @@ function CityMap({
         ) : (
           <h2>{active.name} map</h2>
         )}
-        {active.image && <div className="line">
-          <button
-            className="icon"
-            aria-label="Zoom out"
-            disabled={zoom <= 1}
-            onClick={() => scale(zoom - 0.5)}
-          >
-            <ZoomOut />
-          </button>
-          <button className="link" onClick={() => scale(1)}>
-            {Math.round(100 * zoom)}%
-          </button>
-          <button
-            className="icon"
-            aria-label="Zoom in"
-            disabled={zoom >= 3}
-            onClick={() => scale(zoom + 0.5)}
-          >
-            <ZoomIn />
-          </button>
-          <a
-            className="link"
-            href={src(data, active.image)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Full size <ArrowUpRight size={14} />
-          </a>
-        </div>}
+        {active.image && (
+          <div className="line">
+            <button
+              className="icon"
+              aria-label="Zoom out"
+              disabled={zoom <= 1}
+              onClick={() => scale(zoom - 0.5)}
+            >
+              <ZoomOut />
+            </button>
+            <button className="link" onClick={() => scale(1)}>
+              {Math.round(100 * zoom)}%
+            </button>
+            <button
+              className="icon"
+              aria-label="Zoom in"
+              disabled={zoom >= 3}
+              onClick={() => scale(zoom + 0.5)}
+            >
+              <ZoomIn />
+            </button>
+            <a
+              className="link"
+              href={src(data, active.image)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Full size <ArrowUpRight size={14} />
+            </a>
+          </div>
+        )}
       </div>
       <div
         className={'cityMapPane' + (active.points.length ? '' : ' overviewMap')}
       >
         <div className="cityMapImage" ref={imageBox}>
-          {active.image ? <img
-            key={active.name}
-            src={src(data, active.image)}
-            alt={'Map of ' + active.name}
-            style={{ width: 100 * zoom + '%' }}
-          /> : <p>Run Build guides.cmd again to retry this map download.</p>}
+          {active.image ? (
+            <img
+              key={active.name}
+              src={src(data, active.image)}
+              alt={'Map of ' + active.name}
+              style={{ width: 100 * zoom + '%' }}
+            />
+          ) : (
+            <p>Run Build guides.cmd again to retry this map download.</p>
+          )}
         </div>
         {active.points.length > 0 ? (
           <div>
@@ -255,20 +820,9 @@ function CityMap({
                   >
                     <b>{i + 1}</b>
                     {room ? (
-                      <button
-                        onClick={() =>
-                          update({
-                            tab: 'Places',
-                            group: '',
-                            district: room.district,
-                            q: room.name,
-                            marker: i + 1,
-                          })
-                        }
-                      >
-                        {name}
-                        <ChevronRight size={13} />
-                      </button>
+                      <a href={room.href}>
+                        {name} <ChevronRight size={13} />
+                      </a>
                     ) : (
                       <span>{name}</span>
                     )}
@@ -292,6 +846,7 @@ function CityEntry({ c, data }: { c: Row; data: Row }) {
   const { directory } = useAtlas()
   const ref = query('reference/index').data
   const [f, update] = useFilters('city:' + c.name)
+  const guide = useQuestIndex().data
   const tab = f.tab || 'Places',
     group = f.group || '',
     q = f.q || '',
@@ -299,8 +854,8 @@ function CityEntry({ c, data }: { c: Row; data: Row }) {
     service = f.service || ''
   const list = useRef<HTMLDivElement>(null)
   const pin = ref?.names?.[c.name]
-  const places: Row[] = c.places
-  const residents = places.flatMap(peopleIn)
+  const places: Row[] = c.places.filter((p: Row) => !p.directoryOnly)
+  const residents: Row[] = c.places.flatMap(peopleIn)
   const districts = Array.from(
     new Set(places.map((v) => v.district).filter(Boolean)),
   )
@@ -385,7 +940,9 @@ function CityEntry({ c, data }: { c: Row; data: Row }) {
         </div>
       </div>
       <div className="cityHero card">
-        {c.art && <img className="cityPanorama" src={src(data, c.art)} alt={c.name} />}
+        {c.art && (
+          <img className="cityPanorama" src={src(data, c.art)} alt={c.name} />
+        )}
         <div className="cityIntro">
           <div className="line">
             <Crest data={data} c={c} />
@@ -505,10 +1062,21 @@ function CityEntry({ c, data }: { c: Row; data: Row }) {
                   <div className="establishments">
                     {entries.map((p) => (
                       <div className="business card" key={p.district + p.name}>
+                        <a
+                          className="businessPhoto"
+                          href={p.href}
+                          aria-label={'Open ' + p.name}
+                        >
+                          <Photo data={data} place={p} city={c} />
+                        </a>
                         <div className="line split">
                           <div>
                             {p.district && <small>{p.district}</small>}
-                            <h3>{p.name}</h3>
+                            <h3>
+                              <a className="link" href={p.href}>
+                                {p.name} →
+                              </a>
+                            </h3>
                           </div>
                           {p.markers.length > 0 && (
                             <button
@@ -522,31 +1090,51 @@ function CityEntry({ c, data }: { c: Row; data: Row }) {
                             </button>
                           )}
                         </div>
-                        {p.sale && <small className="gold">Player home</small>}
-                        {p.people.map((r: Row) => (
-                          <div className="businessGuest" key={r.id}>
-                            <PersonLink
-                              r={{ ...r, type: 'people' }}
-                              label={r.name}
-                            />
-                            {r.services.length > 0 && (
-                              <small>{r.services.join(' · ')}</small>
-                            )}
-                          </div>
-                        ))}
-                        {!p.people.length && !p.sale && (
-                          <small>No listed residents</small>
-                        )}
-                        {p.title && (
-                          <a
-                            className="buildingRef"
-                            href={wikiUrl(p.title)}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            UESP <ArrowUpRight size={12} />
-                          </a>
-                        )}
+                        <p className="businessStory">{p.lore}</p>
+                        <div className="businessFacts">
+                          {p.room && <span>{p.room}</span>}
+                          {p.tradeGold && (
+                            <span>{p.tradeGold} barter gold</span>
+                          )}
+                          {p.sale && <span>Player home</span>}
+                          {guide?.halls[c.name + ' ' + p.name] && (
+                            <a
+                              className="link"
+                              href={hallHref(c.name + ' ' + p.name)}
+                            >
+                              Guild contracts →
+                            </a>
+                          )}
+                        </div>
+                        {[...p.people]
+                          .sort(
+                            (a, b) =>
+                              Number(b.name === p.proprietor) -
+                              Number(a.name === p.proprietor),
+                          )
+                          .slice(0, 3)
+                          .map((r: Row) => (
+                            <div className="businessGuest" key={r.id}>
+                              <PersonLink
+                                r={{ ...r, type: 'people' }}
+                                label={r.name}
+                              />
+                              {r.services.length > 0 && (
+                                <small>{r.services.join(' · ')}</small>
+                              )}
+                            </div>
+                          ))}
+                        <a className="businessMore" href={p.href}>
+                          {p.people.length > 3
+                            ? 'All ' + p.people.length + ' people'
+                            : 'View details'}
+                          {p.quests.length > 0
+                            ? ' · ' +
+                              p.quests.length +
+                              (p.quests.length === 1 ? ' quest' : ' quests')
+                            : ''}
+                          <ChevronRight size={15} />
+                        </a>
                       </div>
                     ))}
                   </div>
@@ -581,6 +1169,15 @@ function CityEntry({ c, data }: { c: Row; data: Row }) {
           )}
           {tab === 'Quests' && (
             <div className="cityQuests">
+              {guide?.cities[c.name]?.starts.length > 0 && (
+                <a
+                  className="link"
+                  href={'#quests/' + encodeURIComponent(c.name)}
+                >
+                  Quest journal · {guide!.cities[c.name].starts.length}{' '}
+                  trackable starts →
+                </a>
+              )}
               {!!starts.length && (
                 <>
                   <h2>
@@ -636,13 +1233,32 @@ function CityEntry({ c, data }: { c: Row; data: Row }) {
     </article>
   )
 }
-export function Cities({ slug }: { slug: string }) {
+export function Cities({ slug, place }: { slug: string; place?: string }) {
   const { data, error } = useAlmanac()
   if (error) return <p>{error.message}</p>
   if (!data) return <p>Opening city guides…</p>
+  if (slug.toLowerCase() === 'all') return <AllPlaces data={data} />
   const city = data.cities.find(
     (c: Row) =>
       c.name.toLowerCase() === slug.toLowerCase().replaceAll('_', ' '),
   )
-  return city ? <CityEntry c={city} data={data} /> : <CityIndex data={data} />
+  const isSettlements = slug.toLowerCase() === 'settlements'
+  const location =
+    city ||
+    (isSettlements
+      ? { ...data.settlementSite, places: data.settlements || [] }
+      : null)
+  if (!location) return <CityIndex data={data} />
+  const selected =
+    place &&
+    location.places.find(
+      (p: Row) => !p.directoryOnly && placeSlug(p.name) === placeSlug(place),
+    )
+  if (selected)
+    return <PlaceDetail city={location} place={selected} data={data} />
+  return isSettlements ? (
+    <AllPlaces data={data} outside />
+  ) : (
+    <CityEntry c={location} data={data} />
+  )
 }

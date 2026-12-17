@@ -2,6 +2,10 @@
 
 A personal quest journal, item guide and interactive map for **The Elder Scrolls IV: Oblivion**. Play on your gaming PC and use a second browser on your home network to check off quests and write notes. You can also run everything on one PC.
 
+## V3 source
+
+This repository contains the V3 source for expanded quest and place guides, a creature and summon guide, and a preview-and-merge flow for Classic Steam saves. See [Build from source](#build-from-source) to run it. The Windows download linked below is still V2.0.0.
+
 **[Download V2.0.0 for Windows x64](https://github.com/SmashAtoms/Oblivion-Tracker/releases/download/v2.0.0/Oblivion-Atlas-v2.0.0-Windows-x64.zip)** · [Release notes](https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/v2.0.0) · [Connection help](docs/RUNBOOK.md#second-pc)
 
 ## What's new in V2

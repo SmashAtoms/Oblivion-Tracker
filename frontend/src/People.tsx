@@ -5,6 +5,8 @@ import {
   ChevronRight,
   MapPin,
   Search,
+  Shield,
+  ShieldCheck,
   Star,
   Users,
 } from 'lucide-react'
@@ -13,6 +15,8 @@ import { Notes, List, useFilters } from './Journal'
 import { Skin } from './Theme'
 import { BookButton } from './Guide'
 import { Names, foldName, personHref } from './Directory'
+import { StoryCoverage, StoryEvidence } from './GuideChecks'
+import { useQuestIndex, hallHref } from './QuestIndex'
 
 import { useAlmanac, cityFor, cityHref, QuestRows, wikiUrl } from './Almanac'
 const PER_PAGE = 24
@@ -40,27 +44,46 @@ function WikiLink({ title, label }: { title: string; label: string }) {
     </a>
   )
 }
+function Status({ status }: { status?: Row }) {
+  if (!status) return null
+  const Icon = status.base ? ShieldCheck : Shield
+  return (
+    <small
+      className={'actorStatus' + (status.base ? ' protected' : '')}
+      title={status.condition || 'Starting game record'}
+    >
+      <Icon size={15} aria-hidden="true" />
+      {status.condition
+        ? 'Initially ' + status.label.toLowerCase()
+        : status.label}
+    </small>
+  )
+}
 function Checks({ p }: { p: Row }) {
   const { directory: d } = useAtlas()
   return (
     <details className="checks personChecks" open>
       <summary>Cross-checks &amp; checksums</summary>
+      <StoryEvidence note={p.story} status={p.essential} />
+      <h3>Game record</h3>
       <p>Classic · {p.id.split(':').slice(1).join(' · ')}</p>
       {p.rev ? (
         <>
-          <a
-            className="link"
-            href={
-              'https://en.uesp.net/w/index.php?title=' +
-              encodeURIComponent(p.title) +
-              '&oldid=' +
-              p.rev
-            }
-            target="_blank"
-            rel="noreferrer"
-          >
-            UESP revision {p.rev} ↗
-          </a>
+          {!p.story && (
+            <a
+              className="link"
+              href={
+                'https://en.uesp.net/w/index.php?title=' +
+                encodeURIComponent(p.title) +
+                '&oldid=' +
+                p.rev
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              UESP revision {p.rev} ↗
+            </a>
+          )}
           <p>Matches the game record on {p.matched.join(', ')}.</p>
           {p.different.length > 0 && (
             <p>Review (game / UESP) · {p.different.join(' · ')}</p>
@@ -69,16 +92,12 @@ function Checks({ p }: { p: Row }) {
       ) : (
         <p>No UESP base ID match.</p>
       )}
-      <p>
-        {p.mentions.length
-          ? 'Prima matches by name. Additional terms appear on the same page.'
-          : 'No unambiguous name match in the indexed Prima text.'}
-      </p>
+      {!!p.mentions.length && <h3>Prima pages</h3>}
       {p.mentions.map(([page, clue]: [number, string]) => (
         <div key={page} className="sourcePage">
           <BookButton start={page} end={page} />
-          {clue || 'Name only'}
-          <small>Page text SHA-256 · {d.pages[page]}</small>
+          {clue ? 'On the same page · ' + clue : 'Name only'}
+          {!p.story && <small>Page text SHA-256 · {d.pages[page]}</small>}
         </div>
       ))}
       {p.photo && (
@@ -87,9 +106,9 @@ function Checks({ p }: { p: Row }) {
       {Object.entries<string>({
         Profile: p.checksum,
         'Game record': p.recordHash,
-        'UESP article': p.wikiHash,
+        'UESP article': !p.story && p.wikiHash,
         'Original portrait': p.photo?.sha,
-        'Prima PDF': d.guide,
+        'Prima PDF': !p.story && d.guide,
       }).map(
         ([label, value]) =>
           value && (
@@ -124,8 +143,30 @@ const biographies: Record<string, string> = {
 }
 function Locations({ p }: { p: Row }) {
   const ref = query('reference/index').data
+  const index = useQuestIndex().data
+  const atlas = useAlmanac().data
+  const places: Row[] = atlas
+    ? [
+        ...atlas.cities.flatMap((c: Row) => c.places),
+        ...(atlas.settlements || []),
+      ].filter(
+        (v: Row) =>
+          !v.directoryOnly &&
+          v.people.some((person: Row) => person.id === p.id),
+      )
+    : []
+  const halls = Object.values<Row>(index?.halls || {})
+    .filter((h) => h.people.some((member: Row) => member.id === p.id))
+    .map((h) => h.name)
   const options = [
-    ...new Set<string>([...p.site.split(/ · |, /), p.city].filter(Boolean)),
+    ...new Set<string>(
+      [
+        ...p.site.split(/ · |, /),
+        p.city,
+        ...halls,
+        ...places.map((v) => v.name),
+      ].filter(Boolean),
+    ),
   ]
   if (!options.length) return null
   return (
@@ -133,12 +174,21 @@ function Locations({ p }: { p: Row }) {
       <MapPin size={17} />
       <span>
         {options.map((name, i) => {
-          const entry = ref?.names?.[name],
+          const location = places.find((v) => v.name === name),
+            entry = ref?.names?.[name],
             city = cityFor(name)
           return (
             <span key={name}>
               {i > 0 ? ' · ' : ''}
-              {city ? (
+              {location ? (
+                <a className="link" href={location.href}>
+                  {name}
+                </a>
+              ) : index?.halls[name] ? (
+                <a className="link" href={hallHref(name)}>
+                  {name}
+                </a>
+              ) : city ? (
                 <a href={cityHref(city)} className="link">
                   {name}
                 </a>
@@ -249,7 +299,9 @@ function ProfilePage({ p }: { p: Row }) {
   const extra = p.catalogOnly ? undefined : data?.profiles[p.id],
     facts = extra?.facts || {}
   const [section, show] = useState('Overview')
-  const first = p.mentions.find((v: any) => v[1]) || p.mentions[0]
+  const first =
+    p.story?.matched[0]?.page ??
+    (p.mentions.find((v: any) => v[1]) || p.mentions[0])?.[0]
   const contacts: Row[] = (extra?.connections || [])
     .map((id: string) => directory.byId[id])
     .filter(Boolean)
@@ -270,14 +322,14 @@ function ProfilePage({ p }: { p: Row }) {
     ['Level', level],
     ['Health', facts.health],
     ['Magicka', facts.magicka],
-    ['Essential', facts.essential],
+    ['Essential', !p.essential && facts.essential],
     ['Barter gold', facts.gold],
     ['Sells', facts.sells],
     ['Buys', facts.buys],
     ['Home', facts.house],
     ['Store', facts.store],
   ].filter(([k, v]) => v && v !== p.site)
-  const bio = biographies[p.name]
+  const bio = p.story?.blurb || biographies[p.name]
   const sections = [
     'Overview',
     ...(gear || spells ? ['Items & magic'] : []),
@@ -321,13 +373,19 @@ function ProfilePage({ p }: { p: Row }) {
           </div>
         </div>
         <div className="profileStory">
-          <div className="eyebrow">{p.realm}</div>
-          <h1>{p.name}</h1>
-          <div className="actorRole">
-            {[...new Set([p.race, p.job, affiliation])]
-              .filter(Boolean)
-              .join(' · ')}
+          <div className="profileIdentity">
+            <div className="eyebrow">{p.realm}</div>
+            <h1>{p.name}</h1>
+            <div className="actorRole">
+              {[...new Set([p.race, p.job, affiliation])]
+                .filter(Boolean)
+                .join(' · ')}
+              <Status status={p.essential} />
+            </div>
           </div>
+          {p.essential?.condition && (
+            <div className="actorCondition">{p.essential.condition}</div>
+          )}
           <Locations p={p} />
           <div className="line wrap profileActions">
             {r && (
@@ -354,7 +412,7 @@ function ProfilePage({ p }: { p: Row }) {
                 </label>
               </>
             )}
-            {first && <BookButton start={first[0]} end={first[0]} />}
+            {first && <BookButton start={first} end={first} />}
           </div>
           {state.error && <p>{state.error.message}</p>}
           <div className="readingTabs" aria-label="Profile sections">
@@ -532,6 +590,7 @@ export function People({ slug }: { slug: string }) {
   const [q, find] = useState(f.q || '')
   const [showInfo, info] = useState(false)
   const letter = f.letter || '',
+    status = d?.coverage ? f.status || '' : '',
     service = f.service || '',
     city = f.city || ''
   const term = foldName(q)
@@ -579,6 +638,10 @@ export function People({ slug }: { slug: string }) {
   const filtered = rows.filter(
     (p) =>
       (!letter || p.name[0].toUpperCase() === letter) &&
+      (!status ||
+        p.essential?.label === status ||
+        (status === 'conditional' && p.essential?.condition) ||
+        (status === 'review' && p.essential?.review)) &&
       (!city || cityGroups(p).includes(city)) &&
       (!service || p.services.some((s: string) => s.startsWith(service))) &&
       (!term || p.search.includes(term)),
@@ -592,7 +655,7 @@ export function People({ slug }: { slug: string }) {
   const start = f.cursor || 0
   function reset() {
     find('')
-    set({ q: '', letter: '', service: '', city: '' })
+    set({ q: '', letter: '', service: '', city: '', status: '' })
   }
   function turn(cursor: number) {
     set({ cursor })
@@ -676,6 +739,19 @@ export function People({ slug }: { slug: string }) {
               </option>
             ))}
           </select>
+          {d.coverage && (
+            <select
+              aria-label="Essential status"
+              value={status}
+              onChange={(e) => set({ status: e.target.value })}
+            >
+              <option value="">All statuses</option>
+              <option value="Essential">Starts essential</option>
+              <option value="Nonessential">Starts nonessential</option>
+              <option value="conditional">Quest-dependent</option>
+              <option value="review">Needs review</option>
+            </select>
+          )}
         </div>
       </div>
       {slug && !slugEntry && <p>That person is unavailable in this catalog.</p>}
@@ -702,7 +778,7 @@ export function People({ slug }: { slug: string }) {
                 ? 'Search results'
                 : 'People of Tamriel'}
           </span>
-          {(letter || city || service || q) && (
+          {(letter || city || service || status || q) && (
             <button className="link" onClick={reset}>
               Clear filters
             </button>
@@ -729,6 +805,7 @@ export function People({ slug }: { slug: string }) {
                 <MapPin size={13} />
                 {p.city || p.site || p.realm}
               </small>
+              <Status status={p.essential} />
             </div>
             <ChevronRight className="tileAngle" size={16} />
           </a>
@@ -754,6 +831,7 @@ export function People({ slug }: { slug: string }) {
       </div>
       {showInfo && (
         <div className="card padded coverage">
+          <StoryCoverage />
           <p>
             {fmt(stats.total)} entries · {fmt(stats.portraits)} portraits ·{' '}
             {fmt(stats.uesp)} UESP base ID matches · {fmt(stats.prima)} Prima

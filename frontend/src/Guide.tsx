@@ -1,5 +1,16 @@
 import { useState, useMemo, useRef } from 'react'
 import { PersonLink, Names } from './Directory'
+import { useQuestIndex } from './QuestIndex'
+import { wikiUrl } from './Almanac'
+import { useBestiary } from './Bestiary'
+import {
+  Briefing,
+  QuickRoute,
+  Walkthrough,
+  Tips,
+  QuestEvidence,
+  scrollToEntry,
+} from './Walkthrough'
 import {
   ArrowUpRight,
   BookOpen,
@@ -126,6 +137,24 @@ const aliases: Row = {
   'the Gray Fox': 'The_Gray_Fox',
 }
 function entryLink(r: Row, open: (v: Row) => void, label: string, key: number) {
+  if (r.href)
+    return (
+      <a
+        key={key}
+        href={r.href}
+        onClick={
+          r.place
+            ? () =>
+                sessionStorage.setItem(
+                  'city:' + r.id,
+                  JSON.stringify({ tab: 'Places', q: r.place }),
+                )
+            : undefined
+        }
+      >
+        {label}
+      </a>
+    )
   if (r.type === 'locations' || r.type === 'context')
     return (
       <a key={key} href={'#locations/' + encodeURIComponent(r.id)}>
@@ -153,8 +182,7 @@ function entryLink(r: Row, open: (v: Row) => void, label: string, key: number) {
 function hyperlink(names: Row, open: (v: Row) => void) {
   const all: Row = { ...names }
   for (const [name, entry] of Object.entries(names))
-    if (entry.type === 'people' && name.includes("'"))
-      all[name.replaceAll("'", '’')] = entry
+    if (name.includes("'")) all[name.replaceAll("'", '’')] = entry
   if (all['The Gray Fox']) all['the Gray Fox'] = all['The Gray Fox']
   for (const [k, path] of Object.entries(aliases))
     if (!all[k]) all[k] = { type: 'web', path }
@@ -167,27 +195,58 @@ function hyperlink(names: Row, open: (v: Row) => void) {
       ')\\b',
     'g',
   )
-  return (s: string) =>
-    s.split(pattern).map((v, i) => (i % 2 ? entryLink(all[v], open, v, i) : v))
+  return (s: string, map = false) =>
+    s.split(pattern).map((v, i) => {
+      if (i % 2 === 0) return v
+      const target = all[v]
+      return map && target.mapHref ? (
+        <a key={i} href={target.mapHref}>
+          {v}
+        </a>
+      ) : (
+        entryLink(target, open, v, i)
+      )
+    })
 }
 function jump(id: string) {
   document.getElementById(id)?.scrollIntoView({ block: 'start' })
 }
 
 export function Article({ slug }: { slug: string }) {
+  const beasts = useBestiary().data
   const { cid, open, change, busy, directory } = useAtlas()
   const index = query('reference/index'),
     ref = index.data
   const entries: Row[] = Object.values(ref?.articles || {})
-  const meta = entries.find((a) => a.ed === slug || a.id === slug)
+  const base = entries.find((a) => a.ed === slug || a.id === slug)
+  const supplement = useQuestIndex()
+  const guide = base && supplement.data?.quests[base.ed]
+  const meta = guide
+    ? { ...base, start: guide.prima.start, end: guide.prima.end }
+    : base
   const { data: r, error } = query(
     'quests/' + meta?.id + '?character_id=' + cid,
     !!meta,
   )
   const [revealed, reveal] = useState(false)
+  const [focusStage, setStage] = useState<number | null>(null)
+  const seeStage = (n: number) => {
+    reveal(false)
+    setStage(n)
+    requestAnimationFrame(() => scrollToEntry('stage-' + n))
+  }
   const link = useMemo(
-    () => hyperlink({ ...directory?.aliases, ...ref?.names }, open),
-    [directory, ref, open],
+    () =>
+      hyperlink(
+        {
+          ...beasts?.links,
+          ...directory?.aliases,
+          ...ref?.names,
+          ...guide?.links,
+        },
+        open,
+      ),
+    [beasts, directory, ref, open, guide],
   )
   if (!r)
     return (
@@ -222,10 +281,11 @@ export function Article({ slug }: { slug: string }) {
     .flatMap((st) => st.logs)
     .find((log) => log.text?.trim())?.text
   const print = !!meta?.start
-  const url =
-    'https://en.uesp.net/wiki/' +
-    (r.category === 'Shivering Isles' ? 'Shivering:' : 'Oblivion:') +
-    encodeURIComponent(r.name.replaceAll(' ', '_'))
+  const url = guide
+    ? wikiUrl(guide.uesp.title)
+    : 'https://en.uesp.net/wiki/' +
+      (r.category === 'Shivering Isles' ? 'Shivering:' : 'Oblivion:') +
+      encodeURIComponent(r.name.replaceAll(' ', '_'))
   return (
     <>
       <div className="breadcrumbs line wrap">
@@ -284,66 +344,80 @@ export function Article({ slug }: { slug: string }) {
         <div className="anchors">
           <button onClick={() => jump('quick')}>Quick walkthrough</button>
           <button onClick={() => jump('walk')}>Detailed walkthrough</button>
+          {!!guide?.notes.length && (
+            <button onClick={() => jump('tips')}>Good to know</button>
+          )}
           <button onClick={() => jump('notes')}>My notes</button>
           <button onClick={() => jump('journal')}>
             Journal entries ({checked}/{stages.length})
           </button>
         </div>
+        {supplement.error && (
+          <p role="status">
+            Showing the shorter local guide. {supplement.error.message}
+          </p>
+        )}
         <div className="lead">
           <div>
-            <div className="summaryText">
-              {amulet
-                ? link(
-                    'Deliver the Amulet of Kings to Jauffre at Weynon Priory.',
-                  )
-                : link(
-                    sample && sample.length <= 380
-                      ? sample
-                      : meta?.steps[0] || r.name,
-                  )}
-            </div>
-            <dl>
-              {amulet ? (
-                <>
-                  <dt>Quest giver</dt>
-                  <dd>
-                    {link(
-                      'Emperor Uriel Septim VII in the Imperial Prison Sewer',
-                    )}
-                  </dd>
-                  <dt>Location</dt>
-                  <dd>{link('Weynon Priory')}, near Chorrol</dd>
-                  <dt>Rewards</dt>
-                  <dd>Fame +1, supplies, a horse and a Block skill book</dd>
-                </>
-              ) : (
-                <>
-                  {!!linked.length && (
+            {guide ? (
+              <Briefing guide={guide} link={link} />
+            ) : (
+              <>
+                <div className="summaryText">
+                  {amulet
+                    ? link(
+                        'Deliver the Amulet of Kings to Jauffre at Weynon Priory.',
+                      )
+                    : link(
+                        sample && sample.length <= 380
+                          ? sample
+                          : meta?.steps[0] || r.name,
+                      )}
+                </div>
+                <dl>
+                  {amulet ? (
                     <>
-                      <dt>Quest targets</dt>
+                      <dt>Quest giver</dt>
                       <dd>
-                        {linked.map((l: Row, i: number) => (
-                          <span key={l.id}>
-                            {i > 0 ? ' · ' : ''}
-                            {entryLink(l, open, l.name, i)}
-                          </span>
-                        ))}
+                        {link(
+                          'Emperor Uriel Septim VII in the Imperial Prison Sewer',
+                        )}
                       </dd>
+                      <dt>Location</dt>
+                      <dd>{link('Weynon Priory')}, near Chorrol</dd>
+                      <dt>Rewards</dt>
+                      <dd>Fame +1, supplies, a horse and a Block skill book</dd>
                     </>
-                  )}
-                  {meta?.level && (
+                  ) : (
                     <>
-                      <dt>Minimum level</dt>
-                      <dd>{meta.level}</dd>
-                      <dt>Reward</dt>
-                      <dd>{link(meta.reward || '')}</dd>
+                      {!!linked.length && (
+                        <>
+                          <dt>Quest targets</dt>
+                          <dd>
+                            {linked.map((l: Row, i: number) => (
+                              <span key={l.id}>
+                                {i > 0 ? ' · ' : ''}
+                                {entryLink(l, open, l.name, i)}
+                              </span>
+                            ))}
+                          </dd>
+                        </>
+                      )}
+                      {meta?.level && (
+                        <>
+                          <dt>Minimum level</dt>
+                          <dd>{meta.level}</dd>
+                          <dt>Reward</dt>
+                          <dd>{link(meta.reward || '')}</dd>
+                        </>
+                      )}
+                      <dt>Quest ID</dt>
+                      <dd>{r.ed}</dd>
                     </>
                   )}
-                  <dt>Quest ID</dt>
-                  <dd>{r.ed}</dd>
-                </>
-              )}
-            </dl>
+                </dl>
+              </>
+            )}
             {ref.available && print && (
               <div style={{ marginTop: 16 }}>
                 <BookButton
@@ -368,7 +442,7 @@ export function Article({ slug }: { slug: string }) {
         <div className="adjacent">
           {prev ? (
             <a href={'#quest/' + prev.ed}>
-              <span>← Previous</span>
+              <span>← Previous in guide</span>
               {prev.name}
             </a>
           ) : (
@@ -376,14 +450,16 @@ export function Article({ slug }: { slug: string }) {
           )}
           {next && (
             <a href={'#quest/' + next.ed}>
-              <span>Next →</span>
+              <span>Next in guide →</span>
               {next.name}
             </a>
           )}
         </div>
         <section id="quick">
           <h2>Quick walkthrough</h2>
-          {meta?.steps?.length ? (
+          {guide ? (
+            <QuickRoute guide={guide} link={link} onStage={seeStage} />
+          ) : meta?.steps?.length ? (
             <ol>
               {meta.steps.map((step: string, i: number) => (
                 <li key={i}>{link(step)}</li>
@@ -401,28 +477,33 @@ export function Article({ slug }: { slug: string }) {
             {s.done ? 'Completed · Reopen' : 'Mark complete'}
           </button>
         </section>
+        {!!guide?.notes.length && <Tips guide={guide} link={link} />}
         <section id="walk">
           <h2>Detailed walkthrough</h2>
-          {amulet && (
-            <>
-              <h3>Leaving the sewers</h3>
-              <p>
-                {link(
-                  'Collect anything you left in the tutorial area before the handoff. You can fast travel to Weynon Priory or follow the road toward Chorrol.',
-                )}
-              </p>
-              <h3>At the priory</h3>
-              <p>
-                {link(
-                  'Enter Weynon House and take the stairs on the right. Look for Jauffre at his desk. Give him the Amulet of Kings, then ask about assistance before leaving.',
-                )}
-              </p>
-              <ul>
-                {assistance.map((s, i) => (
-                  <li key={i}>{link(s)}</li>
-                ))}
-              </ul>
-            </>
+          {guide ? (
+            <Walkthrough guide={guide} link={link} />
+          ) : (
+            amulet && (
+              <>
+                <h3>Leaving the sewers</h3>
+                <p>
+                  {link(
+                    'Collect anything you left in the tutorial area before the handoff. You can fast travel to Weynon Priory or follow the road toward Chorrol.',
+                  )}
+                </p>
+                <h3>At the priory</h3>
+                <p>
+                  {link(
+                    'Enter Weynon House and take the stairs on the right. Look for Jauffre at his desk. Give him the Amulet of Kings, then ask about assistance before leaving.',
+                  )}
+                </p>
+                <ul>
+                  {assistance.map((s, i) => (
+                    <li key={i}>{link(s)}</li>
+                  ))}
+                </ul>
+              </>
+            )
           )}
           {print ? (
             <div className="sources">
@@ -479,10 +560,19 @@ export function Article({ slug }: { slug: string }) {
             </span>
             <button
               className="line inlineLink"
-              onClick={() => reveal(!revealed)}
+              onClick={() => {
+                setStage(null)
+                reveal(!revealed && focusStage === null)
+              }}
             >
-              {revealed ? <EyeOff size={16} /> : <Eye size={16} />}
-              {revealed ? 'Hide spoilers' : 'Reveal journal'}
+              {revealed || focusStage !== null ? (
+                <EyeOff size={16} />
+              ) : (
+                <Eye size={16} />
+              )}
+              {revealed || focusStage !== null
+                ? 'Hide spoilers'
+                : 'Reveal journal'}
             </button>
           </div>
           <table className="journalTable">
@@ -494,7 +584,15 @@ export function Article({ slug }: { slug: string }) {
             </thead>
             <tbody>
               {stages.map((st) => (
-                <tr key={st.key} className={s.stages[st.key] ? 'reached' : ''}>
+                <tr
+                  key={st.key}
+                  id={'stage-' + st.number}
+                  tabIndex={-1}
+                  className={
+                    (s.stages[st.key] ? 'reached' : '') +
+                    (focusStage === st.number ? ' activeStage' : '')
+                  }
+                >
                   <td>
                     <label>
                       <input
@@ -514,7 +612,9 @@ export function Article({ slug }: { slug: string }) {
                     {r.sources.length > 1 && <small>{st.source}</small>}
                   </td>
                   <td>
-                    {revealed || s.stages[st.key] ? (
+                    {revealed ||
+                    s.stages[st.key] ||
+                    focusStage === st.number ? (
                       <>
                         {st.logs.some((l: Row) => l.end) && (
                           <b>Finishes quest</b>
@@ -544,6 +644,7 @@ export function Article({ slug }: { slug: string }) {
               ))}
             </tbody>
           </table>
+          {guide && <QuestEvidence guide={guide} />}
           <details>
             <summary>Source &amp; identifiers</summary>
             {r.plugin} · {r.ed} · {r.form} · byte {r.offset}

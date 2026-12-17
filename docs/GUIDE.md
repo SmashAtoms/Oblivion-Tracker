@@ -17,9 +17,21 @@ Choose [Cities](http://127.0.0.1:8765/#cities) from the left sidebar. You can se
 
 ## Finding a quest
 
-Start with [the quest journal](http://127.0.0.1:8765/#quests). Search titles and quick walkthroughs by typing a name or place. For example, Jauffre brings up five quests. Press Enter for the top result or Escape to see all groups. Ctrl+K also accepts an EditorID. Open an article for linked names and places, quick steps, its Prima section when available, notes and optional stage checks. Follow the reading order with Previous and Next. These links make no claim about required quest order or branches. Some quest targets reveal characters encountered later.
+Open the [quest journal](http://127.0.0.1:8765/#quests) and search by title, quest ID, giver, location, reward or text in the walkthrough and tips. Press Enter to open the first result or Escape to clear the search. Ctrl+K also accepts an EditorID.
 
-The current index has short route cues for all 258 classic quest entries. Of those, 235 have direct page references, 19 have related reading only, and four have no page reference. Those four are the three Dark Brotherhood exile records and Battlehorn Castle. Each reference is an editorial aid. Some pages cover several quests. See `editorial/reading.tsv`, `illustrations.json` and `shrines.json` for the mapping. NPC names open local profiles where the catalog has a matching record. Unresolved names may be plain text or explicit external links.
+City totals count trackable quests **starting in the city**, across all questlines. [Anvil](http://127.0.0.1:8765/#quests/Anvil) has 11 starts and six related quests. The city guide also includes Illegal Cargo, an activity without a Classic journal ID. Finishing a Fighters Guild job adds one completion to both applicable views and one to the overall journal. Open a Fighters Guild or Mages Guild branch to find its members, services, city map and local quests.
+
+On [Weynon Priory](http://127.0.0.1:8765/#quest/MQ04), choose **Details** beside any quick step for its longer reading. Use the step number there to jump back. A **Stage** button reveals one journal entry without checking it. **See stage** marks a suggested link based on shared terminology. These pointers can repeat. Branches and conditional outcomes do not all have to occur. Mark the stages you reached in your own game. **Good to know** covers optional objectives, timing and loot. **My notes** stays private to your character. **Previous in guide** and **Next in guide** follow reading order. Follow **Leads to** for the quest’s possible continuations instead.
+
+### Rebuilding and checking the quest links
+
+**Build guides.cmd** regenerates the local quest supplement after the people and city indexes. If it is absent, Atlas can still display the original short routes. The February 2025 [UESP archive](https://archive.org/details/wiki-en.uesp.net_w-20250225) supplies the ordered lists and longer readings. Walkthrough material is adapted from UESPWiki contributors under [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/). Each entry links to the archived revision. The rendered Prima pages still come from your local PDF.
+
+Download [the JSON](http://127.0.0.1:8765/atlas-quests/index.json) and [the SHA-256 digest](http://127.0.0.1:8765/atlas-quests/sha256.txt) from the journal. The file includes editorial notes and reference links. It contains no character saves, personal notes or progress. To check a downloaded file in PowerShell, compare the output of `Get-FileHash -Algorithm SHA256 .\Atlas-Quest-Links.json` with the digest.
+
+The keys in `quests` are Classic editor IDs. Each entry contains the archived article revision and section hashes, ordered steps, detail and stage pointers, journal text comparison counts, local PDF page hashes and shared terms, and a name-to-target link index. `cities` and `halls` link back to the same IDs. A quest checksum covers the complete entry except its own checksum, using sorted compact UTF-8 JSON. A source checksum detects changes. Shared words on a Prima page do not confirm every detail. The comparison intentionally preserves conflicting reports and unmatched stages.
+
+For future edits, update `editorial/reading.tsv` for page ranges, `editorial/quests/world.tsv` for the main story, and `tools/quest_notes.py` for exceptions, chapter references and stage pointers. Regenerate the file, then compare the changed quest's `checksum`, `quickHash`, `linkHash` and `stageHash`. The builder refuses invalid chapter and stage pointers. A shared UESP article can have a separate Atlas checklist for a short journal or an optional objective.
 
 ## Reading locally
 
@@ -52,7 +64,7 @@ The map uses Leaflet CRS.Simple with north up, 4,096 game units per cell. It rea
 The large snapshot and profile data stay under the private app directory. No imported record, character state, game or save needs a migration for this update.
 ## Checking a location
 
-In **Map → Guide**, choose **Boss containers** to find locations with a mapped boss chest or coffin. **Loot by room** separates possible rolls from directly placed valuables. Select **Browse** to filter by list level or item category, and select a gold value to open the item guide. Each room name jumps to its interior map. Nearby outdoor markers are excluded.
+In **Map → Guide**, choose **Boss containers** to find locations with a mapped boss chest or coffin. Each location has a short introduction and a source comparison under **Cross-checks & checksums**. Jump to **Loot by room** for notable finds and possible boss drops. Select an item name for its stats or open the full list of possible drops to filter by level or category. **View map** shows that room’s floor and **Room loot** returns to the list. Nearby outdoor markers are excluded.
 
 Open [Map → Guide](http://127.0.0.1:8765/#places) and search for the location or an item. [Amelion Tomb](http://127.0.0.1:8765/#places/classic:oblivion.esm:0158BC) shows two zones. Choose a floor, then select a map number or a row in the key. Use **All markers** for common containers. The selected entry gives its in-game coordinates and elevation. Each character's checks stay separate from discovery and clearing. Extra reference entries have no tracked pin and open read-only.
 
@@ -71,3 +83,25 @@ Edit a character to pick race, class and birthsign. Race emblems use game magic 
 Use **Add note** to separate ideas. Individually saved entries remain readable in older plain text backups. If another screen changes a note while you edit, preserve your draft before canceling.
 
 The spells table starts with standard spells. Use its type menu for all spell records, powers, abilities or internal entries. Schools and cost are based on game data. Mixed effects may require a school estimate. Check a spell against the matching school or tome table in the local guide. Potential sellers are inferred from spell service and spell list records. Purchase conditions can differ in play.
+
+## All locations
+
+Use **All locations** to find places by name, resident, service or quest. City crests open city guides and their numbered maps. Choose **World map** for additional wilderness and dungeon entries. These links reuse existing guides and keep discovery progress separate. Anvil’s local key links all 24 named sites. Its three exit gates remain orientation labels.
+
+Open a photo or building name for a short introduction, contacts and services, nearby places, quests and available guide pages. The local pin returns to the highlighted map number. For example, The Flowing Bowl is pin 19 in Anvil, while the Prima guide uses entry 25 on page 529. Wawnet Inn in Weye rents a room for 10 gold. The Flowing Bowl has no beds for rent.
+
+The current installation has 447 place pages with 900 links to people. Of those pages, 391 have specific photos. Labeled area views may appear where no building photo is available. UESP entries use the February 2025 archive. The available source data includes 441 UESP article or section matches and 363 Prima name matches, including 270 numbered guide entries. Extra page links are limited to four references per location. Some places lack a dedicated entry in one or both sources. A linked person can be a visitor or a quest contact.
+
+**Cross-checks & checksums** separates shared names, training and lodging details from page presence. Names and skills are detected by overlap, so disagreements and missing references can go undetected. The SHA-256 hashes check source and data integrity. They cannot verify an entire story or the services available at your particular quest stage. Use **Source coverage & checksums** at the bottom of the directory to download the local reference JSON. It excludes personal progress. Keep the guide data local.
+
+## Creature field guide
+
+Open **Creatures** in the sidebar to search 125 representative Classic and Shivering Isles creatures by name, drops, disease or defense. Each entry has an original UESP game picture, a short description, combat traits, possible loot and links to the item guide. The 97 pictures are reused where a family has several ranks. Quest-specific and regional variants are not exhaustive.
+
+**Browse summons** lists 28 player spells and six powers. Select a spell to open its spell details or expand **Summoned creature details** for its own actor stats. The player-level preview changes only the displayed estimates. It does not edit the character. Summon Scamp uses 16 × min(player level + 1, 5) health. Powers can have quest or race conditions.
+
+Creature level and the first player level at which an enemy commonly appears are labeled separately. For example, Dread Zombie has a level-14 actor and typically appears from player level 16. Auto-calculated NPC stats, including summoned Dremora, use labeled UESP health references where a fixed extracted health is unavailable. Scripted enemies and quest rewards can behave differently.
+
+Source comparisons use the supplied Prima GOTY PDF, the pinned February 2025 UESP archive and the installed Classic records. 96 bestiary stat tables and 18 additional name mentions are linked to guide pages. There are 542 agreements among 575 individual stat comparisons. Differences remain visible in each entry. A source mention or checksum alone is not factual verification. The downloadable Atlas-Creature-Checks.json includes source revisions, page hashes, media hashes, actor IDs, summon relationships and comparison results without personal progress.
+
+Build guides.cmd rebuilds the bestiary with the other reference guides. Source media and compiled data remain in the private installation.

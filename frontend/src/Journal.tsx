@@ -1,6 +1,14 @@
-import { Names, personHits } from './Directory'
+import { Names, personHits, foldName } from './Directory'
+import { useBestiary } from './Bestiary'
 import { PlaceGuide } from './PlaceGuide'
-import { cities } from './Almanac'
+import { cities, useAlmanac } from './Almanac'
+import {
+  useQuestIndex,
+  useQuestProgress,
+  HallNav,
+  cityRows,
+  QuestDownload,
+} from './QuestIndex'
 import { useEffect, useState, useRef, ReactNode, CSSProperties } from 'react'
 import {
   Check,
@@ -426,11 +434,30 @@ function QuestCategory({ group }: { group: Row }) {
 export function CategoryGrid() {
   const { summary } = useAtlas()
   const ref = query('reference/index').data
+  const { data: index, error } = useQuestIndex()
+  const progress = useQuestProgress(!!index)
   const [term, find] = useState('')
   const fold = (v: string) => v.toLowerCase().replaceAll('’', "'").trim()
   const needle = fold(term)
   const matches: Row[] = needle
     ? Object.values<Row>(ref?.articles || {})
+        .map((a) => {
+          const q = index?.quests[a.ed]
+          return q
+            ? {
+                ...a,
+                steps: [
+                  ...q.quick.map((s: Row) => s.text),
+                  q.giver,
+                  q.loc,
+                  q.reward,
+                  q.insight,
+                  ...q.notes,
+                  ...q.parts.map((s: Row) => s.text),
+                ],
+              }
+            : a
+        })
         .filter((a) =>
           fold([a.name, a.category, a.ed, ...a.steps].join(' ')).includes(
             needle,
@@ -442,7 +469,17 @@ export function CategoryGrid() {
               Number(fold(a.name).startsWith(needle)) || a.order - b.order,
         )
     : []
-  const groups: Row[] = summary.groups.quests
+  const groups: Row[] = summary.groups.quests.map((g: Row) => {
+    const city = index?.cities[g.name]
+    if (!city || !progress.data) return g
+    return {
+      ...g,
+      total: city.starts.length,
+      done: city.starts.filter(
+        (ed: string) => progress.data[index!.quests[ed].id]?.state.done,
+      ).length,
+    }
+  })
   const order: Record<string, string[]> = {
     Questlines: [
       'Main Quest',
@@ -501,7 +538,7 @@ export function CategoryGrid() {
                 : matches.length +
                   ' ' +
                   (matches.length === 1 ? 'match' : 'matches') +
-                  ' in titles and quick walkthroughs'}
+                  ' in quests and walkthroughs'}
             </span>
             <button className="link" onClick={() => find('')}>
               Clear search
@@ -536,6 +573,12 @@ export function CategoryGrid() {
             rows.length > 0 && (
               <section className="questSection" key={label}>
                 <h3>{label}</h3>
+                {label === 'Cities & regions' && index && progress.data && (
+                  <p className="questHint">
+                    City totals include guild quests that start there. Each
+                    quest counts once in your journal.
+                  </p>
+                )}
                 <div className="categories">
                   {rows.map((g) => (
                     <QuestCategory group={g} key={g.name} />
@@ -545,6 +588,12 @@ export function CategoryGrid() {
             )
           )
         })
+      )}
+      {index && <QuestDownload />}
+      {(error || progress.error) && (
+        <p role="status">
+          Showing the original categories. {(error || progress.error)?.message}
+        </p>
       )}
     </>
   )
@@ -653,7 +702,21 @@ export function List({
     browse: (kind === 'search' && !preset) || undefined,
     status: preset || f.status,
   }
-  const { data, error, isLoading } = query(kind + '?' + param(opts))
+  const index = useQuestIndex(kind === 'quests' && !preset).data
+  const city = kind === 'quests' && !preset && index?.cities[opts.category]
+  const progress = useQuestProgress(!!city)
+  const result = query(kind + '?' + param(opts), !city)
+  const related = f.scope === 'related'
+  const cityList =
+    city && progress.data
+      ? cityRows(related ? city.related : city.starts, index!, progress.data, f)
+      : null
+  const { data, error, isLoading } = city
+    ? {
+        ...progress,
+        data: cityList && { rows: cityList, total: cityList.length },
+      }
+    : result
   const cursor = f.cursor || 0
   return (
     <>
@@ -671,6 +734,37 @@ export function List({
             </div>
             {data && <small>{fmt(data.total)} entries</small>}
           </div>
+          {city && (
+            <div className="citySwitch line wrap">
+              <button
+                className="soft"
+                aria-pressed={!related}
+                onClick={() => update({ scope: 'starts' })}
+              >
+                Starting here · {city.starts.length}
+              </button>
+              <button
+                className="soft"
+                aria-pressed={related}
+                onClick={() => update({ scope: 'related' })}
+              >
+                Related · {city.related.length}
+              </button>
+              <a
+                className="link"
+                href={'#cities/' + encodeURIComponent(opts.category)}
+              >
+                Explore {opts.category} →
+              </a>
+            </div>
+          )}
+          {kind === 'quests' && (
+            <HallNav
+              index={index}
+              city={city ? opts.category : undefined}
+              guild={opts.category}
+            />
+          )}
           <Filters
             kind={kind}
             f={{ ...f, category: opts.category }}
@@ -703,10 +797,23 @@ export function List({
               : 'No matches. Try another search or filter.'}
           </p>
         ) : (
-          data.rows.map((r: Row) => <Result key={r.id} r={r} />)
+          data.rows.map((r: Row, i: number) =>
+            city &&
+            f.sort !== 'name' &&
+            data.rows[i - 1]?.category !== r.category ? (
+              <div key={r.id}>
+                <h3 className="originTitle">
+                  {r.category === opts.category ? 'Local quests' : r.category}
+                </h3>
+                <Result r={r} />
+              </div>
+            ) : (
+              <Result key={r.id} r={r} />
+            ),
+          )
         )}
       </div>
-      {data && (data.total > 45 || cursor > 0) && (
+      {!city && data && (data.total > 45 || cursor > 0) && (
         <div className="pagination">
           <button
             className="soft"
@@ -999,6 +1106,7 @@ export function Detail({ target, close }: { target: Row; close: () => void }) {
 }
 export function SearchDialog({ close }: { close: () => void }) {
   const { cid, open, directory } = useAtlas()
+  const beasts = useBestiary().data
   const [q, set] = useState(''),
     [type, filter] = useState(''),
     [index, pick] = useState(0)
@@ -1007,14 +1115,15 @@ export function SearchDialog({ close }: { close: () => void }) {
       param({
         character_id: cid,
         q,
-        type: type === 'cities' ? '' : type,
+        type: ['cities', 'creatures'].includes(type) ? '' : type,
         limit: 20,
         browse: !!directory,
       }),
-    !!q.trim() && type !== 'cities',
+    !!q.trim() && !['cities', 'creatures'].includes(type),
   )
   const hits: Row[] = !type || type === 'people' ? personHits(directory, q) : []
-  const cityHits =
+  const almanac = useAlmanac().data
+  const cityHits: Row[] =
     q.trim() && (!type || type === 'cities')
       ? cities
           .filter((c) => c.toLowerCase().includes(q.trim().toLowerCase()))
@@ -1025,13 +1134,53 @@ export function SearchDialog({ close }: { close: () => void }) {
             category: 'City guide',
           }))
       : []
+  const term = foldName(q)
+  if (term && almanac && (!type || type === 'cities' || type === 'locations')) {
+    const places: Row[] = [
+      ...almanac.cities.flatMap((c: Row) => c.places),
+      ...(almanac.settlements || []),
+    ]
+    for (const p of places
+      .filter((p) => p.href && foldName(p.name).includes(term))
+      .sort(
+        (a, b) =>
+          Number(foldName(b.name) === term) - Number(foldName(a.name) === term),
+      )) {
+      cityHits.push({
+        name: p.name,
+        id: p.id,
+        href: p.href,
+        type: 'cities',
+        category: [p.city, p.district, p.group].filter(Boolean).join(' · '),
+      })
+    }
+  }
+  const creatureHits =
+    term && (!type || type === 'creatures') && beasts
+      ? beasts.creatures
+          .filter((r: Row) => r.search.includes(term))
+          .sort(
+            (a: Row, b: Row) => a.search.indexOf(term) - b.search.indexOf(term),
+          )
+          .map((r: Row) => ({
+            name: r.name,
+            id: r.name,
+            type: 'creatures',
+            category: r.group,
+          }))
+      : []
   const rows: Row[] = [
     ...cityHits.slice(0, type ? 20 : 3),
+    ...creatureHits.slice(0, type ? 20 : 3),
     ...hits.slice(0, type ? 20 : 5),
     ...(data?.rows || []),
   ].slice(0, 20)
   const go = (r: Row) => {
     close()
+    if (r.href && r.type === 'cities') {
+      location.hash = r.href
+      return
+    }
     open(r)
   }
   return (
@@ -1074,15 +1223,24 @@ export function SearchDialog({ close }: { close: () => void }) {
           filter(s)
           pick(0)
         }}
-        options={[['', 'All'], ...Object.entries(labels), ['cities', 'Cities']]}
+        options={[
+          ['', 'All'],
+          ...Object.entries(labels),
+          ['cities', 'Cities & buildings'],
+          ['creatures', 'Creatures'],
+        ]}
       />
       <p>
         {error?.message ||
           (!q
             ? 'Search across your local catalog.'
-            : data || type === 'cities'
-              ? fmt((data?.total || 0) + hits.length + cityHits.length) +
-                ' matches'
+            : data || type === 'cities' || type === 'creatures'
+              ? fmt(
+                  (data?.total || 0) +
+                    hits.length +
+                    cityHits.length +
+                    creatureHits.length,
+                ) + ' matches'
               : 'Searching…')}
       </p>
       {rows.map((r, i) => {

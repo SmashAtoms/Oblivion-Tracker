@@ -24,7 +24,23 @@ class Model(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+class SteamSnapshot(Model):
+    name: str = Field(min_length=1, max_length=128)
+    level: int = Field(ge=1, le=9999)
+    race: Label
+    sign: Label
+    health: Quantity
+    magicka: Quantity
+    stamina: Quantity
+    gates: Quantity | None
+    explored: Quantity | None
+    saved: str = Field(max_length=48)
+    checksum: str = Field(pattern="^[0-9a-f]{64}$")
+
+
 class Profile(Model):
+    # Omit an absent snapshot to preserve the hashes of pre-sync backups.
+    steam: SteamSnapshot | None = Field(default=None, exclude_if=lambda v: v is None)
     name: Label = Field(min_length=1)
     race: Label = ""
     birthsign: Label = ""
@@ -204,18 +220,23 @@ def mutate(cid, key, c, e):
             s = State.model_validate_json(row[0])
         else:
             s = update(s, c, e)
-        new = s.model_dump_json()
-        if new != old:
-            rev += 1
-            db.execute(
-                "INSERT INTO progress VALUES(?,?,?,?,?) ON CONFLICT(character,entity) DO UPDATE SET state=excluded.state,rev=excluded.rev,updated=excluded.updated",
-                (cid, key, new, rev, now()),
-            )
-            db.execute(
-                "INSERT INTO history VALUES(NULL,?,?,?,?,?,?,?)",
-                (cid, key, old, new, rev, now(), "undo" if c.undo else "manual"),
-            )
+        rev = record_change(db, cid, key, rev, old, s, "undo" if c.undo else "manual")
         return dict(**s.model_dump(), revision=rev)
+
+
+def record_change(db, cid, key, rev, old, s, action):
+    new = s.model_dump_json()
+    if new != old:
+        rev += 1
+        db.execute(
+            "INSERT INTO progress VALUES(?,?,?,?,?) ON CONFLICT(character,entity) DO UPDATE SET state=excluded.state,rev=excluded.rev,updated=excluded.updated",
+            (cid, key, new, rev, now()),
+        )
+        db.execute(
+            "INSERT INTO history VALUES(NULL,?,?,?,?,?,?,?)",
+            (cid, key, old, new, rev, now(), action),
+        )
+    return rev
 
 
 class Saved(Model):

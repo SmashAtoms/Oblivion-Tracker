@@ -300,7 +300,7 @@ export function MapPage({
         </div>
       </div>
       {directory ? (
-        <Directory />
+        <Directory guideId={guideId} />
       ) : (
         <div className="mapDesk">
           <div className="mapFilters card">

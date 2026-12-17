@@ -1,7 +1,10 @@
+import { SteamButton, JournalStats } from './SteamSync'
 import { Identity, FieldNotes } from './Identity'
 import { Spells } from './Spells'
+import { Creatures } from './Creatures'
 import { People } from './People'
 import { Cities } from './Cities'
+import { GuildHall } from './QuestIndex'
 import { useDirectory } from './Directory'
 import { useState, useEffect } from 'react'
 import {
@@ -88,9 +91,12 @@ function Overview() {
         </a>
         <div className="scrim" />
         <div className="bio">
-          <div className="eyebrow">
-            <span className="diamond" />
-            Character journal
+          <div className="steamHeader">
+            <div className="eyebrow">
+              <span className="diamond" />
+              Character journal
+            </div>
+            <SteamButton />
           </div>
           <div className="heroName">
             <h1>{c.name}</h1>
@@ -119,6 +125,7 @@ function Overview() {
               )
             })}
           </div>
+          <JournalStats />
         </div>
       </section>
       <div className="sectionTitle">
@@ -265,11 +272,15 @@ function AppBody({
   }
   const notify = (text: string, action?: () => any, label = 'Undo') =>
     message({ text, action, label })
-  const [page = 'overview', group = ''] = decodeURIComponent(
+  const [page = 'overview', group = '', place = ''] = decodeURIComponent(
     route.slice(1) || 'overview',
   ).split('/')
   const open = (r: Row | null) => {
-    if (r?.type === 'people' || r?.type === 'cities') {
+    if (
+      r?.type === 'people' ||
+      r?.type === 'cities' ||
+      r?.type === 'creatures'
+    ) {
       setTarget(null)
       choose(r.type + '/' + encodeURIComponent(r.id))
       return
@@ -498,13 +509,13 @@ function AppBody({
                 .filter(([id]) => id !== 'settings')
                 .map(([id, [name, Icon]]) => (
                   <a
-                    href={'#' + id}
+                    href={id === 'cities' ? '#cities/all' : '#' + id}
                     key={id}
                     aria-label={name}
                     title={name}
                     onClick={() => toggle(false)}
                     aria-current={
-                      (page === 'quest'
+                      (page === 'quest' || page === 'halls'
                         ? 'quests'
                         : page === 'places'
                           ? 'locations'
@@ -513,7 +524,9 @@ function AppBody({
                         : undefined
                     }
                   >
-                    {id === 'people' || id === 'cities' ? (
+                    {id === 'people' ||
+                    id === 'cities' ||
+                    id === 'creatures' ? (
                       <Icon />
                     ) : (
                       <Skin
@@ -592,14 +605,18 @@ function AppBody({
           )
         ) : page === 'quest' ? (
           <Article key={group} slug={group} />
+        ) : page === 'halls' ? (
+          <GuildHall key={group} name={group} />
         ) : page === 'spells' ? (
           <Spells key={group} teacher={group} />
+        ) : page === 'creatures' ? (
+          <Creatures key={group} slug={group} />
         ) : page === 'people' ? (
           <People slug={group} />
         ) : page === 'cities' ? (
-          <Cities key={group} slug={group} />
+          <Cities key={group + place} slug={group} place={place} />
         ) : page === 'items' ? (
-          <Items />
+          <Items slug={group} />
         ) : page === 'places' ? (
           <MapPage key={'places' + group} guideId={group} focus="" />
         ) : page === 'locations' ? (

@@ -3,7 +3,12 @@ Use the Feb 2025 UESP text snapshot and original OB/SI portrait archive indexes.
 Run with PYTHONPATH=backend. See docs/PEOPLE.md for the input contract.
 """
 
-import argparse, html, json, re, struct, zlib
+import argparse
+import html
+import json
+import re
+import struct
+import zlib
 from collections import defaultdict, Counter
 from contextlib import ExitStack, closing
 from pathlib import Path
@@ -14,6 +19,7 @@ from atlas.fieldbook import (
     Records,
     game,
     book,
+    fieldbook,
     pages,
     EXPECTED,
     text_hash,
@@ -21,6 +27,17 @@ from atlas.fieldbook import (
     val,
 )
 from atlas.tes4 import u32, identity
+
+if __package__:
+    from .essential import EssentialIndex, is_essential
+    from .people_stories import sentences, story
+    from .place_facts import place_facts
+    from .story_checks import check_stories
+else:
+    from essential import EssentialIndex, is_essential
+    from people_stories import sentences, story
+    from place_facts import place_facts
+    from story_checks import check_stories
 
 SOURCE = {
     "npc25.json": "982bc8c5c690536bf052ad2606c605d844b51cbcccf36b547779436237ac05ec",
@@ -117,6 +134,7 @@ def read_game(folder, src):
                 race=identity(u32(f[b"RNAM"]), names),
                 job=identity(u32(f[b"CNAM"]), names),
                 gender="Female" if flags & 1 else "Male",
+                essential=is_essential(flags),
                 level=None if flags & 128 else struct.unpack_from("<h", acbs, 10)[0],
                 magic=bool(services & 0x800),
                 recharge=bool(services & 0x10000),
@@ -348,15 +366,22 @@ def index_guide(rows, texts):
 
 
 def build(work, out, *, media=None):
-    public = media is not None
-    inputs = SOURCE
-    if public:
+    # build_cities imports the NPC field parsers in this module.
+    if __package__:
         from .build_cities import CHECKS
-        inputs = {"places25.json": CHECKS["places25.json"]}
+    else:
+        from build_cities import CHECKS
+
+    public = media is not None
+    inputs = {"places25.json": CHECKS["places25.json"]}
+    if not public:
+        inputs.update(SOURCE)
     for name, expected in inputs.items():
         if sha(work / name) != expected:
             raise ValueError("Source digest mismatch for " + name)
-    wiki = read(work / ("places25.json" if public else "npc25.json"))
+    wiki_all = read(work / "places25.json")
+    wiki = wiki_all if public else read(work / "npc25.json")
+    essential = EssentialIndex(wiki_all)
     folder = current()
     manifest = verify(folder)
     src = read(folder / "source-manifest.json")
@@ -377,10 +402,14 @@ def build(work, out, *, media=None):
     counts = Counter(key(q["name"]) for q in qlist)
     quests = {key(q["name"]): q for q in qlist if counts[key(q["name"])] == 1}
     files = {}
-    indexes = {"OB": media, "SI": media} if public else {
-        prefix: read(work / file)
-        for prefix, file in [("OB", "images18.json"), ("SI", "images14.json")]
-    }
+    indexes = (
+        {"OB": media, "SI": media}
+        if public
+        else {
+            prefix: read(work / file)
+            for prefix, file in [("OB", "images18.json"), ("SI", "images14.json")]
+        }
+    )
     for p in (work / "photos").glob("*.jpg"):
         index = indexes[p.name[:2]].get(p.name)
         if index:
@@ -405,6 +434,7 @@ def build(work, out, *, media=None):
             continue
         seen.add((title, a["name"]))
         r = facts(id, a, record, e, placed, quests)
+        r["essential"] = essential.status(id, a["essential"], record)
         filename = ALT_IMAGES.get(title, w.get("image", ""))
         if key(filename) not in files:
             filename = ""
@@ -419,6 +449,14 @@ def build(work, out, *, media=None):
     guide = book()
     texts = pages(guide) if guide and sha(guide) == EXPECTED else {}
     index_guide(rows, texts)
+    page_hashes = {str(n): text_hash(t) for n, t in texts.items()}
+    guide_sentences = sentences(texts)
+    by_title = {r["title"]: r["name"] for r in rows if r["title"]}
+    for row in rows:
+        body = wiki.get(row["title"], (0, ""))[1]
+        row["story"] = story(row, body, guide_sentences, by_title, page_hashes)
+    places = fieldbook()["places"]
+    stories = place_facts(places, wiki_all, texts)
     # Short forms used in quest text and named possessions. Do not use these as
     # additional Prima evidence, and do not infer arbitrary partial-name links.
     firsts = set(
@@ -434,6 +472,7 @@ def build(work, out, *, media=None):
     rows.sort(key=lambda row: row["name"].lower())
     for row in rows:
         row["checksum"] = digest(row)
+    coverage = check_stories(rows, actors, places, stories, wiki_all, page_hashes)
     stats = dict(
         total=len(rows),
         catalog=len(entries),
@@ -447,9 +486,12 @@ def build(work, out, *, media=None):
         schema=1,
         snapshot=manifest["snapshot_id"],
         people=rows,
+        placeStories=stories,
+        coverage=coverage,
         stats=stats,
         guide=EXPECTED if texts else "",
-        pages={str(p): text_hash(t) for p, t in texts.items()},
+        pages=page_hashes,
+        referenceArchive=inputs["places25.json"],
         indexRev=wiki["Oblivion:NPCs"][0],
         archive=inputs["places25.json" if public else "npc25.json"],
     )
@@ -459,7 +501,7 @@ def build(work, out, *, media=None):
     if digest(dataset) != sha(index):
         raise ValueError("Directory checksum mismatch")
     (out / "sha256.txt").write_text(sha(index), encoding="ascii")
-    print(stats, sha(index))
+    print(stats, coverage, sha(index))
 
 
 if __name__ == "__main__":

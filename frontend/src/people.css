@@ -128,11 +128,61 @@
   vertical-align: -2px;
   margin-right: 5px;
 }
+.personTile .actorStatus,
+.actorRole .actorStatus {
+  display: inline-flex;
+  align-items: center;
+  color: #c7b89f;
+  margin-top: 4px;
+}
+.actorStatus.protected {
+  color: #f6ce86;
+}
+.actorRole .actorStatus {
+  margin: 2px 0 2px 12px;
+  vertical-align: 1px;
+  border: 1px solid #bb965868;
+  background: #140c0766;
+  padding: 2px 9px;
+  border-radius: 4px;
+  font: 600 15px/1.5 var(--ui);
+  gap: 6px;
+}
+.actorCondition {
+  color: #e9c788;
+  margin: 5px 0;
+}
+.storyEvidence,
+.storyCoverage {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.storyEvidence h3,
+.storyCoverage h3,
+.personChecks h3 {
+  color: #f6d99f;
+  font: 500 20px/1.4 var(--serif);
+  margin: 18px 0 6px;
+}
+.storyHashes,
+.siteBrief .guideNote {
+  margin: 10px 0;
+  padding: 0;
+  border: 0;
+}
+.storyHashes summary,
+.siteBrief .guideNote summary {
+  color: var(--gold);
+  font-size: 16px;
+}
+.siteBrief .placeLead {
+  max-width: 75ch;
+  font-size: 18px;
+}
 .tileAngle {
   color: var(--gold);
 }
-.personLink,
-.lootItem span .personLink {
+.personLink {
   color: var(--gold);
   text-decoration: underline;
   text-decoration-color: #cb9c5478;
@@ -161,74 +211,6 @@
 .personChecks .bookButton {
   margin-right: 10px;
 }
-.locationLoot {
-  margin: 18px 0 24px;
-}
-.locationLoot h3,
-.locationLoot h4,
-.lootBrowser h2 {
-  margin: 0;
-}
-.lootZone {
-  padding: 14px 18px;
-  margin: 10px 0;
-  background: #1a100a88;
-  border: 1px solid #98704580;
-  border-radius: 5px;
-}
-.locationLoot .roomJump {
-  font: 500 18px var(--serif);
-  gap: 7px;
-  color: #f1c174;
-}
-.locationLoot h4 {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 10px 0 3px;
-  font-size: 17px;
-}
-.lootColumns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 32px;
-  margin-top: 6px;
-}
-.lootItem {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 7px 0;
-  border-top: 1px solid #bc955433;
-}
-.lootItem small {
-  display: block;
-  font-size: 14px;
-}
-.lootItem button.link {
-  flex-shrink: 0;
-  gap: 5px;
-  font-variant-numeric: tabular-nums;
-  min-height: 34px;
-}
-.lootBrowser .line {
-  margin-bottom: 16px;
-}
-.lootBrowser select {
-  max-width: 210px;
-}
-.lootBrowser .searchbox {
-  flex: 1;
-  min-width: 170px;
-}
-.lootBrowser .soft,
-.browseLoot {
-  margin-top: 10px;
-}
-.zoneTabs {
-  scroll-margin: 12px;
-}
 @media (max-width: 900px) {
   .personFilters {
     flex: 1 1 100%;
@@ -237,18 +219,20 @@
   .personFilters .searchbox {
     max-width: none;
   }
-  .lootColumns {
-    grid-template-columns: 1fr;
-  }
 }
 @media (max-width: 620px) {
   .personFilters .searchbox {
     flex-basis: 100%;
   }
   .personFilters select {
-    flex: 1;
+    flex: 1 1 126px;
     min-width: 0;
     max-width: none;
+  }
+  .actorRole .actorStatus {
+    display: flex;
+    width: fit-content;
+    margin: 6px 0;
   }
   .personTile.card {
     grid-template-columns: 73px 1fr 14px;
@@ -270,21 +254,7 @@
   .personSheet .eyebrow {
     padding-right: 18px;
   }
-  .lootZone {
-    padding: 12px;
-  }
-}
-.lootLevel {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.lootLevel input {
-  width: 85px;
 }
 .locals .line {
   margin: 12px 0;
-}
-.locationLoot > .line {
-  padding-right: 40px;
 }

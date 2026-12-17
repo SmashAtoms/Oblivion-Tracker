@@ -244,27 +244,10 @@ dialog.modal:has(.expedition) > section > .close {
 .expedition {
   margin-top: 15px;
 }
-.siteFacts,
 .schoolCards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
-}
-.siteFacts > div {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid #c793565e;
-  border-radius: 4px;
-  padding: 8px 16px;
-  background: #180e0899;
-}
-.siteFacts strong {
-  font: 25px var(--serif);
-  color: #f7d28e;
-}
-.siteFacts small {
-  font-size: 15px;
 }
 .siteBrief {
   display: grid;
@@ -641,11 +624,6 @@ button.spellRow:hover {
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .siteFacts > div {
-    padding: 6px;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
   .schoolCards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -665,9 +643,6 @@ button.spellRow:hover {
   .siteBrief {
     grid-template-columns: 1fr;
     gap: 13px;
-  }
-  .siteFacts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .markerList {
     flex-basis: 310px;

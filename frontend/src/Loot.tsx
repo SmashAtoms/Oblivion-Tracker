@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, MapPin, Coins, PackageOpen, Search } from 'lucide-react'
 import { Detail, Modal } from './Journal'
-import { Row, useAtlas, fmt } from './data'
+import { Row, api, useAtlas, fmt, query, param } from './data'
 import { Names, supplement, foldName } from './Directory'
+import { Skin } from './Theme'
 
 export function useLoot(enabled: boolean) {
   const { manifest } = useAtlas()
@@ -24,32 +26,61 @@ function Find({
   extra?: string
   view: (r: Row) => void
 }) {
+  const value = item.price > 0 && (
+    <>
+      {fmt(item.price)} <Coins size={14} aria-label="gold" />
+    </>
+  )
   return (
     <div className="lootItem">
-      <span>
-        <Names text={item.name} />
-        {item.count > 1 && <b> × {item.count}</b>}
-        {extra && <small>{extra}</small>}
-      </span>
       {item.link ? (
-        <button
-          className="link"
-          aria-label={'View ' + item.name}
-          title="Item guide · base value"
-          onClick={() => view(item)}
-        >
-          {item.price > 0 ? (
-            <>
-              {fmt(item.price)} <Coins size={14} />
-            </>
-          ) : (
-            'Details'
-          )}
-          <ChevronRight size={15} />
-        </button>
-      ) : item.price > 0 ? (
-        <small>{fmt(item.price)} gold</small>
-      ) : null}
+        <>
+          <a
+            className="lootLink"
+            href={'#items/' + encodeURIComponent(item.link)}
+            aria-label={item.name}
+            aria-haspopup="dialog"
+            onClick={(event) => {
+              if (
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey ||
+                event.altKey ||
+                event.button !== 0
+              )
+                return
+              event.preventDefault()
+              view(item)
+            }}
+          >
+            <img src={api + 'art/icon/' + item.link} alt="" loading="lazy" />
+            <span>
+              <strong>{item.name}</strong>
+              {item.count > 1 && <b> × {item.count}</b>}
+              {extra && <small>{extra}</small>}
+            </span>
+          </a>
+          <button
+            className="link"
+            aria-label={'View ' + item.name}
+            title="Item guide · base value"
+            aria-haspopup="dialog"
+            onClick={() => view(item)}
+          >
+            {value || 'Details'}
+            <ChevronRight size={15} />
+          </button>
+        </>
+      ) : (
+        <>
+          <span>
+            <Names text={item.name} />
+            {item.count > 1 && <b> × {item.count}</b>}
+            {extra && <small>{extra}</small>}
+          </span>
+          {value && <small>{value}</small>}
+        </>
+      )}
     </div>
   )
 }
@@ -215,12 +246,12 @@ function Chest({
   }
   return (
     <div className="bossLoot">
-      <h4>
+      <h5>
         <PackageOpen size={18} />
         {title}
         {p.locked ? ' · Locked' : ''}
         {p.conditional ? ' · Conditional' : ''}
-      </h4>
+      </h5>
       {Object.keys(pool.fixed).length > 0 && (
         <>
           <small>Recorded contents</small>
@@ -237,8 +268,13 @@ function Chest({
               <Find key={item.id} item={item} extra={item.range} view={view} />
             ))}
           </div>
-          <button className="link browseLoot" onClick={() => show(true)}>
-            Browse {fmt(rows.length)} possible drops <ChevronRight size={16} />
+          <button
+            className="soft browseLoot"
+            aria-haspopup="dialog"
+            onClick={() => show(true)}
+          >
+            Browse {fmt(rows.length)} possible{' '}
+            {rows.length === 1 ? 'drop' : 'drops'} <ChevronRight size={16} />
           </button>
         </>
       )}
@@ -256,8 +292,7 @@ function Chest({
     </div>
   )
 }
-function Valuables({ rows, view }: { rows: Row[]; view: (r: Row) => void }) {
-  const [expanded, show] = useState(false)
+function groupFinds(rows: Row[]) {
   const grouped = new Map<string, Row>()
   for (const row of rows) {
     const k = [row.item, row.box, row.conditional].join('|')
@@ -265,15 +300,20 @@ function Valuables({ rows, view }: { rows: Row[]; view: (r: Row) => void }) {
     if (prev) prev.count += row.count
     else grouped.set(k, { ...row })
   }
-  const finds = [...grouped.values()].sort(
+  return [...grouped.values()].sort(
     (a, b) =>
       Number(!!b.kind) - Number(!!a.kind) ||
       b.price - a.price ||
       a.name.localeCompare(b.name),
   )
+}
+function Valuables({ finds, view }: { finds: Row[]; view: (r: Row) => void }) {
+  const [expanded, show] = useState(false)
   return (
     <div className="placedLoot">
-      <h4>Notable finds</h4>
+      <h5>
+        Notable finds <small>{finds.length}</small>
+      </h5>
       <div className="lootColumns">
         {(expanded ? finds : finds.slice(0, 6)).map((item) => (
           <Find
@@ -300,47 +340,97 @@ function Valuables({ rows, view }: { rows: Row[]; view: (r: Row) => void }) {
     </div>
   )
 }
+export function useLootRooms(zones: Row[]) {
+  const { cid } = useAtlas()
+  const { data: loot, error } = useLoot(!!zones.length)
+  // A plant marker records its placement. The guide entry is its harvested ingredient.
+  const hasNirnroot = zones.some((z) =>
+    z.points.some((p: Row) => p.kind === 'Nirnroot'),
+  )
+  const { data: ingredients } = query(
+    'items?' +
+      param({
+        character_id: cid,
+        category: 'Ingredients',
+        source: 'oblivion.esm',
+        q: 'Nirnroot',
+      }),
+    hasNirnroot,
+  )
+  const nirnroot = ingredients?.rows.find((r: Row) => r.name === 'Nirnroot')
+  const rooms = loot
+    ? zones
+        .map((zone, index) => {
+          const chests: Row[] = zone.points.filter((p: Row) => loot.refs[p.id])
+          const fixed: Row[] = (loot.finds[zone.id] || []).map((r: Row) => ({
+            ...r,
+            ...loot.items[r.item],
+          }))
+          for (const p of zone.points) {
+            if (p.kind === 'Nirnroot')
+              fixed.push({
+                ...p,
+                name: 'Nirnroot',
+                kind: 'Ingredient',
+                count: 1,
+                item: nirnroot?.id || p.id,
+                ref: p.id,
+                link: nirnroot?.id,
+              })
+          }
+          return { zone, index, chests, finds: groupFinds(fixed) }
+        })
+        .filter((room) => room.chests.length || room.finds.length)
+    : []
+  return { loot, rooms, error }
+}
+
 export function LocationLoot({
-  zones,
+  rooms,
   loot,
-  problem,
   choose,
 }: {
-  zones: Row[]
-  loot?: Row
-  problem?: string
+  rooms: ReturnType<typeof useLootRooms>['rooms']
+  loot: Row
   choose: (i: number) => void
 }) {
-  const [item, view] = useState<Row | null>(null)
-  if (!loot) return <small>{problem || 'Reading interior loot…'}</small>
-  const sections = zones
-    .map((z, i) => {
-      const chests = z.points.filter((p: Row) => loot.refs[p.id])
-      const fixed = (loot.finds[z.id] || []).map((r: Row) => ({
-        ...r,
-        ...loot.items[r.item],
-      }))
-      for (const p of z.points)
-        if (p.kind === 'Nirnroot')
-          fixed.push({ ...p, count: 1, item: p.id, ref: p.id })
-      if (!chests.length && !fixed.length) return null
-      return (
-        <div key={z.id} className="lootZone">
-          <button
-            className="link roomJump"
-            title="Show this interior map"
-            onClick={(e) => {
-              choose(i)
-              e.currentTarget
-                .closest('.expedition')
-                ?.querySelector('.zoneTabs')
-                ?.scrollIntoView({ block: 'start' })
-            }}
-          >
-            <MapPin size={15} />
-            {z.name}
-            <ChevronRight size={15} />
-          </button>
+  const [item, setItem] = useState<Row | null>(null)
+  const trigger = useRef<HTMLElement | null>(null)
+  function view(next: Row) {
+    trigger.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
+    setItem(next)
+  }
+  useEffect(() => {
+    if (!item && trigger.current) {
+      trigger.current.focus({ preventScroll: true })
+      trigger.current = null
+    }
+  }, [item])
+  return (
+    <div className="locationLoot">
+      <div className="lootTitle">
+        <Skin name="satchel" fallback={<PackageOpen />} />
+        <h3 tabIndex={-1}>Loot by room</h3>
+        <small>Base value per item · gold</small>
+      </div>
+      {rooms.map(({ zone, index, finds, chests }) => (
+        <div key={zone.id} data-zone={index} className="lootZone">
+          <div className="lootRoomHeading">
+            <h4 tabIndex={-1}>{zone.name}</h4>
+            <button
+              className="link roomJump"
+              aria-label={'View map of ' + zone.name}
+              onClick={() => choose(index)}
+            >
+              <MapPin size={15} />
+              View map
+              <ChevronRight size={15} />
+            </button>
+          </div>
+          {!!finds.length && <Valuables finds={finds} view={view} />}
           {chests.map((p: Row) => (
             <Chest
               key={p.id}
@@ -350,30 +440,22 @@ export function LocationLoot({
               view={view}
             />
           ))}
-          {!!fixed.length && <Valuables rows={fixed} view={view} />}
         </div>
-      )
-    })
-    .filter(Boolean)
-  if (!sections.length) return null
-  return (
-    <div className="locationLoot">
-      <div className="line split wrap">
-        <h3>Loot by room</h3>
-        <small>Base value per item · gold</small>
-      </div>
-      {sections}
+      ))}
       <small>
         Boss loot varies by level and roll. Finds include placed items, fixed
         container contents and valuables worth 100 gold or more. Quests and
         scripts can change what appears.
       </small>
-      {item && (
-        <Detail
-          target={{ id: item.link, type: 'items' }}
-          close={() => view(null)}
-        />
-      )}
+      {/* The item sheet's parchment styling should only affect its own dialog. */}
+      {item &&
+        createPortal(
+          <Detail
+            target={{ id: item.link, type: 'items' }}
+            close={() => setItem(null)}
+          />,
+          document.body,
+        )}
     </div>
   )
 }

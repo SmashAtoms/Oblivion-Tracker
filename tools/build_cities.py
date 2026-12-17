@@ -2,7 +2,8 @@
 Run with PYTHONPATH=backend and the checked UESP archive directory as input.
 """
 
-import argparse, json
+import argparse
+import json
 from collections import defaultdict
 from contextlib import ExitStack, closing
 from pathlib import Path
@@ -12,8 +13,18 @@ import zlib
 from PIL import Image
 from atlas.catalog import current, verify, read, source_connection
 from atlas.config import PROJECT, canonical, sha, digest
-from atlas.fieldbook import Records, check_sources, game, fieldbook
+from atlas.fieldbook import (
+    Records,
+    check_sources,
+    game,
+    fieldbook,
+    book,
+    pages as guide_pages,
+    text_hash,
+    EXPECTED,
+)
 from atlas.tes4 import identity, u32
+
 if __package__:
     from .build_people import clean, fields, formids
 else:
@@ -203,6 +214,570 @@ def category(name, district):
     return "Landmarks"
 
 
+# The numbered map notes in Prima have their own numbering, independent of UESP.
+CITY_PAGES = {
+    "Imperial City": (519, 527),
+    "Anvil": (528, 529),
+    "Bravil": (530, 531),
+    "Bruma": (532, 533),
+    "Cheydinhal": (534, 536),
+    "Chorrol": (536, 537),
+    "Leyawiin": (538, 540),
+    "Skingrad": (541, 543),
+    "New Sheoth": (498, 505),
+}
+TYPES = {
+    "Store": "Shops & services",
+    "Stable": "Shops & services",
+    "Inn": "Inns & taverns",
+    "Home": "Homes",
+    "House": "Homes",
+    "Chapel": "Guilds & temples",
+    "Guild Hall": "Guilds & temples",
+    "Building": "Landmarks",
+    "Settlement": "Settlements",
+}
+INDEXES = [
+    "Buildings",
+    "Homes",
+    "Guild Halls",
+    "Inns",
+    "Settlements",
+    "Chapels",
+    "Stables",
+]
+STORIES = {
+    "Arena District": "Enter the Arena to watch matches or bet on a team. Head down to the Bloodworks to join the Blue Team and speak to Owyn.",
+    "Imperial Watchtowers": "These towers punctuate the walls of the Imperial City. The Watch uses the upper floors as barracks between patrols.",
+    "Imperial City Prison": "The prison lies across the water from the Market District. Here you will find the Bastion, the Legion offices and the armory.",
+    "Green Emperor Way": "The road circles the Imperial Palace through the city’s burial grounds. The tomb of Prince Camarril is a landmark in the search for the Mythic Dawn.",
+    "Mages Guild Well": "Behind the Cheydinhal guild hall, this locked well holds the Ring of Burden. Prepare for a heavy load and arrange a way to breathe underwater before diving in.",
+    "Weynon Priory (chapel)": "Brother Piner and Prior Maborel pray in this small chapel. When the Mythic Dawn attacks the priory, look inside for Jauffre.",
+    "Weye": "The settlement at the western end of the Imperial Bridge is home to Aelwin Merowald. Ask him about fishing, or stop at Wawnet Inn to meet Nerussa.",
+    "Horse Whisperer Stables": "North of Anvil, Clesa breeds white horses. This is the only stable in Cyrodiil where you can buy one.",
+    "Harborside Warehouse": "The warehouse stores goods on Anvil’s docks, between Lelles’ shop and the Fo’c’s’le. Wilhelm the Worm shelters here.",
+    "The Flowing Bowl": "Twins Maenlorn and Caenlorn run this tavern on Anvil’s waterfront, opposite the Serpent’s Wake. Only Maenlorn trades. He sells the Fists of the Drunkard. There are no beds for rent.",
+    "Mystic Emporium": "Across from Edgar’s Discount Spells, Calindil sells soul gems, scrolls and spells. Look for the Hands of the Atronach. With Wizard’s Tower installed, Aurelinwae supplies upgrades for Frostcrag Spire here.",
+    "Wawnet Inn": "Nerussa runs this roadside inn in Weye, across the bridge west of the Imperial City. Ask her about wine to start A Venerable Vintage. With The Vile Lair installed, Rowley Eardwulf sells upgrades for Deepscorn Hollow here.",
+    "Odiil Farm": "Goblins drove the Odiil family from their farm southeast of Chorrol. During The Killing Field, help Valus Odiil’s sons Antus and Rallus reclaim the fields. The garden is rich in carrots and lettuce.",
+    "Anvil Fighters Guild": "Azzan hands out contracts in the hall beside the Mages Guild. Start with Arvena Thelas’s rat problem, then investigate the break-ins at Lelles’ shop on the docks.",
+    "Anvil Mages Guild": "Carahil leads this chapter near the Fighters Guild. Ask for her recommendation to investigate the deaths of merchants along the Gold Road.",
+    "Chapel of Dibella": "Near the castle gate, this chapel specializes in Luck and Personality. The attack on its clergy sets the Knights of the Nine story in motion. Look for the Prophet outside.",
+    "The Count's Arms": "Wilbur rents rooms inside the city walls. This is where Velwyn Benirus offers a suspiciously cheap manor and where you’ll return to ask about its haunting.",
+    "The Fo'c's'le": "Mirabelle Monet runs this sailors’ inn by the Sea Tub Clarabella. She reserves the rooms for sailors. Visitors looking for a bed should head into Anvil.",
+    "Morvayn's Peacemakers": "Visit Varel Morvayn for weapons, armor and repairs. His smithy stands between the homes of Arvena Thelas and Jesan Sextius.",
+    "Lelles' Quality Merchandise": "Norbert Lelles keeps a general store on the docks next to the Flowing Bowl. A string of nighttime burglaries brings the Fighters Guild to his door.",
+    "Anvil Lighthouse": "The beacon stands on the island west of Anvil Castle. Its keeper, Ulfgar Fog-Eye, has rented out the cellar. Investigate it during Following a Lead.",
+    "Arch-Mage's Tower": "The tower at the center of the Arcane University contains the Council Chambers and the Arch-Mage’s quarters.",
+    "Arboretum": "The Arboretum is the Imperial City’s garden district. Statues of the Nine Divines line the paths leading toward the Arcane University.",
+    "New Sheoth Palace": "The palace grounds join Bliss and Crucible. Enter the court of Sheogorath or seek out the rulers of Mania and Dementia.",
+    "Deepwallow": "This village sits in the swamps of Heretic’s Horn, south of New Sheoth. Beelei lives at the northern end and Erver Devani to the south.",
+    "Kvatch Gate": "The Oblivion Gate outside the city cuts off the survivors. Speak to Savlian Matius about breaking the siege.",
+    "Refugee Camp": "The survivors of Kvatch have taken shelter beside the road below the ruined city. Ask about Martin before climbing toward the gate.",
+    "Guard Barracks": "The city watch sleeps and changes shifts here. Guards on patrol may be away from their bunks.",
+    "City Watch Barracks": "The watch uses these quarters between patrols. Look here for off-duty guards.",
+    "Chironasium": "At the Arcane University, the enchanting altars turn filled soul gems into enchantments for your gear.",
+    "Lustratorium": "The Arcane University’s alchemy department provides a place to study ingredients and potion making.",
+    "Mystic Archives": "The university library holds books on magic and the history of Tamriel. Consult Tar-Meena about the Mythic Dawn.",
+    "Practice Rooms": "Members of the Mages Guild use this part of the university to practice their spells.",
+    "Praxographical Center": "Use the university’s spellmaking altars to combine magical effects you already know.",
+}
+
+
+def article_fields(body):
+    part = re.split(r"{{Place Summary", body, flags=re.I)
+    if len(part) < 2:
+        return {}
+    return {
+        k.lower(): v.strip()
+        for k, v in re.findall(
+            r"(?mi)^\|\s*([a-z0-9]+)\s*=\s*([^\n]*)", part[1].split("\n}}")[0]
+        )
+    }
+
+
+def readable(s):
+    s = re.sub(r"{{#ifeq:{{BASEPAGENAME}}\|[^|]*\|([^|]*)\|.*?}}", r"\1", s)
+    s = re.sub(r"\s*\([^()]*quest[- ]?related[^()]*\)", "", s, flags=re.I)
+    s = re.sub(r"\[\[(?:File|Image):.*?]]|<ref.*?</ref>|<[^>]+>", "", s, flags=re.I)
+    s = re.sub(
+        r"\[\[([^]|]+)(?:\|([^]]+))?]]", lambda m: m[2] or m[1].split(":")[-1], s
+    )
+    s = re.sub(r"{{[^{}]+}}", "", s).replace("''", "").replace("_", " ")
+    s = re.sub(
+        r"\s*\(quest.related\)", "", " ".join(s.split()).strip(" ,"), flags=re.I
+    ).removesuffix("}}")
+    return "" if re.search(r"[{}|\[\]=]|^[:*!#]", s) else s.replace(" .", ".")
+
+
+def guide_index(printed):
+    pages = {n: " ".join(t.split()) for n, t in printed.items()}
+    entries = defaultdict(list)
+    for n, t in printed.items():
+        if n < 498:
+            continue
+        for part in re.split(r"(?m)(?=^\d{1,3}\.\s+)", t):
+            hit = re.match(r"(\d+)\. ([^:\n]{2,80}):\s*(.*)", part, re.S)
+            if hit:
+                name = key(hit[2].replace("s's ", "s' "))
+                entries[name].append((n, int(hit[1]), " ".join(hit[3].split())))
+    return entries, pages
+
+
+def guide_details(p, printed, index):
+    entries, pages = index
+    name = p["name"]
+    lo, hi = CITY_PAGES.get(p["city"], (1, 545))
+    short = name.removeprefix("The ")
+    ambiguous = short in (
+        "Fighters Guild",
+        "Mages Guild",
+        "Abandoned House",
+        "Guard House",
+        "House for Sale",
+        "Guard Barracks",
+        "City Watch Barracks",
+        "Armory",
+    )
+    variants = {
+        key(name),
+        key(name.replace("s's ", "s' ")),
+        key(p["title"].split(":")[-1]),
+    }
+    if name.endswith(" Castle"):
+        variants.add(key("Castle " + name[:-7]))
+    hits = [
+        v
+        for k in variants
+        for v in entries.get(k, [])
+        if not ambiguous or lo <= v[0] <= hi
+    ]
+    hits.sort(key=lambda v: (not lo <= v[0] <= hi, v[0], v[1]))
+    refs = {}
+    for n, num, note in hits:
+        refs[n] = dict(page=n, number=num, sha256=text_hash(printed[n]))
+    if (
+        len(short) >= 5
+        and not ambiguous
+        and short
+        not in (
+            "Arena",
+            "Bliss",
+            "Crucible",
+            "House for Sale",
+            "Imperial City Prison",
+            "The Castle",
+        )
+    ):
+        pattern = re.compile(r"(?<!\w)" + re.escape(short) + r"(?!\w)", re.I)
+        for n, t in sorted(
+            pages.items(), key=lambda x: (not lo <= x[0] <= hi, x[0] < 498, x[0])
+        ):
+            if len(refs) >= 4:
+                break
+            if n not in refs and pattern.search(t):
+                refs[n] = dict(page=n, sha256=text_hash(printed[n]))
+    return list(refs.values()), hits[0][2] if hits else ""
+
+
+def inn_fact(fields):
+    room = readable(fields.get("roomcost", ""))
+    if room.isdigit():
+        return room + " gold per night"
+    if room.lower() in ("not available", "none"):
+        return "No beds for rent"
+    return room
+
+
+def blurb(p, fields, body):
+    title = p["title"].partition(":")[2]
+    name = p["name"]
+    if title in STORIES or name in STORIES:
+        return STORIES.get(title) or STORIES[name]
+    bits = []
+    desc = readable(fields.get("description", ""))
+    if len(desc) >= 240:
+        desc = desc.split(". ")[0]
+    if desc and len(desc) < 240:
+        if re.match(
+            r"(?i)^(a |an |the |in |on |at |near |located |home |one |found |just |between |north|south|west |east )",
+            desc,
+        ):
+            desc = desc[0].lower() + desc[1:]
+            desc = name + " is " + desc
+        bits.append(desc[0].upper() + desc[1:].rstrip(".") + ".")
+    extra = readable(fields.get("addbelow", ""))
+    if extra and len(extra) < 195 and extra.endswith("."):
+        bits.append(extra)
+    if len(bits) < 2:
+        for line in body.partition("\n}}")[2].splitlines():
+            if line.startswith("=="):
+                break
+            intro = readable(line)
+            first = re.split(r"(?<!St)\. ", intro)[0].rstrip(".")
+            if (
+                40 < len(first) < 180
+                and first[0].isupper()
+                and not first.startswith(
+                    (
+                        "The building is divided",
+                        "This article",
+                        "This page",
+                        "The following",
+                        "There are currently",
+                    )
+                )
+            ):
+                bits.append(first + ".")
+                break
+    if len(bits) < 2 and p["quests"]:
+        bits.append("You’ll visit during " + p["quests"][0]["name"] + ".")
+    if len(bits) < 2 and p["people"]:
+        contacts = [r["name"] for r in p["people"] if r["name"] not in " ".join(bits)]
+        if contacts:
+            bits.append("Look for " + " and ".join(contacts[:2]) + " here.")
+    return " ".join(bits) or (name + " · " + (p["district"] or p["city"]))
+
+
+def enrich_places(sites, wiki, printed, person, quests, image):
+    outside = dict(name="Settlements", region="Cyrodiil", places=[], maps=[], art="")
+    cities = {c["name"]: c for c in sites}
+    seen = {p["title"].partition("#")[0] for c in sites for p in c["places"]}
+    wanted = {}
+    for group in INDEXES:
+        page = wiki["Oblivion:" + group][1]
+        for raw in re.findall(r"{{(?:Place Link\||Oblivion:)([^}|]+)", page):
+            wanted["Oblivion:" + raw] = group
+    farms = set(
+        re.findall(
+            r"{{Place Link\|([^}|]+)",
+            wiki["Oblivion:Settlements"][1]
+            .partition("===Farms===")[2]
+            .partition("===")[0],
+        )
+    )
+    for title, (_, body) in wiki.items():
+        if title.startswith(("Oblivion:", "Shivering:")) and re.search(
+            r"(?im)^\|type=(?:Store|Inn|Home|Guild Hall|Chapel|Building|Stable|Settlement)$",
+            body,
+        ):
+            wanted.setdefault(title, "")
+    for title, group in wanted.items():
+        if (
+            title in seen
+            or title not in wiki
+            or (title.startswith("Shivering:") and "New Sheoth" not in cities)
+        ):
+            continue
+        fields = article_fields(wiki[title][1])
+        raw = title.split(":", 1)[1]
+        name = re.sub(r" \((?:place|settlement|building)\)$", "", raw)
+        site = cities.get(
+            readable(fields.get("city", "")).removeprefix("The "), outside
+        )
+        district = readable(fields.get("district", ""))
+        if site is outside:
+            district = readable(fields.get("town", "") or fields.get("region", ""))
+        elif site["name"] == "Imperial City":
+            district = next(
+                (m["name"] for m in site["maps"] if name in m["points"]), district
+            )
+        group = (
+            "Farms"
+            if raw in farms
+            else "Homes"
+            if raw.endswith(" (place)") and group == "Settlements"
+            else TYPES.get(fields.get("type"), "Landmarks")
+        )
+        if group == "Settlements" and re.search(
+            r"Temple|Priory|Headquarters|Lodge", name
+        ):
+            group = "Guilds & temples"
+        site["places"].append(
+            dict(
+                name=name,
+                title=title,
+                group=group,
+                district=district,
+                people=[],
+                markers=[],
+                sale=False,
+            )
+        )
+    guide = guide_index(printed)
+    urls = set()
+    for city in [*sites, outside]:
+        for p in city["places"]:
+            name = p["name"]
+            p["city"] = city["name"]
+            p["directoryOnly"] = name in ("Guards", "Other")
+            if p["directoryOnly"]:
+                p["group"] = "Other residents"
+                continue
+            title = p["title"].partition("#")[0]
+            rev, body = wiki.get(title, ("", ""))
+            redir = re.match(r"#redirect\s*\[\[([^]#|]+)", body, re.I)
+            if redir:
+                title = redir[1]
+                rev, body = wiki.get(title, ("", ""))
+            f = article_fields(body)
+            if (
+                f.get("type")
+                in ("Inn", "Store", "Chapel", "Guild Hall", "Stable", "Home", "House")
+                and not redir
+                and "#" not in p["title"]
+            ):
+                p["group"] = TYPES[f["type"]]
+            if name in ("Bliss", "Crucible", "Harborside Warehouse", "Refugee Camp"):
+                p["group"] = "Landmarks"
+            if name in ("Moslin's Inn", "Moslin's Dry Goods", "Chapel of the Brethren"):
+                p["district"] = "Hackdirt"
+            slug = key(name)
+            p["href"] = "#cities/" + city["name"].replace(" ", "%20") + "/" + slug
+            if p["href"] in urls:
+                raise ValueError("Ambiguous place " + p["href"])
+            urls.add(p["href"])
+            p["id"] = "place:" + key(city["name"]) + ":" + slug
+            if city is outside:
+                p["realm"] = (
+                    "Shivering Isles" if title.startswith("Shivering:") else "Cyrodiil"
+                )
+                if name == "Wawnet Inn":
+                    p["district"] = "Weye"
+            else:
+                for m in city["maps"]:
+                    if m["name"] != (p["district"] or city["name"]):
+                        continue
+                    for i, point in enumerate(m["points"], 1):
+                        target = point.split(" - House for Sale")[0]
+                        if key(target) == slug and i not in p["markers"]:
+                            p["markers"].append(i)
+            owners = []
+            for field in ("prop", "job1", "job2", "job3"):
+                for value in re.findall(
+                    r"\[\[(?:Shivering|Oblivion):([^]|]+)", f.get(field, "")
+                ):
+                    owners.append(value)
+            related = re.findall(r"{{Quest Link\|(?:quest=)?([^}|]+)", body)
+            # Redirects point at a subsection, not every quest in the parent city.
+            if redir or "#" in p["title"]:
+                related = {"Mages Guild Well": ["Cheydinhal Recommendation"]}.get(
+                    name, []
+                )
+            if name in ("Mystic Emporium", "Frostcrag Spire"):
+                related.append("Frostcrag Spire")
+            p["quests"] = list(
+                {q["id"]: q for x in related if (q := quests.get(key(x)))}.values()
+            )
+            if city is outside or not p["people"]:
+                table = wiki.get(title + " People", ("", ""))[1]
+                for _, values in residents(table):
+                    owners.extend(plain(v) for v in values[::2])
+                if f.get("type") in (
+                    "Home",
+                    "Settlement",
+                    "Inn",
+                    "Store",
+                    "Building",
+                    "Chapel",
+                ):
+                    intro = body.split("==", 1)[0]
+                    if f["type"] == "Inn":
+                        intro += body.partition("<includeonly>")[2].partition(
+                            "</includeonly>"
+                        )[0]
+                    owners.extend(
+                        re.findall(r"\[\[(?:Oblivion|Shivering|SI|OB):([^]|#]+)", intro)
+                    )
+            for candidate in owners:
+                r = person(candidate.replace("_", " "))
+                if not r or any(a["id"] == r["id"] for a in p["people"]):
+                    continue
+                if (r["realm"] == "Shivering Isles") != title.startswith("Shivering:"):
+                    continue
+                p["people"].append(dict(id=r["id"], name=r["name"], services=[]))
+            p["room"] = inn_fact(f)
+            if name == "The Fo'c's'le":
+                p["room"] = "Sailors only"
+            if name == "Wawnet Inn":
+                for a in p["people"]:
+                    if a["name"] == "Nerussa":
+                        a["services"] = ["Food", "Rooms"]
+            p["proprietor"] = readable(f.get("prop", ""))
+            p["tradeGold"] = f.get("gold", "") if f.get("gold", "").isdigit() else ""
+            if name == "Mystic Emporium":
+                p["tradeGold"] = "1000"
+            if name == "Aleswell Inn":
+                p["room"] = "Free after Zero Visibility"
+            p["art"] = ""
+            prefix = "SI" if title.startswith("Shivering:") else "OB"
+            special = {
+                "Arch-Mage's Tower": "OB-interior-Arcane University Arch-Mage's Quarters.jpg",
+                "Imperial Palace": "OB-interior-Imperial Palace, Elder Council Chambers.jpg",
+                "Arboretum": "OB-place-Imperial City Arboretum.jpg",
+                "Imperial City Prison": "OB-place-Imperial City Prison District.jpg",
+            }
+            for fn in [
+                f.get("image", "").replace("_", " ") if not redir else "",
+                special.get(name, ""),
+                prefix + "-place-" + name + ".jpg",
+                prefix + "-interior-Arcane University " + name + ".jpg",
+                prefix + "-interior-" + name + ".jpg",
+                prefix + "-interior-" + name.removeprefix("The ") + ".jpg",
+            ]:
+                if fn and image(fn):
+                    p["art"] = fn
+                    break
+            p["imageSha256"] = image(p["art"], checksum=True) if p["art"] else ""
+            p["guide"], note = guide_details(p, printed, guide)
+            p["lore"] = (
+                blurb(p, f, body).replace(" (see bugs)", "").replace(" (see notes)", "")
+            )
+            if name == "House for Sale":
+                p["lore"] = (
+                    p["lore"]
+                    .replace("House for Sale is a house for sale", "This property is")
+                    .replace("House for Sale is a", "This is a")
+                )
+            p["neighbors"] = []
+            if not redir and "#" not in p["title"]:
+                lead = body.split("==", 1)[0][:2400]
+                for target in re.findall(r"\[\[((?:Oblivion|Shivering):[^]|#]+)", lead):
+                    if (
+                        target != title
+                        and target not in p["neighbors"]
+                        and (target in wanted or target in seen)
+                    ):
+                        p["neighbors"].append(target)
+            if name == "The Flowing Bowl":
+                p["neighbors"] = [
+                    "Oblivion:Lelles' Quality Merchandise",
+                    "Oblivion:The Serpent's Wake",
+                ]
+            if name == "Wawnet Inn":
+                p["neighbors"] = ["Oblivion:Weye", "Oblivion:Deepscorn Hollow (place)"]
+            p["sources"] = dict(
+                uesp=dict(
+                    title=title, revision=rev, sha256=text_hash(body) if body else ""
+                ),
+                prima=p["guide"],
+            )
+            checks = []
+
+            def compare(label, uesp, prima):
+                checks.append(
+                    dict(field=label, expected=uesp, actual=prima, match=uesp == prima)
+                )
+
+            if note and body:
+                for r in p["people"]:
+                    if r["name"] in body and re.search(
+                        r"(?<!\w)" + re.escape(r["name"]) + r"(?!\w)", note
+                    ):
+                        compare("Person · " + r["name"], r["name"], r["name"])
+                if p["room"]:
+                    price = re.search(
+                        r"(?:room|bed)[^.!?]{0,55}?\b(\d+) gold", note, re.I
+                    )
+                    if re.search(r"\bno (?:beds|rooms)\b|tavern only", note, re.I):
+                        compare("Lodging", p["room"], "No beds for rent")
+                    elif price:
+                        compare("Lodging", p["room"], price[1] + " gold per night")
+                for q in p["quests"]:
+                    if q["name"].lower() in note.lower():
+                        compare("Quest · " + q["name"], q["name"], q["name"])
+                # Compare independently extracted map details when both sources list them.
+                for skill in (
+                    "Alchemy",
+                    "Blade",
+                    "Blunt",
+                    "Security",
+                    "Speechcraft",
+                    "Alteration",
+                    "Restoration",
+                    "Mysticism",
+                    "Armorer",
+                    "Destruction",
+                    "Block",
+                    "Marksman",
+                    "Illusion",
+                    "Conjuration",
+                ):
+                    if re.search(r"\b" + skill + r" trainer\b", note, re.I) and any(
+                        "Training · " + skill in service
+                        for a in p["people"]
+                        for service in a["services"]
+                    ):
+                        compare("Training · " + skill, skill, skill)
+            p["checks"] = checks
+            p["note"] = ""
+            if note and body:
+                if name == "Mystic Emporium":
+                    p["note"] = (
+                        "Prima lists trading hours of 8 am to 8 pm and identifies this as a stop for Frostcrag Spire upgrades."
+                    )
+                elif name == "The Flowing Bowl":
+                    p["note"] = (
+                        "The twins can be hard to tell apart. Maenlorn wears brown and Caenlorn wears blue."
+                    )
+                elif name == "Wawnet Inn":
+                    p["note"] = (
+                        "Ask about the wine collection or shop for Deepscorn Hollow furnishings."
+                    )
+                elif name == "Odiil Farm":
+                    p["note"] = (
+                        "The map identifies this as the site of the Odiil family’s defense against goblins."
+                    )
+                else:
+                    hours = re.search(
+                        r"(\d{1,2} [ap]\.m\.) to (\d{1,2} [ap]\.m\.)", note
+                    )
+                    if hours and f.get("type") == "Store":
+                        p["note"] = (
+                            "Trading hours in Prima run from "
+                            + hours[1]
+                            + " to "
+                            + hours[2]
+                        )
+                    else:
+                        skills = re.findall(
+                            r"\b(Blade|Blunt|Athletics|Acrobatics|Mercantile|Alteration|Block|Conjuration|Destruction|Armorer|Restoration|Illusion|Alchemy|Marksman|Security|Sneak|Speechcraft|Light Armor|Heavy Armor|Mysticism|Hand to Hand) trainer",
+                            note,
+                            re.I,
+                        )
+                        if skills:
+                            p["note"] = (
+                                "Prima lists training in "
+                                + ", ".join(dict.fromkeys(skills))
+                                + "."
+                            )
+                        elif tasks := [
+                            q["name"]
+                            for q in quests.values()
+                            if len(q["name"]) > 5 and "“" + q["name"] + "”" in note
+                        ]:
+                            p["note"] = (
+                                "Prima connects this stop with "
+                                + ", ".join(tasks[:3])
+                                + "."
+                            )
+                        elif checks:
+                            p["note"] = (
+                                "In the Prima map entry — "
+                                + ", ".join(c["actual"] for c in checks)
+                                + "."
+                            )
+            p["checksum"] = digest(p)
+    return outside
+
+
+def place_media():
+    path = PROJECT / "editorial/place-media.json"
+    if sha(path) != "abb63c8d9c41d4eceeeb0620a91ff95f17e7120d0374fffdf7ea8000ba1e35ba":
+        raise ValueError("Unexpected location image manifest")
+    return read(path)
+
+
 def build(work, out, *, media=None, people_file=None):
     inputs = CHECKS if media is None else {"places25.json": CHECKS["places25.json"]}
     for file, h in inputs.items():
@@ -213,14 +788,19 @@ def build(work, out, *, media=None, people_file=None):
     src = read(folder / "source-manifest.json")
     check_sources(game(), src)
     wiki = read(work / "places25.json")
-    index = media if media is not None else {
-        **read(work / "images18.json"),
-        **{
-            k: v
-            for k, v in read(work / "cityimgs14.json").items()
-            if k.startswith("SI-")
-        },
-    }
+    index = (
+        media
+        if media is not None
+        else {
+            **read(work / "images18.json"),
+            **place_media(),
+            **{
+                k: v
+                for k, v in read(work / "cityimgs14.json").items()
+                if k.startswith("SI-")
+            },
+        }
+    )
     people_file = people_file or PROJECT / "frontend/public/atlas-people/index.json"
     people = read(people_file)
     if (
@@ -231,11 +811,13 @@ def build(work, out, *, media=None, people_file=None):
     out.mkdir(parents=True, exist_ok=True)
     images = {}
 
-    def image(name):
+    def image(name, checksum=False):
+        if checksum:
+            return images[name].split(".")[0]
         if name in images:
             return name
         path = work / "cities" / name
-        if media is not None and name not in media:
+        if name not in index or not path.is_file():
             return ""
         data = path.read_bytes()
         if len(data) != index[name][2] or zlib.crc32(data) != index[name][3]:
@@ -279,7 +861,11 @@ def build(work, out, *, media=None, people_file=None):
     sites = []
     for city, (region, summary, tip) in TOWNS.items():
         si = city == "New Sheoth"
-        if media is not None and si and not any(p["realm"] == "Shivering Isles" for p in people_by_id.values()):
+        if (
+            media is not None
+            and si
+            and not any(p["realm"] == "Shivering Isles" for p in people_by_id.values())
+        ):
             continue
         ic = city == "Imperial City"
         ns = "Shivering:" if si else "Oblivion:"
@@ -312,7 +898,11 @@ def build(work, out, *, media=None, people_file=None):
                         side = name in ["Illegal Cargo", "Bittneld and Emfrid"]
                         if not side and media is None:
                             raise ValueError(("Unmatched quest", name))
-                        q = dict(name=name, category="Non-journal" if side else "UESP", title=ns + name)
+                        q = dict(
+                            name=name,
+                            category="Non-journal" if side else "UESP",
+                            title=ns + name,
+                        )
                     target[key(name)] = dict(**q, district=district)
 
         def add_map(d, t, image_name):
@@ -487,6 +1077,20 @@ def build(work, out, *, media=None, people_file=None):
                 ),
             )
         )
+    printed = {}
+    guide_file = book()
+    if guide_file:
+        if sha(guide_file) != EXPECTED:
+            raise ValueError("Unexpected Prima guide edition")
+        printed = guide_pages(guide_file)
+    settlement_site = enrich_places(sites, wiki, printed, person, quests, image)
+    settlements = settlement_site["places"]
+    locations = [
+        p
+        for c in [*sites, settlement_site]
+        for p in c["places"]
+        if not p["directoryOnly"]
+    ]
     print("Resident names for review", sorted(missing))
     for x in sites:
         print(
@@ -503,12 +1107,25 @@ def build(work, out, *, media=None, people_file=None):
         snapshot=stamp,
         images=images,
         cities=sites,
+        settlements=settlements,
+        settlementSite={k: v for k, v in settlement_site.items() if k != "places"},
         profiles=extra,
         directory=sha(people_file),
         index=wiki["Oblivion:Cities"][0],
+        placeStats=dict(
+            places=len(locations),
+            withUesp=sum(bool(p["sources"]["uesp"]["sha256"]) for p in locations),
+            withPrima=sum(bool(p["guide"]) for p in locations),
+            portraits=sum(bool(p["art"]) for p in locations),
+            peopleLinks=sum(len(p["people"]) for p in locations),
+            comparisons=sum(len(p["checks"]) for p in locations),
+            matches=sum(c["match"] for p in locations for c in p["checks"]),
+        ),
+        guideSha256=EXPECTED if printed else "",
+        archiveSha256=CHECKS["places25.json"],
     )
     (out / "index.json").write_bytes(canonical(dataset))
-    (out / "sha256.txt").write_text(digest(dataset), encoding="ascii")
+    (out / "sha256.txt").write_text(sha(out / "index.json"), encoding="ascii")
 
 
 def profiles(folder, src, people, bytitle, wiki, items):

@@ -1,8 +1,8 @@
 import { Names } from './Directory'
 import { useState } from 'react'
 import { ArrowUpDown, Search, Scale, X, Star } from 'lucide-react'
-import { api, fmt, param, query, Row, useAtlas } from './data'
-import { Chips, Modal, useFilters } from './Journal'
+import { api, choose, fmt, param, query, Row, useAtlas } from './data'
+import { Chips, Detail, Modal, useFilters } from './Journal'
 import { BookButton } from './Guide'
 import { Skin, Scene } from './Theme'
 
@@ -112,7 +112,7 @@ function Comparison({ rows, close }: { rows: Row[]; close: () => void }) {
     </Modal>
   )
 }
-export function Items() {
+export function Items({ slug = '' }: { slug?: string }) {
   const { cid, summary, open } = useAtlas()
   const ref = query('reference/index')
   const [f, set] = useFilters('field-guide-v2')
@@ -588,6 +588,13 @@ export function Items() {
         </div>
       )}
       {comparing && <Comparison rows={selected} close={() => compare(false)} />}
+      {/^(?:family:)?classic:[\w. '-]+:[0-9a-f]{6}$/i.test(slug) && (
+        <Detail
+          key={slug}
+          target={{ id: slug, type: 'items' }}
+          close={() => choose('items')}
+        />
+      )}
     </div>
   )
 }

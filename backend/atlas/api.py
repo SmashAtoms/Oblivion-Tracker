@@ -97,6 +97,7 @@ from .art import router as artwork
 from .fieldbook import router as fieldbook
 from .terrain import router as terrain
 from .routes import router
+from .steam_sync import router as steam_sync
 from .progress import init
 from contextlib import asynccontextmanager
 
@@ -114,6 +115,7 @@ app.router.lifespan_context = lifespan
 app.include_router(artwork, prefix=prefix)
 app.include_router(fieldbook, prefix=prefix)
 app.include_router(terrain, prefix=prefix)
+app.include_router(steam_sync, prefix=prefix)
 app.include_router(router, prefix=prefix)
 app.mount(
     "/", StaticFiles(directory=PROJECT / "frontend/dist", html=True, check_dir=False)

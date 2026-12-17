@@ -20,6 +20,8 @@ test-results/
 /frontend/public/atlas-people/
 /frontend/public/atlas-loot/
 /frontend/public/atlas-almanac/
+/frontend/public/atlas-quests/
+/frontend/public/atlas-creatures/
 *.log
 .env.*
 !.env.example

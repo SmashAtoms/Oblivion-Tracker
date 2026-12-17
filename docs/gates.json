@@ -58,28 +58,28 @@
   {
     "id": "G08",
     "status": "passed",
-    "evidence": "Edge loaded 23 distinct Elder Scrolls Wiki images from the local cache. The Main Quest banner is 2560 pixels wide and the other scenes are 1280. Tested journal widths from 320 to 2560 pixels and opened categories with and without images. The index contains 258 quick guides. Of these, 235 point to direct Prima sections, 19 to related chapters and 4 have no match. Tested full-page navigation, guide paging, status, stage checks and undo in Edge. The journal finder matches Jauffre and navigates to MQ02 with Enter.",
+    "evidence": "Edge loaded 23 distinct Elder Scrolls Wiki images from the local cache. The Main Quest banner is 2560 pixels wide and the other scenes are 1280. Tested journal widths from 320 to 2560 pixels and opened categories with and without images. The index contains 258 quick guides. Of these, 235 point to direct Prima sections, 19 to related chapters and 4 have no match. Tested full-page navigation, guide paging, status, stage checks and undo in Edge. The journal finder matches Jauffre and navigates to MQ02 with Enter. Expanded Classic quest supplement, 258 entries with 1,124 steps, 817 headings, 14 city guild halls and 2,805 links checked against local targets. Of the 258 entries, 233 follow ordered UESP lists from the February 2025 archive and 25 have Atlas routes. Matched 2,223 of 2,418 Classic journal texts after normalization. Page comparisons saw common terms for 251 of the 254 entries with Prima references. This is source coverage only. tests/test_quests.py checks stage alternatives, sequence, hashes and duplicate city links. frontend/e2e/quests.spec.ts exercises MQ04, FGC02Protect, Anvil progress, hall markers and loot. Passed 41 Python, 3 frontend and 9 Edge tests. Opened every quest and hall at 360px in a test browser. Verified the local deployment using read-only browser requests. Quest index SHA-256 2b4cfb8da5dea9309ad4e6f47e7600564cb60b1b7708afab4329782c104b28a7.",
     "title": "Quest tracker and guide",
     "checkpoint": null
   },
   {
     "id": "G09",
     "status": "passed",
-    "evidence": "173 matching classic EditorIDs in six equipment sections from Prima pp. 57–59. 5,391 total reference entries. Tested filtering, stat sorting, selecting a tier, comparison at desktop and phone widths and removal of inventory controls.",
+    "evidence": "173 matching classic EditorIDs in six equipment sections from Prima pp. 57\u201359. 5,391 total reference entries. Tested filtering, stat sorting, selecting a tier, comparison at desktop and phone widths and removal of inventory controls.",
     "title": "Interactive item guide",
     "checkpoint": null
   },
   {
     "id": "G10",
     "status": "passed",
-    "evidence": "The private Classic directory includes 976 catalog records and 190 supplemental entries. Checks covered 1,143 portrait and thumbnail pairs, 1,153 UESP base-ID matches, 827 Prima name results and 825 entries with both. A guide mention is not editorial verification. Edge tested Agata, Dagail, Jauffre, Arnora and Lucien Lachance via directory, spells, quests, items, notes and global search. The DEMO profile retained its Met check. Tested 360px and desktop layouts. Full-page profile checks covered 1,166 IDs, 1,146 related quest links, 4,705 direct inventory references and 1,027 spell or ability references. Edge followed Mankar Camoran from page two of M, tested his icons, equipment, abilities, saved a DEMO note, then restored the directory and reopened the note via the named URL. New profiles also opened from city links. Only selected profiles have custom biographies.",
+    "evidence": "The private Classic directory includes 976 catalog records and 190 supplemental entries. Checks covered 1,143 portrait and thumbnail pairs, 1,153 UESP base-ID matches, 827 Prima name results and 825 entries with both. A guide mention is not editorial verification. Edge tested Agata, Dagail, Jauffre, Arnora and Lucien Lachance via directory, spells, quests, items, notes and global search. The DEMO profile retained its Met check. Tested 360px and desktop layouts. Full-page profile checks covered 1,166 IDs, 1,146 related quest links, 4,705 direct inventory references and 1,027 spell or ability references. Edge followed Mankar Camoran from page two of M, tested his icons, equipment, abilities, saved a DEMO note, then restored the directory and reopened the note via the named URL. New profiles also opened from city links. Only selected profiles have custom biographies. Local Classic story build checked 1,166 biographies, 269 starting essential flags and 897 starting nonessential flags. 174 profiles carry quest conditions and 23 need status review. Of 825 people with both references, 610 have a specific nearby shared subject. Tested Ormil's changing status, Agata's Prima references, directory filters, report coverage and rejection of edited evidence.",
     "title": "Linked characters",
     "checkpoint": null
   },
   {
     "id": "G11",
     "status": "passed",
-    "evidence": "Local classic textures and symbols. 371 tracked locations and 19 additional waypoints. Tested the Cyrodiil overlay, Weynon Priory focus, pin visibility, Shivering Isles and list updates. See GUIDE.md for projection and visual alignment. In V1.1 Edge switched between both overlays and all three areas. A named road and two-place route were rendered. The Amelion Tomb test reopened the saved helmet check, changed floors and tested the mobile layout. Local game paths linked 613 distinct interiors to 284 sites in the tested catalog. They are navigation sketches. The private interior loot check resolved 245 boss containers, 38 distinct container records and 2,399 item links. Edge tested the two interior tabs, seven Amelion heirlooms, the boss filter, a level-dependent roll, item details and the return to the same loot list. Complete editorial validation remains open. City guide coverage includes nine Cyrodiil cities plus New Sheoth. Checked 41 image digests, 22 maps, 412 numbered entries, 280 building-to-number links, 673 resident references and 183 local quest references. Two activities use UESP. Edge checked Anvil search, the shop at map key 8, map zoom, residents, starts, related quests and the Imperial City Market District on a 360px screen. These are archive and ID checks, not in-game inspection of every marker.",
+    "evidence": "Local classic textures and symbols. 371 tracked locations and 19 additional waypoints. Tested the Cyrodiil overlay, Weynon Priory focus, pin visibility, Shivering Isles and list updates. See GUIDE.md for projection and visual alignment. In V1.1 Edge switched between both overlays and all three areas. A named road and two-place route were rendered. The Amelion Tomb test reopened the saved helmet check, changed floors and tested the mobile layout. Local game paths linked 613 distinct interiors to 284 sites in the tested catalog. They are navigation sketches. The private interior loot check resolved 245 boss containers, 38 distinct container records and 2,399 item links. Edge tested the two interior tabs, seven Amelion heirlooms, the boss filter, a level-dependent roll, item details and the return to the same loot list. Complete editorial validation remains open. City guide coverage includes nine Cyrodiil cities plus New Sheoth. Checked 41 image digests, 22 maps, 412 numbered entries, 280 building-to-number links, 673 resident references and 183 local quest references. Two activities use UESP. Edge checked Anvil search, the shop at map key 8, map zoom, residents, starts, related quests and the Imperial City Market District on a 360px screen. These are archive and ID checks, not in-game inspection of every marker. Local guide build checked 405 location summaries against archived UESP, with 403 Prima name references and 359 shared topics. Battlehorn Castle and Isolated House had no reliable Prima match. Checked all 2,399 item links against the active catalog. Edge tested room navigation, direct item URLs and focus restoration at Amelion Tomb. Verified the live site with read-only requests after activation.",
     "title": "World map overlays",
     "checkpoint": null
   },
@@ -107,7 +107,7 @@
   {
     "id": "G15",
     "status": "passed",
-    "evidence": "16 backend tests and two frontend tests passed with a local classic catalog. Two separate PCs confirmed updates in both directions on a home network. The optional firewall rule remains untested. V1.1 passed 23 backend tests, 3 frontend tests and two Edge workflows. The host-only checks cover profile deletion, local verification and audit download. A physical second PC has not been retested for this update.",
+    "evidence": "16 backend tests and two frontend tests passed with a local classic catalog. Two separate PCs confirmed updates in both directions on a home network. The optional firewall rule remains untested. V1.1 passed 23 backend tests, 3 frontend tests and two Edge workflows. The host-only checks cover profile deletion, local verification and audit download. A physical second PC has not been retested for this update. The story and loot update passed 37 Python tests, 3 frontend unit tests and all 7 Edge scenarios on a disposable journal. A first-run global search timeout did not recur on the full rerun. Independently verified the downloaded report\u2019s 1,571 summary hashes and 1,166 status hashes.",
     "title": "Reliability and local security",
     "checkpoint": null
   },
@@ -131,5 +131,19 @@
     "evidence": "V1.1 local feature branch includes the spell table and location cross-checks. Recomputing the 1,916 interior hashes and guide page checks reproduced the index. Selected fields gave 729 agreements and one level-count discrepancy at Rockmilk Cave. Coverage of scripted rewards, all wiki locations and in-game spell costs remains unverified.",
     "title": "Extended modules",
     "checkpoint": null
+  },
+  {
+    "id": "G19",
+    "title": "Creature and summon field guide",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Private bestiary validated before activation. 125 unique actor entries, 125 linked portraits from 97 checksum-validated original UESP JPEGs, 96 Prima bestiary tables and 18 mention-only references. 542 of 575 per-field comparisons agree, differences retained. 34 player-accessible summon spells/powers link through MGEF targets and leveled lists. Browser tests verify Dread Zombie level/defenses/item links, Scamp scaling/spell links, Skeleton teachers and mobile overflow. Quest browser regressions (2), creature browser tests (3), frontend unit tests (3), TypeScript and Vite build pass. UESP archive is February 2025. Coverage is representative and includes shared portraits, no blanket factual verification."
+  },
+  {
+    "id": "G20",
+    "title": "All locations and city place pages",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Classic local build, 447 place pages, 900 person links and 283 quest-to-place links. No missing titles across seven pinned UESP indexes (buildings, homes, guild halls, inns, settlements, chapels and stables). 391 specific photos, 441 UESP article/section matches, 363 Prima references including 270 numbered entries. Rehashed local guide, archive, linked pages, media and all place records. 423 overlaps on 201 pages include 205 person names, 172 quest names, 27 training skills and 19 lodging details. Name overlap and checksums do not verify every fact. Tested Anvil key and return, Mystic Emporium and Calindil, Wawnet Inn, Flowing Bowl, Odiil Farm, global search and quest-to-building links. 11 browser tests and three frontend unit tests pass, plus TypeScript, Vite and Ruff on the three guide modules."
   }
 ]

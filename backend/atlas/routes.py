@@ -72,6 +72,7 @@ def characters():
 @router.post("/characters")
 def new(p: Profile):
     snap()
+    p.steam = None
     with lock, connection(True) as db:
         return create(db, p)
 
@@ -85,6 +86,8 @@ def delete_character(cid: str, confirm_name: str = Body(embed=True)):
 def change(cid: str, p: Profile):
     with lock, connection(True) as db:
         existing = profile(db, cid)
+        # Only the local, reviewed Steam import can set the snapshot.
+        p.steam = Profile(**{k: v for k, v in existing.items() if k != "id"}).steam
         if "notes" not in p.model_fields_set:
             p.notes = existing["notes"]
         db.execute(

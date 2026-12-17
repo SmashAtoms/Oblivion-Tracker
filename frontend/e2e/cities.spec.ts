@@ -1,136 +1,139 @@
 import { test, expect } from '@playwright/test'
+import { createHash } from 'node:crypto'
 
 test.beforeEach(async ({ request, page }) => {
-  const x = await (await request.get('/api/v1/health')).json()
-  expect(x.test_mode).toBe(true)
-  test.skip(
-    !(await request.get('/atlas-almanac/sha256.txt')).ok(),
-    'Private city reference build required',
-  )
-  const response = await request.post('/api/v1/characters', {
-    headers: { 'x-atlas-token': x.token },
+  const health = await (await request.get('/api/v1/health')).json()
+  expect(health.test_mode).toBe(true)
+  const stamp = await request.get('/atlas-almanac/sha256.txt')
+  test.skip(!stamp.ok(), 'Build city references first')
+  const guide = await request.get('/atlas-almanac/index.json')
+  expect(
+    createHash('sha256')
+      .update(await guide.body())
+      .digest('hex'),
+  ).toBe((await stamp.text()).trim())
+  const c = await request.post('/api/v1/characters', {
+    headers: { 'x-atlas-token': health.token },
     data: { name: 'DEMO' },
   })
-  expect(response.ok()).toBe(true)
-  const id = (await response.json()).id
-  await page.addInitScript((id) => localStorage.setItem('character', id), id)
+  expect(c.ok()).toBeTruthy()
+  await page.addInitScript(
+    (id) => localStorage.setItem('character', id),
+    (await c.json()).id,
+  )
 })
 
-test('City guide links residents, quest starts and numbered landmarks', async ({
+test('all locations links to a place page and its residents', async ({
   page,
 }) => {
-  const errors: string[] = []
-  page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto('/#people')
-  await page.locator('a[href="#cities"]').first().click()
-  await expect(page.locator('.cityTile')).toHaveCount(10)
-  await page.getByLabel('Search all cities').fill('Morvayn')
-  await expect(page.locator('.cityTile')).toHaveCount(1)
-  await page.locator('.cityTile').click()
-  await expect(page.locator('.cityHero h1')).toHaveText('Anvil')
+  await page.goto('/#cities/all')
+  await expect(page.locator('.placeAtlasCard')).toHaveCount(447)
   await page
-    .getByRole('button', { name: "Find Morvayn's Peacemakers on local map" })
+    .getByRole('searchbox', { name: 'Search all locations' })
+    .fill('Mystic Emporium')
+  await page.locator('.placeAtlasCard').click()
+  await expect(
+    page.getByRole('heading', { name: 'Mystic Emporium', exact: true }),
+  ).toBeVisible()
+  await expect(page.locator('.placePeopleList a')).toHaveCount(2)
+  await expect(page.locator('.placeGuideNote')).toHaveCount(4)
+  await expect(page.locator('.placeGuideNote').first()).toContainText(
+    'Map entry 5',
+  )
+  await page
+    .locator('.placePeopleList')
+    .getByRole('link', { name: 'Calindil', exact: true })
     .click()
-  await expect(page.locator('.cityMapPane li')).toHaveCount(27)
-  await expect(page.locator('li.picked b')).toHaveText('8')
-  await page.getByLabel('Zoom in').click()
-  await expect
-    .poll(() =>
-      page
-        .locator('.cityMapImage img')
-        .evaluate(
-          (el: HTMLImageElement) =>
-            el.naturalWidth > 0 && el.width > el.parentElement!.clientWidth,
-        ),
-    )
-    .toBe(true)
-  await expect(page.locator('.townPlan')).toContainText('150%')
-  await page.locator('li.picked button').click()
-  await expect(page.getByLabel('Search places')).toHaveValue(
-    "Morvayn's Peacemakers",
+  await expect(
+    page.getByRole('heading', { name: 'Calindil', exact: true }),
+  ).toBeVisible()
+  await page.locator('.profilePlaces a[href$="/mysticemporium"]').click()
+  await expect(page.locator('h1')).toHaveText('Mystic Emporium')
+})
+
+test('Flowing Bowl preserves the tavern detail and mobile layout', async ({
+  page,
+}) => {
+  await page.goto('/#cities/Anvil/flowingbowl')
+  await expect(
+    page.getByRole('heading', { name: 'The Flowing Bowl', exact: true }),
+  ).toBeVisible()
+  await expect(page.locator('.placeDetailIntro')).toContainText(
+    'no beds for rent',
   )
-  await page
-    .locator('.cityGuide')
-    .getByText('Varel Morvayn', { exact: true })
-    .click()
-  await expect(page.locator('.personSheet h1')).toHaveText('Varel Morvayn')
-  await page.goBack()
-  await expect(page.getByLabel('Search places')).toHaveValue(
-    "Morvayn's Peacemakers",
-  )
-  const nav = page.locator('.cityGuide .readingTabs')
-  await nav.getByRole('button', { name: /^People/ }).click()
-  await expect(page.locator('.personTile')).toHaveCount(71)
-  await page.getByLabel('Search people').fill('Azzan')
-  await page.locator('.personTile').first().click()
-  await expect(page.locator('.personSheet h1')).toHaveText('Azzan')
-  await expect(page.locator('.folioQuest').first()).toContainText(
-    'Fighters Guild',
-  )
-  await page.goBack()
-  await expect(page.getByLabel('Search people')).toHaveValue('Azzan')
-  await nav.getByRole('button', { name: /^Quests/ }).click()
-  await expect(page.locator('.cityQuests h2').first()).toContainText(
-    'Quests starting here 12',
-  )
-  await expect(page.locator('.cityQuests h2').last()).toContainText(
-    'Related quests 6',
-  )
-  await page.getByText('A Rat Problem', { exact: true }).click()
-  await expect(page.locator('article.paper h1')).toHaveText('A Rat Problem')
-  await page.setViewportSize({ width: 360, height: 800 })
-  await page.goto('/#cities/Imperial%20City')
-  await nav.getByRole('button', { name: 'Local map' }).click()
-  await page
-    .getByLabel('Local map', { exact: true })
-    .selectOption({ label: 'Market District' })
-  await expect(page.locator('.cityMapPane li').first()).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
   expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(360)
-  expect(errors).toEqual([])
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy()
 })
 
-test('Person URLs preserve the A–Z directory, show questline artwork and link to items', async ({
+test('settlement inns have their own page', async ({ page }) => {
+  await page.goto('/#cities/all')
+  await page
+    .getByRole('searchbox', { name: 'Search all locations' })
+    .fill('Wawnet Inn')
+  await page.locator('a.placeAtlasCard[href*="wawnetinn"]').click()
+  await expect(
+    page.getByRole('heading', { name: 'Wawnet Inn', exact: true }),
+  ).toBeVisible()
+  await expect(page.locator('.placeDetailIntro')).toContainText('roadside inn')
+  await expect(
+    page
+      .locator('.placePeopleList')
+      .getByRole('link', { name: 'Nerussa', exact: true }),
+  ).toBeVisible()
+  await expect(page.locator('.placeDetailFacts')).toContainText(
+    '10 gold per night',
+  )
+  await expect(page.locator('.placeQuestPanel')).toContainText(
+    'A Venerable Vintage',
+  )
+})
+
+test('Anvil businesses link directly from the city key and back', async ({
   page,
 }) => {
-  const errors: string[] = []
-  page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto('/#people')
-  await page.getByRole('button', { name: 'M', exact: true }).click()
-  await page.getByLabel('Next people').first().click()
-  const tile = page.locator('.personTile').filter({ hasText: 'Mankar Camoran' })
-  await tile.click()
-  const profile = page.locator('.personSheet')
-  await expect(profile.locator('h1')).toHaveText('Mankar Camoran')
-  await expect(page.locator('dialog[open]')).toHaveCount(0)
-  await expect(profile.locator('.folioQuest')).toHaveCount(2)
-  await expect(profile.locator('.folioQuest img').first()).toHaveAttribute(
-    'src',
-    /journal\/Main%20Quest/,
+  await page.goto('/#cities/Anvil')
+  await expect(page.locator('.businessPhoto img')).toHaveCount(26)
+  await page.getByRole('button', { name: 'Local map', exact: true }).click()
+  await page.locator('.cityMapPane a[href$="/flowingbowl"]').click()
+  await expect(page.locator('h1')).toHaveText('The Flowing Bowl')
+  await expect(page.locator('.placeGuideNote').first()).toContainText(
+    'Map entry 25',
   )
-  await expect(profile.locator('.actorLinks a')).toHaveCount(2)
-  await profile.getByRole('button', { name: 'Items & magic' }).click()
-  await expect(profile.locator('.actorSpell')).toHaveCount(5)
-  await profile.locator('.actorSpell summary').first().click()
-  await expect(profile.locator('.actorSpell[open] a')).toBeVisible()
-  await profile.getByText("Mankar Camoran's Robe", { exact: true }).click()
-  await expect(page.locator('dialog h2.name').last()).toContainText(
-    "Mankar Camoran's Robe",
+  await expect(page.locator('.placeGuideNote').first()).toContainText('529')
+  await page.getByRole('link', { name: 'Local map · 19' }).click()
+  await expect(page.locator('li.picked b')).toHaveText('19')
+})
+test('global search finds the farm, people and quest', async ({ page }) => {
+  await page.goto('/#cities/all')
+  await expect(page.locator('h1')).toHaveText('All locations')
+  await page.keyboard.press('Control+k')
+  await page.getByLabel('Global search').fill('Odiil Farm')
+  await expect(page.locator('#hit-0')).toContainText('Farms')
+  await page.getByLabel('Global search').press('Enter')
+  await expect(page.locator('.placeDetailPage h1')).toHaveText('Odiil Farm')
+  await expect(page.locator('.placePeopleList a')).toHaveCount(3)
+  await expect(page.locator('.placeQuestPanel')).toContainText(
+    'The Killing Field',
   )
-  await page.keyboard.press('Escape')
-  await profile.getByRole('button', { name: 'My notes' }).click()
-  await profile.getByLabel('Personal notes').fill('DEMO field report')
-  await profile.getByText('Save notes').click()
-  await expect(profile.locator('.noteLeaf')).toContainText('DEMO field report')
-  await page.goBack()
-  await expect(tile).toBeVisible()
-  await expect(page.locator('.personPager').first()).toContainText('25–48')
-  await page.goto('/#people/Mankar_Camoran')
-  await expect(profile.locator('h1')).toHaveText('Mankar Camoran')
-  await profile.getByRole('button', { name: 'My notes' }).click()
-  await expect(profile.locator('.noteLeaf')).toContainText('DEMO field report')
-  await profile.locator('.back').click()
-  await expect(tile).toBeVisible()
-  expect(errors).toEqual([])
+})
+test('a quest links to the store, the neighboring tavern and its guide evidence', async ({
+  page,
+}) => {
+  await page.goto('/#quest/FGC02Protect')
+  await page.locator('#step-2 a[href$="/lellesqualitymerchandise"]').click()
+  await expect(page.locator('h1')).toContainText('Quality Merchandise')
+  await page.locator('.placeDetailPanel a[href$="/flowingbowl"]').click()
+  await page.locator('.placeChecks summary').click()
+  await expect(page.locator('.placeChecks')).toContainText('No beds for rent')
+  await expect(page.locator('.placeDetailPhoto img')).toHaveJSProperty(
+    'complete',
+    true,
+  )
+  await expect(page.locator('.placeQuestPanel')).toContainText(
+    'The Unfortunate Shopkeeper',
+  )
 })

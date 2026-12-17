@@ -14,7 +14,7 @@ import zlib
 import zstandard
 from atlas.catalog import current
 from atlas.config import PROJECT, root, sha
-from . import build_cities, build_loot, build_people
+from . import build_cities, build_creatures, build_loot, build_people, build_quests
 
 ARCHIVE = "https://archive.org/download/"
 DUMP = "wiki-en.uesp.net_w-20250225/en.uesp.net_w-20250225-current.xml.zst"
@@ -84,6 +84,7 @@ def valid_image(path, entry):
 def ranges(entries):
     # Read only nearby non-solid members together. Never fetch an entire media dump.
     batch = []
+    start = end = 0
     for name, entry in sorted(entries, key=lambda pair: pair[1][0]):
         offset, length, _, _ = entry
         if batch and (offset - end > 512000 or offset + length - start > 5_000_000):
@@ -148,7 +149,9 @@ def media_manifest():
     manifest = PROJECT / "editorial/community-media.json"
     if sha(manifest) != MANIFEST_SHA:
         raise ValueError("Unexpected media manifest")
-    return json.loads(manifest.read_bytes())
+    images = json.loads(manifest.read_bytes())
+    images['cities'].update(build_cities.place_media())
+    return images
 
 
 def main():
@@ -176,8 +179,14 @@ def main():
         people, cities = work / "atlas-people", work / "atlas-almanac"
         build_people.build(cache, people, media=portraits)
         build_cities.build(cache, cities, media=plates, people_file=people/"index.json")
+        quests = work / "atlas-quests"
+        build_quests.build(cache, quests, people_file=people/"index.json", cities_file=cities/"index.json")
+        creatures = work / "atlas-creatures"
+        build_creatures.build(cache, creatures)
+        activate(creatures)
         activate(people)
         activate(cities)
+        activate(quests)
         if len(plates)+len(portraits) < sum(map(len, images.values())):
             print("Some images are missing. Run Build guides again to retry.")
     print("Guides ready. Refresh Atlas on both screens.")

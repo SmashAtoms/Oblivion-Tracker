@@ -1,9 +1,17 @@
 import { useRef, useState } from 'react'
 import { api, load, query, Row, useAtlas } from './data'
 import { BookButton } from './Guide'
+import { StoryCoverage, StoryEvidence } from './GuideChecks'
+import { wikiUrl, useAlmanac } from './Almanac'
 import { Names, PersonLink, foldName } from './Directory'
-import { LocationLoot, useLoot } from './Loot'
-import { Download, ChevronRight } from 'lucide-react'
+import { LocationLoot, useLoot, useLootRooms } from './Loot'
+import {
+  Download,
+  ChevronRight,
+  Map as MapIcon,
+  PackageOpen,
+  ChevronDown,
+} from 'lucide-react'
 import { Modal } from './Journal'
 
 const article = (s: string) =>
@@ -82,11 +90,13 @@ function Plan({
   r,
   image,
   tomb,
+  showLoot,
 }: {
   zone: Row
   r: Row
   image: boolean
   tomb: boolean
+  showLoot?: () => void
 }) {
   const { change, busy } = useAtlas()
   const [showAll, toggle] = useState(false),
@@ -127,7 +137,18 @@ function Plan({
           <b>
             <Names text={zone.name} />
           </b>
-          {!!zone.plants && <small>{zone.plants} wisp stalks</small>}
+          {!!zone.plants && (
+            <small>
+              {zone.plants}{' '}
+              {zone.plants === 1 ? 'stalk cluster' : 'stalk clusters'}
+            </small>
+          )}
+          {showLoot && (
+            <button className="link" onClick={showLoot}>
+              <PackageOpen />
+              Room loot
+            </button>
+          )}
         </div>
         <div className="line wrap">
           {focus.length > 0 && focus.length < ordered.length && (
@@ -336,65 +357,105 @@ function Plan({
 }
 export function PlaceGuide({ r }: { r: Row }) {
   const { directory } = useAtlas()
+  const atlas = useAlmanac().data
+  const place =
+    atlas &&
+    [
+      ...(atlas.settlements || []),
+      ...atlas.cities.flatMap((c: Row) => c.places),
+    ].find((p: Row) => p.href && p.name === r.name)
   const people: Row[] = directory?.places[foldName(r.name)] || []
   const { data: d, error } = query('reference/places/' + r.id)
-  const loot = useLoot(!!d?.zones.length)
+  const { loot, rooms, error: lootError } = useLootRooms(d?.zones || [])
+  const guide = useRef<HTMLDivElement>(null)
   const [index, set] = useState(0)
   if (!d)
     return <p>{error?.message || 'Indexing game maps and guide pages…'}</p>
   const tomb = r.id.endsWith(':0158BC')
+  const story = directory?.placeStories?.[r.id]
   const zones: Row[] = d.zones
   const zone = zones[index] || zones[0]
   const all: Row[] = zones.flatMap((z: Row) => z.points)
-  const finds = all.filter(
-    (p: Row) =>
-      ![
-        'Hazard',
-        'Container',
-        'Boss chest',
-        'Boss',
-        'Mechanism',
-        'Door',
-      ].includes(p.kind),
-  )
+  const finds = rooms.reduce((n, room) => n + room.finds.length, 0)
   const danger = all.filter((p: Row) => p.kind === 'Hazard').length
   const bosses = all.filter((p: Row) => p.kind === 'Boss chest').length
   const wiki = d.wiki
-  const pages: number[] = (d.mentions || []).filter(
-    (n: number) => n !== d.prima?.page,
-  )
+  const firstPage = d.prima?.page || story?.pages[0]
+  const pages = [
+    ...new Set<number>([...(story?.pages || []), ...(d.mentions || [])]),
+  ].filter((n) => n !== firstPage && !(tomb && n === 141 && d.prima))
   const address = wiki?.name || d.name
   const unresolved = d.checks.filter((c: Row) => !c.match)
+  function jumpTo(selector: string) {
+    const target = guide.current?.querySelector<HTMLElement>(selector)
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'start' })
+  }
+  function goMap(i: number) {
+    set(i)
+    jumpTo('.zoneTabs button:nth-child(' + (i + 1) + ')')
+  }
   return (
-    <div className="expedition">
-      <div className="siteFacts">
-        {[
-          [d.zones.length, 'Interior zones'],
-          [
-            loot.data
-              ? zones.reduce(
-                  (n, z) => n + (loot.data.finds[z.id]?.length || 0),
-                  0,
-                ) + all.filter((p) => p.kind === 'Nirnroot').length
-              : finds.length +
-                all.reduce((n, p) => n + (p.contents?.length || 0), 0),
-            'Notable items',
-          ],
-          [bosses, 'Boss containers'],
-          [danger, 'Hazard markers'],
-        ].map(([n, title]) => (
-          <div key={title}>
-            <strong>{n || '—'}</strong>
-            <small>{title}</small>
-          </div>
-        ))}
-      </div>
+    <div className="expedition" ref={guide}>
+      {place && (
+        <a className="link" href={place.href}>
+          People &amp; services at {place.name} →
+        </a>
+      )}
+      {zones.length > 0 && (
+        <div className="siteFacts interiorNav">
+          {!!rooms.length && (
+            <button
+              className="jumpLoot"
+              onClick={() => jumpTo('.lootTitle h3')}
+            >
+              <PackageOpen />
+              <span>
+                <strong>Loot by room</strong>
+                <small>
+                  {[
+                    finds
+                      ? finds +
+                        (finds === 1 ? ' notable find' : ' notable finds')
+                      : '',
+                    bosses
+                      ? bosses +
+                        (bosses === 1 ? ' boss container' : ' boss containers')
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </small>
+              </span>
+              <ChevronDown />
+            </button>
+          )}
+          <button onClick={() => goMap(index)}>
+            <MapIcon />
+            <span>
+              <strong>Interior maps</strong>
+              <small>
+                {zones.length} {zones.length === 1 ? 'zone' : 'zones'}
+                {danger
+                  ? ' · ' + danger + (danger === 1 ? ' hazard' : ' hazards')
+                  : ''}
+              </small>
+            </span>
+            <ChevronDown />
+          </button>
+        </div>
+      )}
       <div className="siteBrief">
         <div>
           <div className="eyebrow">
             {wiki?.tags.join(' · ') || 'Field guide'}
           </div>
-          {tomb && (
+          {story && (
+            <p className="placeLead">
+              <Names text={story.blurb} />
+            </p>
+          )}
+          {tomb && !story && (
             <p>
               Find the graveyard northeast of Leyawiin on the east bank of the
               Lower Niben. Look for Nirnroot near the entrance. Use door D to
@@ -402,20 +463,20 @@ export function PlaceGuide({ r }: { r: Row }) {
             </p>
           )}
           {d.prima ? (
-            <>
+            <details className="guideNote" open={!story}>
+              <summary>Prima field notes · Map entry {d.prima.number}</summary>
               <p>
                 <Names text={d.prima.text} />
               </p>
-              <small>
-                Prima · {d.prima.name} · Map entry {d.prima.number}
-                {d.alias ? ' · Possible name variant' : ''}
-              </small>
-            </>
+              {d.alias && <small>Possible name variant · {d.prima.name}</small>}
+            </details>
           ) : (
-            <p>
-              {wiki ? 'Indexed in UESP Places. ' : ''}No matching numbered Prima
-              entry. Check the map key and linked pages for details.
-            </p>
+            !story && (
+              <p>
+                {wiki ? 'Indexed in UESP Places. ' : ''}No matching numbered
+                Prima entry. Check the map key and linked pages for details.
+              </p>
+            )
           )}
           {tomb && (
             <p className="tip">
@@ -426,15 +487,19 @@ export function PlaceGuide({ r }: { r: Row }) {
           )}
         </div>
         <div className="sourceLinks">
-          {d.prima && <BookButton start={d.prima.page} end={d.prima.end} />}
+          {firstPage && (
+            <BookButton start={firstPage} end={d.prima?.end || firstPage} />
+          )}
           {tomb && d.prima && <BookButton start={141} end={141} />}
           <a
             className="link"
             href={
-              r.world === 'Shivering Isles' || r.world === 'The Fringe'
-                ? 'https://en.uesp.net/wiki/Shivering:' +
-                  encodeURIComponent(r.name.replaceAll(' ', '_'))
-                : article(address)
+              story?.title
+                ? wikiUrl(story.title)
+                : r.world === 'Shivering Isles' || r.world === 'The Fringe'
+                  ? 'https://en.uesp.net/wiki/Shivering:' +
+                    encodeURIComponent(r.name.replaceAll(' ', '_'))
+                  : article(address)
             }
             target="_blank"
             rel="noreferrer"
@@ -462,13 +527,11 @@ export function PlaceGuide({ r }: { r: Row }) {
           <small>Recorded locations can change during quests.</small>
         </details>
       )}
-      {zones.length > 0 && (
-        <LocationLoot
-          zones={zones}
-          loot={loot.data}
-          problem={loot.error?.message}
-          choose={set}
-        />
+      {zones.length > 0 && !loot && (
+        <small>{lootError?.message || 'Reading interior loot…'}</small>
+      )}
+      {loot && !!rooms.length && (
+        <LocationLoot rooms={rooms} loot={loot} choose={goMap} />
       )}
       {zones.length > 0 && (
         <>
@@ -490,6 +553,11 @@ export function PlaceGuide({ r }: { r: Row }) {
             r={r}
             image={d.image && index === 0}
             tomb={tomb}
+            showLoot={
+              rooms.some((room) => room.index === index)
+                ? () => jumpTo('[data-zone="' + index + '"] h4')
+                : undefined
+            }
           />
         </>
       )}
@@ -501,9 +569,16 @@ export function PlaceGuide({ r }: { r: Row }) {
       )}
       <details className="checks">
         <summary>
-          Cross-checks · {d.checks.length - unresolved.length} matched ·{' '}
-          {unresolved.length} for review
+          Cross-checks &amp; checksums
+          {d.checks.length
+            ? ' · ' +
+              (d.checks.length - unresolved.length) +
+              ' map facts matched · ' +
+              unresolved.length +
+              ' for review'
+            : ''}
         </summary>
+        <StoryEvidence note={story} />
         <p>
           Interior link · {d.zones.length ? d.via : 'No mapped interior'}.
           Matches compare individual facts. A missing marker does not rule out
@@ -525,9 +600,9 @@ export function PlaceGuide({ r }: { r: Row }) {
         <div className="hashLine">
           Compiled notes SHA-256 <code>{d.notesHash}</code>
         </div>
-        {loot.data && (
+        {loot && (
           <div className="hashLine">
-            Interior loot SHA-256 <code>{loot.data.checksum}</code>
+            Interior loot SHA-256 <code>{loot.checksum}</code>
           </div>
         )}
         {zone && (
@@ -578,14 +653,18 @@ export function PlaceGuide({ r }: { r: Row }) {
     </div>
   )
 }
-export function Directory() {
+export function Directory({ guideId }: { guideId?: string }) {
   const { data, error } = query('reference/directory')
   const { data: loot } = useLoot(true)
   const info = query('reference/fieldbook').data
   const [text, find] = useState(''),
     [filter, set] = useState(''),
-    [target, select] = useState<Row | null>(null)
-  const { open, remote } = useAtlas()
+    [selected, select] = useState<Row | null | undefined>(undefined)
+  const target =
+    selected === undefined && guideId?.startsWith('guide-')
+      ? data?.find((v: Row) => v.id === guideId)
+      : selected
+  const { open, remote, directory } = useAtlas()
   const [checking, check] = useState(false),
     [message, report] = useState('')
   async function verify() {
@@ -619,6 +698,10 @@ export function Directory() {
       (v: Row) =>
         (!filter ||
           (filter === 'both' && v.wiki && v.page) ||
+          (filter === 'shared' &&
+            directory?.placeStories?.[v.id]?.matched.length) ||
+          (filter === 'missing' &&
+            !directory?.placeStories?.[v.id]?.matched.length) ||
           (filter === 'loot' && v.finds.length) ||
           (filter === 'boss' && v.boss) ||
           (filter === 'zones' && v.zones) ||
@@ -652,6 +735,12 @@ export function Directory() {
         Prima entries · {info.both} in both
       </p>
       {message && <p role="status">{message}</p>}
+      {directory?.coverage && (
+        <details className="checks">
+          <summary>People &amp; location sources</summary>
+          <StoryCoverage />
+        </details>
+      )}
       <div className="line wrap">
         <small>
           {info.agree} matching facts · {info.review} unresolved ·{' '}
@@ -685,6 +774,12 @@ export function Directory() {
           {loot && <option value="boss">Boss containers</option>}
           <option value="zones">Interior maps</option>
           <option value="both">Both sources</option>
+          {directory?.coverage && (
+            <>
+              <option value="shared">Shared background details</option>
+              <option value="missing">No shared background detail</option>
+            </>
+          )}
           <option value="review">Needs review</option>
           <option value="alias">Name variants</option>
           <option value="extra">Additional references</option>

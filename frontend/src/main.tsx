@@ -13,7 +13,10 @@ import './theme.css'
 import './folio.css'
 import './fieldbook.css'
 import './people.css'
+import './loot.css'
 import './almanac.css'
+import './quests.css'
+import './creatures.css'
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={client}>
     <App />

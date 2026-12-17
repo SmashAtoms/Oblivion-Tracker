@@ -1,0 +1,211 @@
+.steamHeader,
+.saveOrigin,
+.saveEntry,
+.slotRow,
+.saveActions,
+.saveReview label,
+.saveLines summary,
+.saveVitals > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.steamHeader {
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0 0 12px;
+}
+.hero .steamHeader .eyebrow {
+  margin: 0;
+}
+.hero .steamTrigger {
+  min-height: 34px;
+  padding: 6px 12px;
+  color: #ffe1a5;
+  border: 1px solid #c59955a1;
+  background: #251609d9;
+  font-size: 14px;
+}
+.hero .steamTrigger:hover {
+  background: #53321c;
+}
+.saveReview .saveOrigin {
+  margin-bottom: 0;
+}
+.saveReview .saveOrigin + small {
+  margin-bottom: 12px;
+}
+.saveReadout .saveVitals {
+  background: linear-gradient(90deg, #1a0d0514, #1a0d057d 88%, transparent);
+}
+.saveReadout {
+  margin: 19px 0 0;
+}
+.saveVitals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  padding: 14px 0;
+  border-block: 1px solid #e7b46247;
+}
+.saveVitals > span {
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.2;
+  color: #f1d7b1;
+}
+.saveVitals svg {
+  flex: none;
+}
+.saveVitals b {
+  display: block;
+  color: #fff0cd;
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.saveReadout small,
+.saveReview small {
+  display: block;
+  color: #dac2a6;
+  margin-top: 5px;
+  font-size: 13px;
+}
+.hero .saveLines {
+  margin: 14px 0 0;
+  border: 0;
+  padding: 0;
+  color: #ffe1a5;
+}
+.saveLines summary {
+  cursor: pointer;
+  font-size: 15px;
+  gap: 6px;
+  flex-wrap: wrap;
+  list-style: none;
+}
+.saveLines[open] summary svg {
+  transform: rotate(180deg);
+}
+.saveLines > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 0 18px;
+  background: #170f09d9;
+  margin: 10px 0;
+  padding: 5px 14px;
+}
+.saveLines a {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto 40px;
+  padding: 8px 0;
+  gap: 8px;
+  border-bottom: 1px solid #e7b46235;
+  font-size: 14px;
+}
+.saveLines a:hover {
+  text-decoration: underline;
+}
+.saveLines b {
+  text-align: right;
+}
+.saveReview {
+  overflow-wrap: anywhere;
+}
+.saveReview h2 {
+  margin-right: 22px;
+}
+.saveReview select {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+}
+.saveReview .slotRow {
+  margin: 16px 0;
+}
+.saveOrigin {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+.saveOrigin strong {
+  font-size: 20px;
+}
+.saveOrigin b {
+  margin-left: auto;
+  color: #fbd180;
+}
+.saveReview p {
+  color: #e0cbae;
+  font-size: 15px;
+  margin: 12px 0;
+  line-height: 1.45;
+}
+.saveReview [role='alert'] {
+  color: #ffb7a3;
+}
+.saveReview details {
+  border-block-end: 1px solid #e7b46247;
+  padding: 10px 0;
+  margin: 0;
+}
+.saveReview summary {
+  cursor: pointer;
+  color: #ffd48c;
+  font-weight: 600;
+}
+.saveEntry,
+.saveReview label {
+  justify-content: space-between;
+  margin: 6px 0;
+  font-size: 15px;
+}
+.saveReview h4 {
+  margin: 14px 0 4px;
+  color: #f2ce98;
+}
+.saveEntry small {
+  text-align: right;
+}
+.saveReview label {
+  justify-content: flex-start;
+  cursor: pointer;
+  padding: 5px 0;
+}
+.saveReview input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.saveReview .saveLink {
+  padding: 10px;
+  background: #d9984021;
+}
+.saveActions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+@media (max-width: 1050px) {
+  .saveVitals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .steamHeader {
+    padding-right: 36px;
+  }
+  .saveReview .slotRow {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .saveReview select {
+    flex: auto;
+  }
+  .hero .saveLines {
+    padding-right: 10px;
+  }
+  .saveReview .saveActions > * {
+    width: 100%;
+  }
+}

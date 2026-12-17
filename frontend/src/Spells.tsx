@@ -1,6 +1,14 @@
 import { useState } from 'react'
 import { Names } from './Directory'
-import { api, query, Row } from './data'
+import { api, query, Row, useAtlas } from './data'
+import {
+  creatureHref,
+  creaturePhoto,
+  spellTitle,
+  summonAt,
+  summonHP,
+  useBestiary,
+} from './Bestiary'
 import { BookButton } from './Guide'
 import { Modal } from './Journal'
 import { Search, ChevronRight } from 'lucide-react'
@@ -15,7 +23,7 @@ const schools = [
 const ranks = ['Novice', 'Apprentice', 'Journeyman', 'Expert', 'Master']
 function effect(e: Row) {
   return [
-    e.name,
+    spellTitle(e.name),
     e.amount ? e.amount + ' pts' : '',
     e.seconds ? e.seconds + ' sec' : '',
     e.area ? e.area + ' ft' : '',
@@ -36,6 +44,8 @@ function EffectIcon({ s }: { s: Row }) {
   ) : null
 }
 export function Spells({ teacher = '' }: { teacher?: string }) {
+  const bestiary = useBestiary().data
+  const player = Number(useAtlas().summary.character.level) || 1
   const { data, error } = query('reference/spells')
   const info = query('reference/fieldbook').data
   const [school, select] = useState(''),
@@ -44,7 +54,9 @@ export function Spells({ teacher = '' }: { teacher?: string }) {
       teacher.startsWith('classic:') ? '' : teacher ? 'Spell' : 'Standard',
     ),
     [text, find] = useState(teacher),
-    [detail, show] = useState<Row | null>(null),
+    [selected, show] = useState<Row | null | undefined>(
+      teacher.startsWith('classic:') ? undefined : null,
+    ),
     [sort, order] = useState('Name')
   const rows: Row[] = (data || []).filter(
     (s: Row) =>
@@ -55,12 +67,12 @@ export function Spells({ teacher = '' }: { teacher?: string }) {
         category === s.kind ||
         (category === 'Review' && s.guide && !s.checked)) &&
       [
-        s.name,
+        spellTitle(s.name),
         s.id,
         s.editor,
         s.school,
         ...s.vendors,
-        ...s.effects.map((e: Row) => e.name),
+        ...s.effects.map((e: Row) => spellTitle(e.name)),
       ]
         .join(' ')
         .toLowerCase()
@@ -69,11 +81,20 @@ export function Spells({ teacher = '' }: { teacher?: string }) {
   if (sort === 'Rank')
     rows.sort((a, b) => ranks.indexOf(a.rank) - ranks.indexOf(b.rank))
   if (sort === 'Cost') rows.sort((a, b) => a.cost - b.cost)
+  const detail =
+    selected === undefined ? rows.find((s) => s.id === teacher) : selected
+  const spell = detail && bestiary?.bySpell[detail.id]
+  const summoned = spell && bestiary?.byName[summonAt(spell, player).entry]
   return (
     <div className="spellGuide">
       <div className="pagehead">
         <h1>Spells</h1>
-        {info?.guide && <BookButton start={26} end={30} />}
+        <div className="line wrap">
+          <a href="#creatures/summons" className="beastSwitch">
+            Browse summons <ChevronRight size={15} />
+          </a>
+          {info?.guide && <BookButton start={26} end={30} />}
+        </div>
       </div>
       <div className="schoolCards">
         {schools.map((s) => (
@@ -175,7 +196,7 @@ export function Spells({ teacher = '' }: { teacher?: string }) {
                 <span>
                   <EffectIcon s={s} />
                   <span>
-                    <b>{s.name}</b>
+                    <b>{spellTitle(s.name)}</b>
                     <small>
                       {s.school || 'Other'} · {s.kind}
                     </small>
@@ -218,7 +239,7 @@ export function Spells({ teacher = '' }: { teacher?: string }) {
           </div>
           <h2 className="line">
             <EffectIcon s={detail} />
-            <Names text={detail.name} />
+            <Names text={spellTitle(detail.name)} />
           </h2>
           <p>
             {detail.rank} · Recorded cost {detail.cost}
@@ -232,6 +253,19 @@ export function Spells({ teacher = '' }: { teacher?: string }) {
               </small>
             </div>
           ))}
+          {summoned && (
+            <a href={creatureHref(summoned.name)} className="spellBeast">
+              {summoned.image && <img alt="" src={creaturePhoto(summoned)} />}
+              <span>
+                <b>{summoned.name}</b>
+                <small>
+                  {summonHP(spell, player) ?? 'Variable'} health ·{' '}
+                  {spell.seconds} sec · View creature
+                </small>
+              </span>
+              <ChevronRight size={16} />
+            </a>
+          )}
           {detail.mixed && (
             <p>
               Multiple schools. The displayed school follows a matching standard
