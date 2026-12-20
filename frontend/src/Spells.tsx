@@ -12,6 +12,7 @@ import {
 import { BookButton } from './Guide'
 import { Modal } from './Journal'
 import { Search, ChevronRight } from 'lucide-react'
+import { SteamButton } from './SteamSync'
 const schools = [
   'Alteration',
   'Conjuration',
@@ -43,15 +44,19 @@ function EffectIcon({ s }: { s: Row }) {
     />
   ) : null
 }
-export function Spells({ teacher = '' }: { teacher?: string }) {
+export function Spells({ teacher = '', reference = false }: { teacher?: string; reference?: boolean }) {
   const bestiary = useBestiary().data
-  const player = Number(useAtlas().summary.character.level) || 1
+  const character = useAtlas().summary.character
+  const player = Number(character.level) || 1
+  const magic = character.steam?.magic
+  const known = new Set<string>(magic?.spells || [])
+  const { data: costs } = query('characters/' + character.id + '/spell-costs', !!magic?.skills)
   const { data, error } = query('reference/spells')
   const info = query('reference/fieldbook').data
   const [school, select] = useState(''),
     [rank, level] = useState(''),
     [category, filter] = useState(
-      teacher.startsWith('classic:') ? '' : teacher ? 'Spell' : 'Standard',
+      '',
     ),
     [text, find] = useState(teacher),
     [selected, show] = useState<Row | null | undefined>(
@@ -60,10 +65,11 @@ export function Spells({ teacher = '' }: { teacher?: string }) {
     [sort, order] = useState('Name')
   const rows: Row[] = (data || []).filter(
     (s: Row) =>
+      (reference ? !s.playerSource && !known.has(s.id) : !!s.playerSource || (s.kind === 'Spell' && known.has(s.id) && !s.name.toLowerCase().includes('blessing'))) &&
       (!school || s.school === school) &&
       (!rank || s.rank === rank) &&
       (!category ||
-        (category === 'Standard' && s.standard) ||
+        (category === 'Known' && known.has(s.id)) ||
         category === s.kind ||
         (category === 'Review' && s.guide && !s.checked)) &&
       [
@@ -80,16 +86,20 @@ export function Spells({ teacher = '' }: { teacher?: string }) {
   )
   if (sort === 'Rank')
     rows.sort((a, b) => ranks.indexOf(a.rank) - ranks.indexOf(b.rank))
-  if (sort === 'Cost') rows.sort((a, b) => a.cost - b.cost)
+  if (sort === 'Cost') rows.sort((a, b) => (costs?.[a.id] ?? a.cost) - (costs?.[b.id] ?? b.cost))
   const detail =
-    selected === undefined ? rows.find((s) => s.id === teacher) : selected
+    selected === undefined ? data?.find((s: Row) => s.id === teacher) : selected
   const spell = detail && bestiary?.bySpell[detail.id]
   const summoned = spell && bestiary?.byName[summonAt(spell, player).entry]
   return (
     <div className="spellGuide">
       <div className="pagehead">
-        <h1>Spells</h1>
+        <h1>{reference ? 'NPC and other magic' : 'Spells'}</h1>
         <div className="line wrap">
+          <a href={reference ? '#spells' : '#magic-reference'} className="beastSwitch">
+            {reference ? 'Player spells' : 'NPC and other magic'} <ChevronRight size={15} />
+          </a>
+          {!reference && <SteamButton />}
           <a href="#creatures/summons" className="beastSwitch">
             Browse summons <ChevronRight size={15} />
           </a>
@@ -124,15 +134,13 @@ export function Spells({ teacher = '' }: { teacher?: string }) {
           value={category}
           onChange={(e) => filter(e.target.value)}
         >
-          <option value="Standard">Standard spells</option>
-          <option value="Spell">All spells</option>
-          {['Power', 'Lesser power', 'Ability', 'Disease', 'Poison'].map(
+          <option value="">{reference ? 'All reference records' : 'All player spells'}</option>
+          {!reference && magic?.spells && <option value="Known">Known in save</option>}
+          {reference && ['Spell', 'Power', 'Lesser power', 'Ability', 'Disease', 'Poison'].map(
             (v) => (
               <option key={v}>{v}</option>
             ),
           )}
-          <option value="Review">Guide differences</option>
-          <option value="">All records</option>
         </select>
         <select
           aria-label="Skill rank"
@@ -161,13 +169,29 @@ export function Spells({ teacher = '' }: { teacher?: string }) {
             select('')
             level('')
             find('')
-            filter('Standard')
+            filter('')
             order('Name')
           }}
         >
           Reset
         </button>
       </div>
+      <details>
+        <summary>How spell costs are estimated</summary>
+        <p>
+          Each effect uses its base cost, magnitude, duration, area and range.
+          Saved school skill and Luck adjust the result. Fixed cost spells use
+          their recorded cost. Sync a Classic save to refresh these values.
+          Temporary effects and changes to game settings can alter the in-game cost.
+        </p>
+        <p>
+          <a href="https://cs.uesp.net/wiki/Category:Spell_Cost" target="_blank" rel="noreferrer">UESP cost formula</a>
+          {' · '}
+          <a href="https://en.uesp.net/wiki/Oblivion:Spells" target="_blank" rel="noreferrer">UESP spells</a>
+          {' · '}
+          <a href="https://en.uesp.net/wiki/Oblivion:List_of_Spells_by_Effect" target="_blank" rel="noreferrer">Spells by effect</a>
+        </p>
+      </details>
       {!data ? (
         <p>{error?.message || 'Reading the spell tables…'}</p>
       ) : (
@@ -177,10 +201,8 @@ export function Spells({ teacher = '' }: { teacher?: string }) {
               {school || 'All schools'} · {rows.length}
             </h2>
             <small>
-              {category === 'Standard'
-                ? 'Standard spells from the game files'
-                : 'Includes internal records where applicable'}{' '}
-              · Cost before skill adjustments
+              {reference ? 'Abilities, blessings and other records' : 'Spells with evidence of player availability'}
+              {' · '}{costs ? 'Estimated cost from saved skills' : 'Base cost · sync a save for estimates'}
             </small>
           </div>
           <div className="spellTable">
@@ -212,13 +234,13 @@ export function Spells({ teacher = '' }: { teacher?: string }) {
                   {s.effects.map(effect).join(' + ') || 'No recorded effects'}
                 </span>
                 <span>
-                  {s.cost}
+                  {costs?.[s.id] != null ? costs[s.id] : s.cost + ' base'}
                   <ChevronRight size={16} />
                 </span>
               </button>
             ))}
             {!rows.length && (
-              <p>No matches. Try another school or select All records.</p>
+              <p>No matches. Try another school or reset the filters.</p>
             )}
           </div>
           {info?.guide && (
@@ -242,9 +264,14 @@ export function Spells({ teacher = '' }: { teacher?: string }) {
             <Names text={spellTitle(detail.name)} />
           </h2>
           <p>
-            {detail.rank} · Recorded cost {detail.cost}
-            {detail.auto ? ' · Auto-calculated in game' : ''}
+            {detail.rank} · Base cost {detail.cost}
+            {costs?.[detail.id] != null ? ` · Estimated casting cost ${costs[detail.id]}` : ''}
+            {detail.auto ? ' · Auto-calculated' : ' · Fixed base cost'}
           </p>
+          {detail.auto && detail.calculatedBase != null && detail.calculatedBase !== detail.cost && (
+            <p>Effect calculation gives a base cost of {detail.calculatedBase}. The game record may differ.</p>
+          )}
+          <p><small>Availability · {detail.playerSource || 'Player access unverified'}</small></p>
           {detail.effects.map((e: Row, i: number) => (
             <div className="spellEffect" key={i}>
               <b>{effect(e)}</b>

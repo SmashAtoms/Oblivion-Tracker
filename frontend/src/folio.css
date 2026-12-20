@@ -444,6 +444,29 @@ dialog:has(.itemEntry) .related:hover {
   border-top: 1px solid var(--line);
   padding-top: 12px;
 }
+.artifactDetail {
+  display: grid;
+  grid-template-columns: minmax(150px, 210px) 1fr;
+  gap: 18px;
+  margin-bottom: 18px;
+  padding: 14px;
+  background: linear-gradient(135deg, #2c1b0f, #17100b);
+  border: 1px solid #d9a95d66;
+}
+.artifactDetail > img {
+  width: 100%;
+  height: 180px;
+  object-fit: contain;
+  object-position: center;
+  background: #100c08;
+}
+.artifactDetail h2 { margin: 3px 0 8px; }
+.artifactDetail h3 { margin: 12px 0 3px; color: #f2ce98; }
+.artifactDetail p { margin: 5px 0; color: #e0cbae; line-height: 1.45; }
+@media (max-width: 600px) {
+  .artifactDetail { grid-template-columns: 1fr; }
+  .artifactDetail > img { height: 150px; }
+}
 .itemEntry .itemSubhead h3 {
   margin: 0;
 }
@@ -474,6 +497,46 @@ dialog:has(.itemEntry) .related:hover {
   color: #653e20;
   font-weight: 600;
 }
+.damageCalculator,
+.weaponVendors {
+  margin: 17px 0;
+  padding: 15px;
+  border: 1px solid #b38d58;
+  border-radius: 5px;
+  background: #f7e8c855;
+}
+.damageCalculator .itemSubhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.damageCalculator .itemSubhead h3,
+.weaponVendors h3 { margin: 0; }
+.damageCalculator .itemSubhead strong {
+  color: #6a2917;
+  font: 600 24px/1.2 var(--serif);
+  white-space: nowrap;
+}
+.damageInputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 13px 0;
+}
+.damageInputs span {
+  padding: 7px 10px;
+  background: #fff8e5;
+  border: 1px solid #b8976644;
+  border-radius: 4px;
+}
+.damageInputs b { margin-left: 5px; color: #652817; }
+.damageNote { display: block; color: #765437; line-height: 1.5; }
+.weaponVendors p { margin: 5px 0 12px; }
+.vendorLinks { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.vendorLinks a { padding: 9px 10px; border: 1px solid #b8976644; background: #fff8e5; border-radius: 4px; color: #6f2e1b; }
+.vendorLinks strong,.vendorLinks small { display: block; }
+.vendorLinks small { margin-top: 3px; color: #765437; }
 .enchantNote {
   font-size: 18px;
   padding: 2px 0 5px;

@@ -189,7 +189,7 @@ def apply(cid: str, request: Merge):
             updates[k][2].cleared = True
         stats = result["player"]
         saved.level = stats["level"]
-        saved.steam = SteamSnapshot(**{k: stats[k] for k in SteamSnapshot.model_fields})
+        saved.steam = SteamSnapshot(**{k: stats[k] for k in SteamSnapshot.model_fields if k in stats})
         changed = [
             k for k, (_, old, s) in updates.items() if old != s.model_dump_json()
         ]

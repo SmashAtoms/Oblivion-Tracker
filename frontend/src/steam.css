@@ -29,6 +29,39 @@
 .hero .steamTrigger:hover {
   background: #53321c;
 }
+.steamTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 6px 12px 6px 7px;
+  border: 1px solid #8fc8e4b8;
+  border-radius: 999px;
+  color: #eaf8ff;
+  background: linear-gradient(135deg, #1b4d69 0%, #173249 52%, #34204a 100%);
+  box-shadow: 0 0 0 1px #79bce633 inset, 0 5px 18px #07121d8a;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.steamTrigger:hover {
+  transform: translateY(-2px);
+  border-color: #d3f2ff;
+  box-shadow: 0 0 18px #72c9f47a, 0 8px 22px #07121db8;
+}
+.steamTrigger:active { transform: translateY(0); }
+.steamOrb {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  color: #173249;
+  background: linear-gradient(145deg, #d9f5ff, #65bce5);
+  box-shadow: 0 0 12px #8de0ff99;
+}
+.steamButtonText { display: grid; text-align: left; line-height: 1.05; }
+.steamButtonText strong { font-size: 13px; letter-spacing: .02em; }
+.steamButtonText small { margin: 3px 0 0; color: #bfe8fa; font-size: 10px; }
+.steamRefresh { margin-left: 3px; color: #bfe8fa; }
 .saveReview .saveOrigin {
   margin-bottom: 0;
 }
@@ -41,6 +74,31 @@
 .saveReadout {
   margin: 19px 0 0;
 }
+.artifactTracker {
+  margin-top: 18px;
+  padding: 14px;
+  background: #170f09b8;
+  border: 1px solid #e7b46247;
+}
+.artifactHeading,
+.artifactCard,
+.artifactCard a {
+  display: flex;
+  align-items: center;
+}
+.artifactHeading { justify-content: space-between; gap: 12px; }
+.artifactHeading h2 { margin: 2px 0 0; }
+.artifactHeading > strong { color: #ffd48c; font-size: 20px; font-variant-numeric: tabular-nums; }
+.artifactTracker > p { margin: 8px 0 12px; color: #dac2a6; font-size: 13px; }
+.artifactGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.artifactCard { gap: 7px; padding: 7px; background: #24160c; border: 1px solid #e7b46235; }
+.artifactCard.checked { border-color: #d9a95d; background: #493019; }
+.artifactCard input { flex: none; width: 16px; height: 16px; }
+.artifactCard span, .artifactCard a { min-width: 0; }
+.artifactCard a { flex-direction: column; align-items: flex-start; text-decoration: none; }
+.artifactImage { width: 100%; height: 105px; object-fit: contain; object-position: center; margin-bottom: 7px; image-rendering: auto; background: #110e09; }
+.artifactCard strong { color: #fff0cd; font-size: 13px; }
+.artifactCard small, .artifactCard code { color: #d5ad75; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .saveVitals {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -69,6 +127,132 @@
   color: #dac2a6;
   margin-top: 5px;
   font-size: 13px;
+}
+.characterNumbers {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.characterNumbers span,
+.characterSkills > div span {
+  padding: 7px 9px;
+  background: #170f095c;
+  border: 1px solid #e7b46235;
+  font-variant-numeric: tabular-nums;
+}
+.characterNumbers small,
+.characterSkills small {
+  display: block;
+  margin: 0;
+  color: #d8bd99;
+}
+.characterNumbers b,
+.characterSkills b {
+  display: block;
+  color: #fff0cd;
+  font-size: 18px;
+}
+.characterSkills {
+  margin-top: 12px;
+}
+.skillGroup h4 {
+  margin: 8px 0 5px;
+  color: #f2ce98;
+}
+.skillGroup > div {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.skillBadge {
+  display: grid;
+  grid-template-columns: 25px 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 6px;
+  padding: 6px 7px;
+  background: #170f095c;
+  border: 1px solid #e7b46235;
+  font-variant-numeric: tabular-nums;
+}
+.skillEmblem {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #d9a95d;
+  border-radius: 50%;
+  object-fit: contain;
+  background: #2a1a0e;
+}
+.skillBadge small,
+.skillBadge b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.skillLink { color: #fff0cd; text-decoration: none; font-size: 12px; }
+.skillLink:hover { color: #ffd48c; text-decoration: underline; }
+.skillPageHero { display: flex; align-items: center; gap: 18px; margin: 24px 0; }
+.skillPageHero img { width: 72px; height: 72px; image-rendering: auto; background: #24160c; border: 1px solid #d9a95d; padding: 12px; }
+.skillPageHero h1 { margin: 2px 0 5px; }
+.skillPageHero p { margin: 0; color: #dac2a6; }
+.skillPagePerks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.skillPagePerks article { padding: 12px; background: #24160c; border: 1px solid #e7b46235; }
+.skillPagePerks h3 { margin: 0; color: #ffd48c; }
+.skillPagePerks small { color: #d5ad75; }
+.skillPagePerks p { color: #f1d7b1; line-height: 1.4; }
+@media (max-width: 800px) { .skillPagePerks { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 500px) { .skillPagePerks { grid-template-columns: 1fr; } }
+.skillRole {
+  grid-column: 1 / -1;
+  color: #d5ad75;
+  font-size: 10px;
+  font-style: normal;
+}
+.skillPerks {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  border-top: 1px solid #e7b46235;
+  padding-top: 3px;
+}
+.skillPerks summary {
+  cursor: pointer;
+  color: #ffd48c;
+  font-size: 12px;
+}
+.perkGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(80px, 1fr));
+  gap: 4px;
+  margin-top: 5px;
+}
+.perkGrid > span {
+  padding: 4px;
+  background: #26170c;
+  border: 1px solid #e7b4622b;
+}
+.perkGrid strong,
+.perkGrid small,
+.perkGrid p {
+  display: block;
+  margin: 0;
+}
+.perkGrid strong {
+  color: #ffd48c;
+  font-size: 11px;
+}
+.perkGrid small {
+  color: #d5ad75;
+  font-size: 9px;
+}
+.perkGrid p {
+  margin-top: 3px;
+  color: #f1d7b1;
+  font-size: 11px;
+  line-height: 1.2;
 }
 .hero .saveLines {
   margin: 14px 0 0;
@@ -102,6 +286,30 @@
   gap: 8px;
   border-bottom: 1px solid #e7b46235;
   font-size: 14px;
+}
+.saveQuestline {
+  grid-template-columns: 38px minmax(0, 1fr) 44px !important;
+  align-items: center;
+}
+.saveQuestline > img {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border: 1px solid #d9a95d80;
+}
+.saveQuestline > span {
+  min-width: 0;
+}
+.saveQuestline > span > strong,
+.saveQuestline > span > small {
+  display: block;
+}
+.saveQuestline > span > small {
+  margin: 1px 0 4px;
+}
+.saveQuestline .meter {
+  height: 5px;
+  margin: 0;
 }
 .saveLines a:hover {
   text-decoration: underline;
@@ -190,6 +398,13 @@
   .saveVitals {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .characterNumbers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .skillGroup > div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .artifactGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 700px) {
   .steamHeader {
@@ -205,6 +420,13 @@
   .hero .saveLines {
     padding-right: 10px;
   }
+  .characterNumbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .skillGroup > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .artifactGrid { grid-template-columns: 1fr; }
   .saveReview .saveActions > * {
     width: 100%;
   }

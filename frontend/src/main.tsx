@@ -17,6 +17,7 @@ import './loot.css'
 import './almanac.css'
 import './quests.css'
 import './creatures.css'
+import './dashboard.css'
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={client}>
     <App />

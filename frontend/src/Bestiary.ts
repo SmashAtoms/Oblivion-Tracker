@@ -1,10 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { Row, useAtlas } from './data'
+import { api, Row, useAtlas } from './data'
 import { foldName, supplement } from './Directory'
 
 export const creatureHref = (name: string) =>
   '#creatures/' + encodeURIComponent(name)
-export const creaturePhoto = (r: Row) => '/atlas-creatures/' + r.image
+export const creaturePhoto = (r: Row) =>
+  r.image
+    ? '/atlas-creatures/' + r.image
+    : api + 'art/creature/' + encodeURIComponent(r.photo || '')
 
 export function useBestiary() {
   const { manifest } = useAtlas()

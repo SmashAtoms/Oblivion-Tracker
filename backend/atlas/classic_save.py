@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import struct
 from .steam import OFFICIAL
+from .reading import SKILLS
 
 LIMIT = 128 * 1024**2
 RACES = {
@@ -125,10 +126,49 @@ def vitals(flags, body, level):
     if health > 1000000:
         raise ValueError("Invalid health")
     return dict(
+        strength=strength,
         health=2 * endurance + health,
         magicka=2 * intellect + magic,
         stamina=strength + will + agility + endurance + fatigue,
     )
+
+
+def magic_snapshot(flags, body, forms, mods):
+    """Read base skills and known plugin spells from the player NPC change record.
+
+    The optional name field has an uncertain layout for player records. Leave
+    skills unknown in that case instead of guessing an offset.
+    """
+    try:
+        r = Reader(body, 4 if flags & 1 else 0)
+        attributes = r.take(8) if flags & 8 else None
+        if flags & 16:
+            r.take(16)
+        if flags & 64:
+            r.take(5 * r.num(2))
+        spells = None
+        if flags & 32:
+            refs = [r.num() for _ in range(r.num(2))]
+            spells = set()
+            for ref in refs:
+                form = forms[ref] if ref < len(forms) else ref if ref >> 24 == 255 else None
+                if form is not None and form >> 24 < len(mods):
+                    mod = mods[form >> 24]
+                    if mod in {x.lower() for x in OFFICIAL}:
+                        spells.add(f"classic:{mod}:{form & 0xFFFFFF:06X}")
+        if flags & 256:
+            r.take(4)
+        if flags & 4:
+            r.take(4)
+        if flags & (1 << 28):
+            r.take(5 * r.num(2))
+        if flags & (1 << 7):
+            return dict(skills=None, luck=None, spells=sorted(spells) if spells is not None else None)
+        skills = dict(zip(SKILLS, r.take(21))) if flags & (1 << 9) else None
+        return dict(skills=skills, luck=attributes[7] if attributes else None,
+                    spells=sorted(spells) if spells is not None else None)
+    except (ValueError, IndexError, struct.error):
+        return None
 
 
 def player_stats(actor, forms, name):
@@ -208,12 +248,13 @@ def parse(data):
     markers = set()
     cells = set()
     chests = set()
-    stats = actor = None
+    stats = actor = player_record = None
     for _ in range(count):
         form, kind, flags, version, size = struct.unpack("<IBIBH", r.take(12))
         body = r.take(size)
         if form == 7 and kind == 35:
             stats = vitals(flags, body, info["level"])
+            player_record = (flags, body)
         elif form == 20 and kind == 50:
             actor = body
         idx = form >> 24
@@ -241,4 +282,5 @@ def parse(data):
     if r.pos != len(data):
         raise ValueError("Invalid world table")
     info.update(stats, **player_stats(actor, forms, info["name"]))
+    info["magic"] = magic_snapshot(*player_record, forms, mods)
     return info, quests, markers, cells, chests

@@ -1,5 +1,7 @@
 # Third-party notices
 
+The Windows desktop package includes a self-contained Microsoft .NET runtime and the Microsoft WebView2 SDK. Their license and attribution files are installed as `App/docs/DOTNET_LICENSE.txt`, `App/docs/DOTNET_THIRD_PARTY_NOTICES.txt`, and `App/docs/WEBVIEW2_LICENSE.txt`. The WebView2 Evergreen Runtime is supplied by Microsoft when needed; it updates separately from Atlas. The installer is built with Inno Setup. The application is an unofficial fan project and is not endorsed by Microsoft or the game publisher.
+
 ## react
 
 MIT License

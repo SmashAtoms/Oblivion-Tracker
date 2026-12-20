@@ -1,4 +1,5 @@
-import { SteamButton, JournalStats } from './SteamSync'
+import { ArtifactTracker, SteamButton, JournalStats, Reserves } from './SteamSync'
+import { SkillPage } from './SkillPage'
 import { Identity, FieldNotes } from './Identity'
 import { Spells } from './Spells'
 import { Creatures } from './Creatures'
@@ -65,6 +66,7 @@ function Overview() {
   const { summary: s, edit, saveProfile, wall } = useAtlas()
   const c = s.character,
     field = query('reference/fieldbook').data
+  const [view, setView] = useState('Questlines')
   const active = !!s.active.length
   const quests = active ? s.active : s.suggested
   return (
@@ -109,36 +111,11 @@ function Overview() {
             </button>
           </div>
           <Identity c={c} />
-          <div className="journalBars">
-            {['quests', 'locations'].map((kind) => {
-              const [n, d] = s.totals[kind] || [0, 0]
-              return (
-                <a href={'#' + kind} key={kind} className="heroProgress">
-                  <div className="line split">
-                    <span>
-                      {labels[kind]} · <strong>{fmt(n)}</strong> / {fmt(d)}
-                    </span>
-                    <b>{percent(n, d)}</b>
-                  </div>
-                  <Meter n={n} d={d} />
-                </a>
-              )
-            })}
-          </div>
-          <JournalStats />
+          {c.steam && <Reserves s={c.steam} journal />}
+          {c.steam && <small className="saveStamp">Classic save · {new Date(c.steam.saved).toLocaleString()}</small>}
         </div>
       </section>
-      <div className="sectionTitle">
-        <h2>Progress overview</h2>
-        <span />
-        <a href="#settings/data" className="subtle">
-          {client.getQueryData<Row>(['health'])?.remote
-            ? 'Second PC'
-            : 'Provisional catalog'}{' '}
-          <ArrowUpRight size={14} />
-        </a>
-      </div>
-      <div className="stats">
+      <div className="stats dashboardStats">
         {['quests', 'locations', 'items', 'spells'].map((kind) => {
           const Icon = pages[kind][1],
             [n, d] = s.totals[kind] || [0, 0]
@@ -178,8 +155,8 @@ function Overview() {
               </div>
               {kind === 'spells' ? (
                 <div className="lookup">
-                  <b>{field?.standard ?? 'Six'}</b>{' '}
-                  {field ? 'standard spells' : 'schools'}
+                  <b>{field?.playerSpells ?? 'Six'}</b>{' '}
+                  {field ? 'player spells' : 'magic schools'}
                   <small>Ranks, effects and teachers</small>
                 </div>
               ) : kind === 'items' ? (
@@ -202,8 +179,23 @@ function Overview() {
           )
         })}
       </div>
-      <div className="columns">
-        <section className="card panel">
+      <div className="playDashboard">
+        <section className="card dashboardPanel">
+          <div className="dashboardViews" role="group" aria-label="Journal sections">
+            {['Questlines', 'Skills', 'Artifacts', 'Field notes', 'Recent'].map(name =>
+              <button key={name} aria-pressed={view === name} onClick={() => setView(name)}>{name}</button>
+            )}
+          </div>
+          <div className="dashboardBody">
+            {view === 'Questlines' && <JournalStats />}
+            {view === 'Skills' && <JournalStats skills />}
+            {view === 'Artifacts' && <ArtifactTracker key={c.id} />}
+            <div hidden={view !== 'Field notes'}><FieldNotes key={c.id} c={c} /></div>
+            {view === 'Recent' && (s.recent.length ? s.recent.map((r: Row) =>
+              <Result key={r.id} r={r} />) : <p>No recent updates.</p>)}
+          </div>
+        </section>
+        <section className="card panel dashboardActive">
           <div className="line split">
             <h2>
               <Skin name="journal" fallback={<BookOpen />} />
@@ -222,22 +214,7 @@ function Overview() {
             <p>No remaining main quests.</p>
           )}
         </section>
-        <section className="card panel">
-          <h2>
-            <Skin name="quill" fallback={<Feather />} />
-            Field notes
-          </h2>
-          <FieldNotes c={c} />
-        </section>
       </div>
-      {s.recent.length > 0 && (
-        <div className="card panel recent">
-          <h2>Recently updated</h2>
-          {s.recent.map((r: Row) => (
-            <Result key={r.id} r={r} />
-          ))}
-        </div>
-      )}
     </>
   )
 }
@@ -326,7 +303,8 @@ function AppBody({
     }
     window.addEventListener('hashchange', onChange)
     window.addEventListener('keydown', onKey)
-    const t = setTimeout(
+    const home = !route || route === '#overview'
+    const t = home ? undefined : setTimeout(
       () =>
         window.scrollTo(0, Number(sessionStorage.getItem('y:' + route) || 0)),
       170,
@@ -418,6 +396,7 @@ function AppBody({
     directory,
     directoryError,
     remote: !!client.getQueryData<Row>(['health'])?.remote,
+    version: client.getQueryData<Row>(['health'])?.version,
     cid,
     summary,
     characters,
@@ -443,7 +422,7 @@ function AppBody({
         >
           <Menu />
         </button>
-        <a href="#overview" className="brand">
+        <a href="#overview" className="brand" onClick={() => { if (page === "overview") window.scrollTo(0, 0) }}>
           <Skin name="seal" className="brandSeal" fallback={<Compass />} />
           <span>
             Oblivion <em>Atlas</em>
@@ -513,7 +492,7 @@ function AppBody({
                     key={id}
                     aria-label={name}
                     title={name}
-                    onClick={() => toggle(false)}
+                    onClick={() => { toggle(false); if (id === "overview" && page === id) window.scrollTo(0, 0) }}
                     aria-current={
                       (page === 'quest' || page === 'halls'
                         ? 'quests'
@@ -609,6 +588,8 @@ function AppBody({
           <GuildHall key={group} name={group} />
         ) : page === 'spells' ? (
           <Spells key={group} teacher={group} />
+        ) : page === 'magic-reference' ? (
+          <Spells key={'reference/' + group} teacher={group} reference />
         ) : page === 'creatures' ? (
           <Creatures key={group} slug={group} />
         ) : page === 'people' ? (
@@ -623,6 +604,8 @@ function AppBody({
           <MapPage key={group} focus={group} />
         ) : page === 'character' ? (
           <Character key={group} tab={group} />
+        ) : page === 'skills' ? (
+          <SkillPage name={group} />
         ) : page === 'settings' ? (
           <SettingsPage tab={group} />
         ) : (

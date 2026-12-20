@@ -1,9 +1,9 @@
-# Oblivion Atlas V2.0.0
+# Oblivion Atlas V3.1.0
 
-V2 adds full People profiles, city directories and maps, road routing, expanded interior loot, a spell guide and an illustrated character journal.
+V3.1 adds a native Windows window around the existing local Atlas application. The installer starts Atlas without a terminal or browser, adds a Start Menu shortcut, supports per-user upgrades and leaves journals under `%LOCALAPPDATA%\OblivionAtlas` when updated or uninstalled. A portable ZIP remains available.
 
-Download the Windows x64 ZIP and extract it. Run **Start Atlas.cmd**, scan your Classic Steam installation, build the catalog and create a character. Run **Build guides.cmd** after the catalog is ready to connect the bundled artwork and build the expanded guides. The guide import downloads the UESP text archive. The matching Prima PDF is optional.
+The V3 source also expands quest and place guides, adds a creature and summon guide, and can preview and merge Classic Steam save information into a journal after a backup. Existing characters, notes and catalog files remain in the same data directory. The source development launcher uses a separate `OblivionAtlasDev` directory by default.
 
-The download includes shared portraits, profile backgrounds, quest artwork, city views and maps. Each new player begins with an empty journal. Existing users on the same Windows account retain their local progress.
+The installer includes a Microsoft WebView2 Runtime bootstrapper and uses it only when the runtime is missing. Internet access may then be needed once during installation. Atlas itself does not require a sign-in and works offline with locally available data. Optional guide sources and artwork are acquired on the user's own PC; this release does not include personal exports, game files, guide PDFs or third-party screenshots.
 
-[Setup and connection help](https://github.com/SmashAtoms/Oblivion-Tracker#readme)
+Before updating, create a backup in **Settings → Backups** and keep a copy outside the PC. Close Atlas before running setup. Use **File → Check for updates** to find later published versions. [Build, update and recovery instructions](https://github.com/SmashAtoms/Oblivion-Tracker/blob/main/docs/WINDOWS_DESKTOP.md).

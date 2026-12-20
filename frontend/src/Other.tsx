@@ -23,6 +23,7 @@ import {
   fmt,
 } from './data'
 import { Chips, List, Modal, Result } from './Journal'
+import { SteamButton } from './SteamSync'
 
 import { Scene, sceneTitles } from './Theme'
 export { MapPage } from './MapPage'
@@ -90,9 +91,12 @@ export function Character({ tab }: { tab: string }) {
     <>
       <div className="pagehead">
         <h1>Character</h1>
-        <button className="soft" onClick={() => edit({})}>
-          <Plus /> New character
-        </button>
+        <div className="line wrap">
+          <SteamButton />
+          <button className="soft" onClick={() => edit({})}>
+            <Plus /> New character
+          </button>
+        </div>
       </div>
       <Chips
         active={tab === 'inventory' ? 'profile' : tab || 'profile'}
@@ -547,7 +551,7 @@ function Audit() {
   )
 }
 export function Settings({ tab }: { tab: string }) {
-  const { remote } = useAtlas()
+  const { remote, version } = useAtlas()
   if (remote)
     return (
       <>
@@ -565,6 +569,7 @@ export function Settings({ tab }: { tab: string }) {
     <>
       <div className="pagehead">
         <h1>Settings</h1>
+        <small>Oblivion Atlas {version}</small>
       </div>
       <Chips
         active={tab || 'data'}

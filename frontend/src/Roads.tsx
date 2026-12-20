@@ -7,6 +7,7 @@ type Graph = { nodes: Point[]; edges: [number, number][] }
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1])
 // The game has several isolated road fragments. Snap routes to the largest connected network.
 export function network({ nodes, edges }: Graph) {
+  if (!nodes.length || !edges.length) return () => []
   const adjacent: number[][] = nodes.map(() => [])
   for (const [a, b] of edges) {
     adjacent[a].push(b)
@@ -22,12 +23,13 @@ export function network({ nodes, edges }: Graph) {
     if (component.length > main.length) main = component
   }
   const closest = (p: Point) =>
-    main.reduce((a, b) =>
+    main.length ? main.reduce((a, b) =>
       distance(p, nodes[a]) < distance(p, nodes[b]) ? a : b,
-    )
+    ) : -1
   function leg(start: Point, end: Point) {
     const a = closest(start),
       b = closest(end)
+    if (a < 0 || b < 0) return []
     const todo = new Set([a]),
       prev: number[] = [],
       cost = nodes.map(() => Infinity)
@@ -46,8 +48,12 @@ export function network({ nodes, edges }: Graph) {
         }
       }
     }
+    if (!Number.isFinite(cost[b])) return []
     const path = [nodes[b]]
-    for (let i = b; i !== a; i = prev[i]) path.push(nodes[prev[i]])
+    for (let i = b; i !== a; i = prev[i]) {
+      if (prev[i] === undefined) return []
+      path.push(nodes[prev[i]])
+    }
     return path.reverse()
   }
   return (stops: Point[]) =>
@@ -125,19 +131,43 @@ const routes: Record<string, [string, Point[]]> = {
 export function terrain(m: L.Map, world: string, failed: () => void) {
   const cyro = world === 'Cyrodiil'
   const steps = cyro ? [-64, -32, 0, 32] : [-32, 0]
-  for (const x of steps)
-    for (const y of steps) {
-      L.imageOverlay(
-        api + 'art/terrain/' + (cyro ? '60' : '40728') + '/' + x + '/' + y,
-        [
+  let active = true
+  const tiles = new Map<string, L.ImageOverlay>()
+  const draw = () => {
+    const bounds = m.getBounds().pad(0.25)
+    const needed = new Set<string>()
+    for (const x of steps)
+      for (const y of steps) {
+        const tileBounds = L.latLngBounds(
           [y * 4096, x * 4096],
           [(y + 32) * 4096, (x + 32) * 4096],
-        ],
-        { interactive: false, className: 'landscapeTile', alt: 'Game terrain' },
-      )
-        .on('error', failed)
-        .addTo(m)
+        )
+        const key = `${x}/${y}`
+        if (!bounds.intersects(tileBounds)) continue
+        needed.add(key)
+        if (tiles.has(key)) continue
+        const overlay = L.imageOverlay(
+          api + 'art/terrain/' + (cyro ? '60' : '40728') + '/' + x + '/' + y,
+          tileBounds,
+          { interactive: false, className: 'landscapeTile', alt: 'Game terrain', pane: 'terrainPane' },
+        )
+          .on('error', () => { if (active) failed() })
+          .addTo(m)
+        tiles.set(key, overlay)
+      }
+    for (const [key, overlay] of tiles) if (!needed.has(key)) {
+      m.removeLayer(overlay)
+      tiles.delete(key)
     }
+  }
+  draw()
+  m.on('moveend zoomend', draw)
+  return () => {
+    active = false
+    m.off('moveend zoomend', draw)
+    for (const overlay of tiles.values()) m.removeLayer(overlay)
+    tiles.clear()
+  }
 }
 export function RoadControls({
   map,
@@ -147,6 +177,7 @@ export function RoadControls({
   setMode,
   hide,
   reset,
+  player,
 }: {
   map: L.Map
   world: string
@@ -155,6 +186,7 @@ export function RoadControls({
   setMode: (v: string) => void
   hide: (v: boolean) => void
   reset: number
+  player?: Point | null
 }) {
   const { data, error } = query('reference/roads')
   const [road, select] = useState(''),
@@ -180,7 +212,7 @@ export function RoadControls({
   }, [reset])
   useEffect(() => {
     const m = map
-    if (!m || !graph || !visible) return
+    if (!m || !graph || !visible || mode === 'Detailed') return
     const group = L.layerGroup().addTo(m)
     const geometry = graph.edges.map(([a, b]) => [
       graph.nodes[a],
@@ -189,12 +221,14 @@ export function RoadControls({
     const ink = mode === 'Terrain'
     L.polyline(geometry, {
       interactive: false,
+      pane: 'roadsPane',
       color: ink ? '#311a0d' : '#fff2c8',
       weight: 4,
       opacity: 0.68,
     }).addTo(group)
     L.polyline(geometry, {
       interactive: false,
+      pane: 'roadsPane',
       color: ink ? '#f4d498' : '#7a3a1c',
       weight: 1.65,
       opacity: 0.91,
@@ -207,14 +241,21 @@ export function RoadControls({
     const m = map
     if (!m || !router || !road) return
     const custom = road === 'Custom'
-    if (custom && (!source || !dest)) return
+    if (
+      custom &&
+      ((!source && from !== '__player__') ||
+        (!dest && to !== '__player__') ||
+        ((from === '__player__' || to === '__player__') && !player))
+    )
+      return
     const stops: Point[] = custom
       ? [
-          [source!.y, source!.x],
-          [dest!.y, dest!.x],
+          from === '__player__' ? player! : [source!.y, source!.x],
+          to === '__player__' ? player! : [dest!.y, dest!.x],
         ]
       : routes[road][1]
     const path = router(stops)
+    if (path.length < 2) return
     const group = L.layerGroup().addTo(m)
     for (const [color, weight] of [
       ['#391810', 7],
@@ -224,6 +265,7 @@ export function RoadControls({
         color,
         weight,
         interactive: false,
+        pane: 'activeRoutesPane',
         className: 'travelLine',
       }).addTo(group)
     }
@@ -235,11 +277,12 @@ export function RoadControls({
           weight: 3,
           dashArray: '6 5',
           interactive: false,
+          pane: 'activeRoutesPane',
         }).addTo(group)
       if (i && road === 'Red Ring Road') return
       const title = document.createElement('span')
       title.textContent = custom
-        ? (i ? dest : source)!.name
+          ? (i ? (to === '__player__' ? { name: 'Current player' } : dest) : (from === '__player__' ? { name: 'Current player' } : source))!.name
         : road === 'Red Ring Road'
           ? road
           : routes[road][0].split(' → ').at(i ? -1 : 0)!
@@ -249,10 +292,12 @@ export function RoadControls({
         fillOpacity: 1,
         radius: 6,
         weight: 2,
+        pane: 'activeRoutesPane',
       })
         .addTo(group)
         .bindTooltip(title, {
           permanent: true,
+          pane: 'labelsPane',
           direction: i ? 'bottom' : 'top',
         })
     })
@@ -263,7 +308,7 @@ export function RoadControls({
     return () => {
       group.remove()
     }
-  }, [map, mode, road, router, source?.id, dest?.id, visible])
+  }, [map, road, router, source?.id, dest?.id, from, to, player?.[0], player?.[1]])
   return (
     <div className="roadPanel">
       <div className="line wrap">
@@ -273,17 +318,21 @@ export function RoadControls({
           onChange={(e) => setMode(e.target.value)}
         >
           <option>Terrain</option>
+          {world === 'Cyrodiil' && <option value="Detailed">Detailed · UESP</option>}
           <option>Parchment</option>
         </select>
-        <label className="tick">
-          <input
-            type="checkbox"
-            checked={visible}
-            onChange={() => show(!visible)}
-          />
-          Roads
-        </label>
+        {mode !== 'Detailed' && (
+          <label className="tick">
+            <input
+              type="checkbox"
+              checked={visible}
+              onChange={() => show(!visible)}
+            />
+            Roads
+          </label>
+        )}
       </div>
+      {mode === 'Detailed' && <small>Roads are part of the detailed imagery.</small>}
       <div className="line">
         <Route size={17} />
         <select
@@ -312,6 +361,7 @@ export function RoadControls({
               onChange={(e) => (i ? end : start)(e.target.value)}
             >
               <option value="">{label}…</option>
+              {player && <option value="__player__">Current player</option>}
               {options.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name}

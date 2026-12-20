@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { RefreshCw, Heart, Flame, Zap, Shield, ChevronDown } from 'lucide-react'
-import { Modal } from './Journal'
-import { client, load, Row, useAtlas, percent, pretty } from './data'
+import { RefreshCw, Heart, Flame, Zap, Shield, ChevronDown, CloudDownload } from 'lucide-react'
+import { JournalImage, Meter, Modal } from './Journal'
+import { api, client, load, Row, useAtlas, percent, pretty } from './data'
+import { artifactArt, artifacts } from './artifacts'
 import './steam.css'
 
 const when = (date: string) =>
@@ -23,10 +24,70 @@ const lines = [
   'Master Training',
   'Homes',
 ]
+const majorByClass: Record<string, string[]> = {
+  Battlemage: ['Alchemy', 'Alteration', 'Conjuration', 'Destruction', 'Illusion', 'Mysticism', 'Restoration'],
+  Mage: ['Alchemy', 'Alteration', 'Conjuration', 'Destruction', 'Illusion', 'Mysticism', 'Restoration'],
+  Spellsword: ['Alteration', 'Armorer', 'Blade', 'Destruction', 'Heavy Armor', 'Restoration', 'Block'],
+  Nightblade: ['Acrobatics', 'Alteration', 'Athletics', 'Blade', 'Destruction', 'Illusion', 'Mysticism'],
+}
+const skillIconName = (name: string) =>
+  name === 'Hand to Hand' ? 'HandToHand' : name.replaceAll(' ', '')
+export const skillIcon = (name: string) =>
+  'https://en.uesp.net/wiki/Special:FilePath/OB-icon-skill-' +
+  encodeURIComponent(skillIconName(name)) +
+  '.png'
+export const skillPerks: Record<string, string[]> = {
+  Acrobatics: ['Attack while jumping or falling', 'Dodge and roll abilities', '50% less fatigue loss when jumping', 'Water jumping'],
+  Alchemy: ['Use only 1 effect', 'Use 2 effects', 'Use 3 effects', 'Use 4 effects', 'Create single-ingredient potions'],
+  Alteration: ['Cast Novice spells', 'Cast Apprentice spells', 'Cast Journeyman spells', 'Cast Expert spells', 'Cast Master spells'],
+  Armorer: ['Hammers last twice as long', 'Repair magic items', 'Repair to 125% condition', 'One hammer lasts forever'],
+  Athletics: ['Regenerate fatigue 25% faster when running', 'Regenerate fatigue 50% faster when running', 'Regenerate fatigue 75% faster when running', 'No running penalty to fatigue regeneration'],
+  Blade: ['Basic power attack', 'Standing power attack', 'Side power attacks; chance to disarm', 'Backwards power attack; chance of knockdown', 'Forwards power attack; chance of paralysis'],
+  Block: ['No fatigue loss when blocking', 'Weapons and shields are not damaged; enemies may recoil'],
+  Blunt: ['Basic power attack', 'Standing power attack', 'Side power attacks; chance to disarm', 'Backwards power attack; chance of knockdown', 'Forwards power attack; chance of paralysis'],
+  Conjuration: ['Cast Novice spells', 'Cast Apprentice spells', 'Cast Journeyman spells', 'Cast Expert spells', 'Cast Master spells'],
+  Destruction: ['Cast Novice spells', 'Cast Apprentice spells', 'Cast Journeyman spells', 'Cast Expert spells', 'Cast Master spells'],
+  'Hand to Hand': ['Basic power attack', 'Standing power attack', 'Side power attacks; chance to disarm and damage normal-weapon-immune creatures', 'Backwards power attack; chance of knockdown and blocking knockback', 'Forwards power attack; chance of paralysis, knockback and disarm when blocking'],
+  'Heavy Armor': ['Armor degrades at 150%', 'Armor degrades at 100%', 'Armor degrades at 50%', 'Armor encumbers only 50%', 'Armor does not affect encumbrance'],
+  Illusion: ['Cast Novice spells', 'Cast Apprentice spells', 'Cast Journeyman spells', 'Cast Expert spells', 'Cast Master spells'],
+  'Light Armor': ['Armor degrades at 150%', 'Armor degrades at 100%', 'Armor degrades at 50%', 'Armor does not affect encumbrance', 'Armor rating increases 50% when wearing only light armor'],
+  Marksman: ['No fatigue loss when drawing a bow', 'Zoom ability', 'Chance of knockdown', 'Chance of paralysis'],
+  Mercantile: ['Prices are not reduced for damaged items', 'Merchants buy anything', 'Invest in a shop to increase its gold by 500', 'Merchants have 500 more gold; buy and sell at base cost'],
+  Mysticism: ['Cast Novice spells', 'Cast Apprentice spells', 'Cast Journeyman spells', 'Cast Expert spells', 'Cast Master spells'],
+  Restoration: ['Cast Novice spells', 'Cast Apprentice spells', 'Cast Journeyman spells', 'Cast Expert spells', 'Cast Master spells'],
+  Security: ['Up to 4 tumblers fall on a mis-pick', 'Up to 3 tumblers fall on a mis-pick', 'Up to 2 tumblers fall on a mis-pick', 'Only 1 tumbler falls on a mis-pick', 'No tumblers fall on a mis-pick'],
+  Sneak: ['Sneak attacks deal 4× melee or 2× ranged damage', 'Sneak attacks deal 6× melee or 3× ranged damage', 'No footwear sneak penalty', 'No running sneak penalty', 'Armor rating is ignored for sneak attacks'],
+  Speechcraft: ['One free wheel rotation', 'Disposition falls 50% slower', 'Hate It loss drops from 150% to 100%', 'Bribes cost half as much'],
+}
+const weaponSkills = new Set(['Blade', 'Blunt', 'Hand to Hand', 'Marksman'])
+export function ArtifactTracker() {
+  const { cid } = useAtlas()
+  const storageKey = 'atlas-artifacts-v1-' + cid
+  const [checked, setChecked] = useState<Record<string, boolean>>(() => {
+    try { return JSON.parse(localStorage.getItem(storageKey) || '{}') } catch { return {} }
+  })
+  useEffect(() => {
+    try { setChecked(JSON.parse(localStorage.getItem(storageKey) || '{}')) } catch { setChecked({}) }
+  }, [storageKey])
+  const toggle = (id: string) => setChecked((old) => {
+    const next = { ...old, [id]: !old[id] }
+    localStorage.setItem(storageKey, JSON.stringify(next))
+    return next
+  })
+  const count = artifacts.filter(([, id]) => checked[id]).length
+  return <section className="artifactTracker" aria-label="Artifact tracker">
+    <div className="artifactHeading"><div><span className="eyebrow">Unique collection</span><h2>Artifact tracker</h2></div><strong>{count} / {artifacts.length}</strong></div>
+    <p>Track the fifteen classic artifacts and open each exact FormID in the Item guide.</p>
+    <div className="artifactGrid">{artifacts.map(([name, id, category, editor]) => <label className={checked[id] ? 'artifactCard checked' : 'artifactCard'} key={id}>
+      <input type="checkbox" checked={!!checked[id]} onChange={() => toggle(id)} aria-label={'Mark ' + name + ' collected'} />
+      <span><a href={'#items/' + encodeURIComponent(id)}><img className="artifactImage" src={artifactArt(name)} alt={name + ' artwork'} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = api + 'art/icon/' + id }} /><strong>{name}</strong><small>{category} · {editor}</small><code>{id}</code></a></span>
+    </label>)}</div>
+  </section>
+}
 
-function Reserves({ s }: { s: Row }) {
+export function Reserves({ s, journal = false }: { s: Row; journal?: boolean }) {
   return (
-    <div className="saveVitals">
+    <div className={journal ? "saveVitals journalVitals" : "saveVitals"}>
       {(
         [
           ['Health', Heart, '#f6907f'],
@@ -47,21 +108,47 @@ function Reserves({ s }: { s: Row }) {
   )
 }
 
-export function JournalStats() {
+export function JournalStats({ skills = false }: { skills?: boolean }) {
   const { summary } = useAtlas()
   const { character: c, groups, cleared } = summary
   const s = c.steam
   return (
     <>
-      {s && (
+      {skills && !s && <p>Sync a Classic save to see your character’s skills and stats.</p>}
+      {skills && s && (
         <div className="saveReadout">
-          <Reserves s={s} />
+          <div className="characterNumbers" aria-label="Current character stats">
+            {[
+              ['Level', s.level],
+              ['Strength', s.strength],
+              ['Health', s.health],
+              ['Magicka', s.magicka],
+              ['Stamina', s.stamina],
+              ['Luck', s.magic?.luck],
+            ].map(([label, value]) => (
+              <span key={String(label)}><small>{label}</small><b>{value ?? '—'}</b></span>
+            ))}
+          </div>
+          {s.magic?.skills && (
+            <div className="characterSkills" aria-label="Current skills">
+              {(() => {
+                const all = Object.entries(s.magic.skills) as [string, number][]
+                const classKey = Object.keys(majorByClass).find((key) => key.toLowerCase() === String(c.job || '').trim().toLowerCase())
+                const knownMajor = (s.majorSkills || (classKey ? majorByClass[classKey] : []) || []).filter((name: string) => s.magic.skills[name] != null)
+                const knownMinor = (s.minorSkills || []).filter((name: string) => s.magic.skills[name] != null && !knownMajor.includes(name))
+                const grouped = [...knownMajor, ...knownMinor]
+                const rest = all.filter(([name]) => !grouped.includes(name)).map(([name]) => name)
+                const render = (title: string, names: string[]) => names.length ? <section className="skillGroup" key={title}><h4>{title}</h4><div>{names.map(name => <span className="skillBadge" key={name}><img className="skillEmblem" src={skillIcon(name)} alt={name + ' skill emblem'} /><a className="skillLink" href={'#skills/' + encodeURIComponent(name)}>{name}</a><b>{s.magic.skills[name]}</b><em className="skillRole">{weaponSkills.has(name) ? 'Weapon skill' : 'Skill perks'}</em><a className="skillDetail" href={'#skills/' + encodeURIComponent(name)}>View perks →</a></span>)}</div></section> : null
+                return <>{render(knownMajor.length ? 'Major skills' : 'Current skills', knownMajor.length ? knownMajor : rest)}{!!knownMajor.length && render('Minor skills', knownMinor.length ? [...knownMinor, ...rest] : rest)}</>
+              })()}
+            </div>
+          )}
           <small>
             Classic · Level {s.level} base stats · {when(s.saved)}
           </small>
         </div>
       )}
-      <details className="saveLines">
+      {!skills && <details className="saveLines" open>
         <summary>
           <ChevronDown size={16} />
           Questlines <span>·</span> {cleared}{' '}
@@ -73,18 +160,16 @@ export function JournalStats() {
             const g = groups.quests?.find((v: Row) => v.name === line)
             return (
               g && (
-                <a key={line} href={'#quests/' + encodeURIComponent(line)}>
-                  <span>{line}</span>
-                  <small>
-                    {g.done} / {g.total}
-                  </small>
+                <a key={line} href={'#quests/' + encodeURIComponent(line)} className="saveQuestline">
+                  <JournalImage name={line} />
+                  <span><strong>{line}</strong><small>{g.done} / {g.total}</small><Meter n={g.done} d={g.total} /></span>
                   <b>{percent(g.done, g.total)}</b>
                 </a>
               )
             )
           })}
         </div>
-      </details>
+      </details>}
     </>
   )
 }
@@ -97,11 +182,12 @@ export function SteamButton() {
     <>
       <button
         type="button"
-        className="soft steamTrigger"
+        className="steamTrigger"
         onClick={() => setShow(true)}
       >
-        <RefreshCw size={15} />
-        Steam sync
+        <span className="steamOrb"><CloudDownload size={18} /></span>
+        <span className="steamButtonText"><strong>Sync from Steam</strong><small>Classic save</small></span>
+        <RefreshCw className="steamRefresh" size={14} />
       </button>
       {show && (
         <SteamDialog key={summary.character.id} close={() => setShow(false)} />
@@ -232,6 +318,17 @@ function SteamDialog({ close }: { close: () => void }) {
             </div>
             <small>Saved {when(s.saved)}</small>
             <Reserves s={s} />
+            {s.magic && (
+              <details>
+                <summary>Magic skills · {s.magic.spells?.length ?? 'Unknown'} known records</summary>
+                <p>Luck {s.magic.luck ?? 'unknown'}. Base skills are used for spell cost estimates.</p>
+                <div className="line wrap">
+                  {['Alteration', 'Conjuration', 'Destruction', 'Illusion', 'Mysticism', 'Restoration'].map((name) => (
+                    <span key={name}>{name} · {s.magic.skills?.[name] ?? '—'}</span>
+                  ))}
+                </div>
+              </details>
+            )}
             <p>
               Base maximums at level {s.level} exclude equipment and temporary
               effects. Stamina is called Fatigue in Classic.

@@ -86,14 +86,14 @@ def permitted(method, path):
     if method in ("GET", "HEAD"):
         if not path.startswith("/api/"):
             return True
-        return bool(
-            re.fullmatch(
-                r"/api/v1/(?:health|catalog/manifest|reference/(?:index|equipment|fieldbook|directory|spells|roads|places/[^/]+)|"
-                r"characters(?:/[0-9a-f]{32}/summary)?|search|maps/[^/]+/markers|"
-                r"(?:quests|items|locations|people)(?:/[^/]+(?:/detail)?)?|art/.+)",
-                path,
-            )
-        )
+        # Pairing authenticates the browser and limits it to the trusted LAN.
+        # Keep map/catalog reads forward-compatible after a local rebuild, but
+        # never expose host-only backups, imports, exports, or sharing controls.
+        if re.search(r"/(?:backups|sharing|wallpapers|imports|report)(?:/|$)", path):
+            return False
+        if path.endswith("/export.csv"):
+            return False
+        return path.startswith("/api/v1/")
     if method == "POST":
         return path == "/api/v1/characters"
     if method == "PATCH":
