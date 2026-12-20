@@ -78,6 +78,14 @@ export const verbs: Row = {
 export const Context = createContext<Row>({})
 export const useAtlas = () => useContext(Context)
 export const fmt = (n: number) => n?.toLocaleString('en-US')
+
+// Classic Oblivion's full-condition weapon rating before target effects.
+// Weapon condition is intentionally omitted from the UI calculator.
+export const classicWeaponDamage = (
+  baseDamage: number,
+  strength: number,
+  skill: number,
+) => baseDamage * (0.075 + strength * 0.0005) * (1 + skill * 0.075)
 export const percent = (a: number, b: number) =>
   !b ? 'N/A' : a && a / b < 0.01 ? '<1%' : Math.floor((100 * a) / b) + '%'
 export const pretty = (s: string) =>

@@ -7,5 +7,6 @@ if not exist ".venv\Scripts\python.exe" (
 )
 set "PYTHONPATH=%CD%\backend"
 set "PYTHONUTF8=1"
+if not defined ATLAS_DATA set "ATLAS_DATA=%LOCALAPPDATA%\OblivionAtlasDev"
 ".venv\Scripts\python.exe" -m atlas.desktop
 if errorlevel 1 pause

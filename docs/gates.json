@@ -65,7 +65,7 @@
   {
     "id": "G09",
     "status": "passed",
-    "evidence": "173 matching classic EditorIDs in six equipment sections from Prima pp. 57\u201359. 5,391 total reference entries. Tested filtering, stat sorting, selecting a tier, comparison at desktop and phone widths and removal of inventory controls.",
+    "evidence": "173 matching classic EditorIDs in six equipment sections from Prima pp. 57–59. 5,391 total reference entries. Tested filtering, stat sorting, selecting a tier, comparison at desktop and phone widths and removal of inventory controls.",
     "title": "Interactive item guide",
     "checkpoint": null
   },
@@ -107,7 +107,7 @@
   {
     "id": "G15",
     "status": "passed",
-    "evidence": "16 backend tests and two frontend tests passed with a local classic catalog. Two separate PCs confirmed updates in both directions on a home network. The optional firewall rule remains untested. V1.1 passed 23 backend tests, 3 frontend tests and two Edge workflows. The host-only checks cover profile deletion, local verification and audit download. A physical second PC has not been retested for this update. The story and loot update passed 37 Python tests, 3 frontend unit tests and all 7 Edge scenarios on a disposable journal. A first-run global search timeout did not recur on the full rerun. Independently verified the downloaded report\u2019s 1,571 summary hashes and 1,166 status hashes.",
+    "evidence": "16 backend tests and two frontend tests passed with a local classic catalog. Two separate PCs confirmed updates in both directions on a home network. The optional firewall rule remains untested. V1.1 passed 23 backend tests, 3 frontend tests and two Edge workflows. The host-only checks cover profile deletion, local verification and audit download. A physical second PC has not been retested for this update. The story and loot update passed 37 Python tests, 3 frontend unit tests and all 7 Edge scenarios on a disposable journal. A first-run global search timeout did not recur on the full rerun. Independently verified the downloaded report’s 1,571 summary hashes and 1,166 status hashes.",
     "title": "Reliability and local security",
     "checkpoint": null
   },
@@ -145,5 +145,117 @@
     "status": "passed",
     "checkpoint": null,
     "evidence": "Classic local build, 447 place pages, 900 person links and 283 quest-to-place links. No missing titles across seven pinned UESP indexes (buildings, homes, guild halls, inns, settlements, chapels and stables). 391 specific photos, 441 UESP article/section matches, 363 Prima references including 270 numbered entries. Rehashed local guide, archive, linked pages, media and all place records. 423 overlaps on 201 pages include 205 person names, 172 quest names, 27 training skills and 19 lodging details. Name overlap and checksums do not verify every fact. Tested Anvil key and return, Mystic Emporium and Calindil, Wawnet Inn, Flowing Bowl, Odiil Farm, global search and quest-to-building links. 11 browser tests and three frontend unit tests pass, plus TypeScript, Vite and Ruff on the three guide modules."
+  },
+  {
+    "id": "G21",
+    "title": "Classic spell costs and save synchronization",
+    "status": "pending",
+    "checkpoint": null,
+    "evidence": "Synthetic tests cover effect costs, mixed schools, Luck, fixed costs, availability and save parsing. Recent local saves parsed base skills and known plugin references. Isolated development profiles synced successfully. Recorded base costs can differ from formula results. In-game comparison of scaled costs and complete review of scripted spell availability remain pending. See docs/SPELL_COSTS.md."
+  },
+  {
+    "id": "G22",
+    "title": "Localhost People layout, routines and dialogue evidence",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Development localhost only. Boxed introductions, Habits & character, service hours, timed routines and searchable dialogue. 1,166 profiles indexed, 1,123 with routines, 208 with source observations and 870 with directly attributed dialogue. 13,879 INFO records attributed from 20,313 scanned; 6,434 outside the conservative speaker rule. Ocheeva has reviewed summaries and six checked timed packages. All 1,166 profile file hashes, 1,143 original portrait hashes, 545 Prima page hashes and existing story checks for 1,166 people and 405 place notes pass. 14 Python tests, three frontend unit tests, two desktop/mobile browser tests, TypeScript and Vite build pass. Scope excludes complete dialogue-engine evaluation and individual editorial review of every profile. Private audit at .local/people-life-audit.json. See docs/PEOPLE_LIFE.md."
+  },
+  {
+    "id": "G23",
+    "title": "Localhost Classic weapon damage calculator",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Development localhost only. Weapon detail dialogs use synced Strength and Blade, Blunt or Marksman skill values with the full-condition Classic rating formula: base damage × (0.075 + Strength × 0.0005) × (1 + skill × 0.075). Raw weapon Damage is labeled Base damage, and Weapon Health is omitted from visible weapon stats. Weapon merchants link to People profiles whose almanac buying category contains Weapons. Steam snapshots now accept Strength while older snapshots remain valid and prompt for a fresh sync. Iron Dagger browser check passed with no page errors. Full Python suite 50 passed and 5 skipped, frontend unit tests now 4 passed, TypeScript and Vite build passed. Source audit rechecked catalog evidence, 1,166 profiles, 1,143 portraits and 545 Prima pages. See docs/WEAPON_DAMAGE.md and .local/people-life-audit.json."
+  },
+  {
+    "id": "G24",
+    "title": "Localhost merchant and spell seller catalogs",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Development localhost only. People profiles show store categories, recorded inventory links and seller-attributed spell links. Item category links open the Item guide, exact inventory links open item detail dialogs and spell links open spell detail dialogs. Audit verifies the almanac checksum, 1,166 almanac profiles, 4,705 inventory-to-item links and 1,027 seller-to-spell links. Merchant and spell seller browser checks pass with no page errors. Broad categories remain labeled as categories and are not presented as guaranteed stock. See docs/MERCHANT_CATALOGS.md and .local/people-life-audit.json."
+  },
+  {
+    "id": "G25",
+    "title": "Localhost character-scaled armor ratings",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Development localhost only. Armor list and detail views show character-scaled My armor using synced Light Armor or Heavy Armor skill, while current-level filtering remains available. Raw base armor remains available in details. Condition and shield bonuses are excluded. TypeScript, four frontend tests and an Armor browser check pass. See docs/ARMOR_RATING.md."
+  },
+  {
+    "id": "G26",
+    "title": "Localhost routine location links",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Development localhost only. People daily routine place names link to matching local city/place pages, with a mapped person home or workplace fallback for room-level entries without a dedicated page. Ocheeva browser check shows all seven routine place entries linked to the Dark Brotherhood Sanctuary page. TypeScript and frontend tests pass. See docs/PEOPLE_LIFE.md."
+  },
+  {
+    "id": "G27",
+    "title": "Localhost character journal presentation",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Development localhost only. Overview questlines render with journal emblems, completion bars and percentages in a responsive grid. Synced Classic stats show numeric level, reserves, Strength/Luck when available and current skills. Skill cards use matching 22x22 UESP OB-icon-skill emblems and Battlemage major skills precede minor skills. Steam sync is available from both the overview hero and Character page. Browser checks show 12 questline emblems, 21 loaded skill emblems, current skills and both sync buttons; TypeScript and four frontend tests pass. See docs/CHARACTER_JOURNAL.md."
+  },
+  {
+    "id": "G28",
+    "title": "Localhost artifact tracker",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Development localhost only. Main overview has a 15-artifact checklist with exact classic class/FormID identifiers and links to item detail dialogs. Collection checks persist in local browser storage without touching production or GitHub. Browser checks show all 15 cards, the 00000193 Azura's Star link opens the exact item dialog, and no page errors occur. See docs/CHARACTER_JOURNAL.md."
+  },
+  {
+    "id": "G29",
+    "title": "Localhost artifact and creature artwork",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Development localhost only. Artifact cards use high-resolution UESP Oblivion item artwork with local icon fallback. Creature cards use UESP/Prima photo filenames with local actor-icon fallback and centered contain framing. Browser checks load all 15 artifact artworks, show 12 visible creature artworks without blank placeholders, and report no page errors. See docs/ARTWORK.md."
+  },
+  {
+    "id": "G30",
+    "title": "Localhost artifact and skill detail pages",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Development localhost only. Artifact item dialogs show UESP artwork, gameplay blurbs and lore while retaining exact catalog facts. Skill names open dedicated local pages with official emblems and Novice/Apprentice/Journeyman/Expert/Master perk columns. Browser checks verify Azura's Star detail artwork and the Alchemy skill page; TypeScript and four frontend tests pass. See docs/CHARACTER_JOURNAL.md."
+  },
+  {
+    "id": "G31",
+    "title": "Localhost playthrough dashboard",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Isolated local development checkout only. Compact identity banner and separate Questlines, Skills, Artifacts, Field notes and Recent views. Notes edit inline in their existing card. Overview does not restore old scroll offsets. Parchment/brass scrollbar styles. TypeScript check, Vite build and all five frontend tests passed, including inline note editing and preservation of adjacent entries. Browser inspected dashboard, skill and artifact layouts with sandbox DEMO character. No production activation or GitHub publication. This verifies UI behavior, not source-data completeness."
+  },
+  {
+    "id": "G32",
+    "title": "Localhost detailed Cyrodiil map",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Local development only. UESP live raster tiles use its published Cyrodiil worldspace extent and level scheme; a zoom 6 tile contains the published northern grid coordinate and adjacent tile bounds meet exactly. Browser viewed Kvatch at close zoom: roads, rocks and ruin approaches rendered without a second road trace; the game grid and location marker were visible over the imagery. Targeted tile-bound test, TypeScript check and Vite build passed. Map manifest 0.6.0 hashes UespTiles.ts with the map UI. The paired listener is on port 8768, but a second-PC visual check after this update is still pending. UESP imagery requires network access and is not bundled."
+  },
+  {
+    "id": "G33",
+    "title": "Localhost map architecture audit",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Development localhost only. Gate 00 source audit and browser baseline are documented in docs/MAP_REFACTOR_AUDIT.md. The probe recorded cold and warm navigation timing, resource origins and counts, frame intervals, long tasks, DOM nodes, marker count, image overlays, image completion and Chromium heap samples. Baseline Cyrodiil detailed view created 345 marker elements for 338 results and terrain immediately queued 16 terrain images. No performance improvement is claimed by this audit."
+  },
+  {
+    "id": "G34",
+    "title": "Localhost map layer and marker refactor",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Development branch refactor/map-engine. MapLayers.ts installs deterministic panes for base map, terrain, geography, exploration, roads, active routes, markers, clusters, labels, player, selection and popups. UESP cleanup guards stale callbacks. Marker and terrain layers retain stable records, cull outside the viewport and remove owned layers on cleanup. Baseline and after measurements are documented in docs/MAP_REFACTOR_AUDIT.md. The initial detailed view fell from 345 to 20 marker elements and from 1,004 to 361 DOM nodes. Terrain fell from 16 immediate image requests to one viewport tile in the tested regional view. TypeScript, targeted player-heading and UESP tile tests, Vite build and the immutable map-0.8.2 snapshot passed."
+  },
+  {
+    "id": "G35",
+    "title": "Paired People routines parity",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Development localhost and paired-read path. The paired HTTP browser could not use crypto.subtle while PersonLife attempted a direct static profile read, so daily activity stopped before rendering. PersonLife now reads through /api/v1/reference/personality/{filename}; the backend validates the content SHA-256 against the filename before serving it, and browser-side verification remains enabled when available. The known Danus Artellian profile returned HTTP 200 with no-store and 7,103 bytes, an intentionally wrong hash returned the checksum mismatch response, and the primary People page rendered Daily routine with timed activities and no browser errors after the build refresh. Manifest map_version 0.8.2 currently exposes matching build_checksum 27e0d6bb7c9a01336c3855aa1c43aa809bed26da248a6e62f7f2e7f47f96bf62 and people_routines_checksum 8c4ebbd014cff8c7f5b334684fdee6e09e5a7583e4984a0a4f1560ff93ae3019 for both clients."
+  },
+  {
+    "id": "G36",
+    "title": "Localhost and paired creature artwork",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Development localhost and paired-read path. Creature photo filenames now resolve through the same-origin /api/v1/art/creature/{filename} endpoint, which validates the catalog filename shape and proxies only the named UESP image as JPEG/PNG/WebP. This avoids the previous CSP and broken icon fallback that left all cards on the placeholder. Browser verification loaded high-resolution Ancient Ghost, Auroran, Baliwog, Bay Horse, Black Bear and Black Horse images (natural dimensions 600–1400px); lazy cards load as they enter the viewport. TypeScript, Vite and all 8 frontend tests passed."
   }
 ]

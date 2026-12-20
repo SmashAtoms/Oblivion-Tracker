@@ -24,6 +24,12 @@ class Model(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+class MagicSnapshot(Model):
+    skills: dict[str, Annotated[int, Field(ge=0, le=255)]] | None = None
+    luck: Annotated[int, Field(ge=0, le=255)] | None = None
+    spells: list[Annotated[str, StringConstraints(pattern=r"^classic:[a-z0-9_. -]+:[0-9A-F]{6}$")]] | None = Field(default=None, max_length=10000)
+
+
 class SteamSnapshot(Model):
     name: str = Field(min_length=1, max_length=128)
     level: int = Field(ge=1, le=9999)
@@ -36,6 +42,10 @@ class SteamSnapshot(Model):
     explored: Quantity | None
     saved: str = Field(max_length=48)
     checksum: str = Field(pattern="^[0-9a-f]{64}$")
+    # Classic weapon damage needs the current Strength attribute. Older syncs
+    # may omit it and are shown as needing a fresh sync in the weapon guide.
+    strength: int | None = Field(default=None, ge=0, le=255)
+    magic: MagicSnapshot | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class Profile(Model):

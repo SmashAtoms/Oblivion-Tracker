@@ -14,6 +14,8 @@ data/
 .env
 tools/**/bin/
 tools/**/obj/
+desktop/**/bin/
+desktop/**/obj/
 playwright-report/
 test-results/
 .local/
@@ -52,3 +54,5 @@ atlas-*.json
 .vscode/
 .DS_Store
 Thumbs.db
+
+/frontend/public/atlas-personality/

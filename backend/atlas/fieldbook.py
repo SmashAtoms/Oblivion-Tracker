@@ -14,6 +14,8 @@ from .steam import check_sources, safe, subrecords
 from .tes4 import payload, string, u32, identity
 from .wiki import key, SOURCES, PLACES, TOMB, TIPS
 from .reading import SKILLS
+from .magic import effect_base, player_source, spell_cost
+from math import floor
 
 router = APIRouter()
 lock = threading.Lock()
@@ -266,7 +268,7 @@ def magic(records, texts):
                     "<4s5I", v
                 )
                 code = string(code)
-                label, school, img, unit = effects.get(code, (code, "", None, 0))
+                label, school, img, unit = effects.get(code, (code, "", None, None))
                 if code.endswith("AT") and actor < 8:
                     label = label.replace(
                         "Attribute",
@@ -283,14 +285,8 @@ def magic(records, texts):
                     )
                 if code.endswith("SK") and 12 <= actor < 33:
                     label = label.replace("Skill", SKILLS[actor - 12])
-                # Relative effect weight for mixed schools. Do not claim the calculated casting cost.
-                weight = (
-                    unit
-                    * max(amount, 1) ** 1.28
-                    * max(1, seconds)
-                    * max(10, area)
-                    * (1.5 if target == 2 else 1)
-                )
+                target_name = ["Self", "Touch", "Target"][target] if target < 3 else "Other"
+                weight = effect_base(unit, amount, seconds, area, target_name) if unit is not None else None
                 rows.append(
                     dict(
                         code=code,
@@ -300,9 +296,8 @@ def magic(records, texts):
                         amount=amount,
                         area=area,
                         seconds=seconds,
-                        target=["Self", "Touch", "Target"][target]
-                        if target < 3
-                        else "Other",
+                        target=target_name,
+                        baseCost=weight,
                         weight=weight,
                     )
                 )
@@ -310,15 +305,13 @@ def magic(records, texts):
                 rows[-1]["school"] = SCHOOLS[u32(v[4:8])]
             elif t == b"FULL" and rows and rows[-1]["code"] == "SEFF":
                 rows[-1]["name"] = string(v)
-        major = max(rows, key=lambda a: a["weight"], default={})
+        major = max(rows, key=lambda a: a["weight"] or 0, default={})
         for r in rows:
             del r["weight"]
         rank = RANKS[level] if level < 5 else None
         hit = guide.get(key(name)) if typ == 0 else None
         school = major.get("school", "")
         mixed = len(set(a["school"] for a in rows)) > 1
-        if mixed and hit and ed.startswith("Standard"):
-            school = hit[3]
         checked = bool(
             hit
             and hit[1] == rank
@@ -330,11 +323,14 @@ def magic(records, texts):
                 editor=ed,
                 name=name or ed or id,
                 standard=ed.startswith("Standard") and typ == 0,
+                playerSource=player_source(ed, name, typ, vendors[id], bits),
                 kind=["Spell", "Disease", "Power", "Lesser power", "Ability", "Poison"][
                     typ
                 ],
                 cost=cost,
                 auto=not bits & 1,
+                calculatedBase=sum(max(1, floor(e["baseCost"])) for e in rows)
+                if not bits & 1 and rows and all(e["baseCost"] is not None for e in rows) else None,
                 rank=rank,
                 school=school,
                 mixed=mixed,
@@ -867,6 +863,7 @@ def assemble(folder, path):
         review=sum(not c["match"] for x in rows for c in x["checks"]),
         magic=len(spells),
         standard=sum(s["standard"] for s in spells),
+        playerSpells=sum(bool(s["playerSource"]) for s in spells),
         spellRows=len(table),
         spellMatches=sum(s["checked"] for s in spells),
         spellNames=sum(bool(s["guide"]) for s in spells),
@@ -949,6 +946,7 @@ def fieldbook():
                     folder.name,
                     sha(Path(__file__)),
                     sha(Path(__file__).with_name("wiki.py")),
+                    sha(Path(__file__).with_name("magic.py")),
                     EXPECTED if path else None,
                 ]
             )
@@ -985,6 +983,16 @@ def audit():
 @router.get("/reference/spells")
 def spells():
     return fieldbook()["spells"]
+
+
+@router.get("/characters/{cid}/spell-costs")
+def character_spell_costs(cid: str):
+    from .progress import connection, profile
+
+    with connection() as db:
+        magic = profile(db, cid).get("steam", {}).get("magic") or {}
+    skills, luck = magic.get("skills"), magic.get("luck")
+    return {s["id"]: spell_cost(s, skills, luck) for s in fieldbook()["spells"]}
 
 
 @router.get("/reference/directory")

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PersonLife, LifeEvidence } from './PersonLife'
 import {
   ArrowUpRight,
   ChevronLeft,
@@ -274,7 +275,7 @@ function ProfileLoadout({ extra, mankar }: { extra: Row; mankar: boolean }) {
                     ))}
                     <a
                       className="link"
-                      href={'#spells/' + encodeURIComponent(s.id)}
+                      href={'#magic-reference/' + encodeURIComponent(s.id)}
                     >
                       Open spell guide <ChevronRight size={14} />
                     </a>
@@ -288,6 +289,93 @@ function ProfileLoadout({ extra, mankar }: { extra: Row; mankar: boolean }) {
         </div>
       )}
     </div>
+  )
+}
+
+const storeCategoryLinks: Record<string, [string, string]> = {
+  Weapons: ['Weapons', 'Weapons'],
+  Armor: ['Armor', 'Armor'],
+  Clothing: ['Armor', 'Clothing'],
+  Ammunition: ['Weapons', 'Arrows'],
+  Books: ['Books', 'Books'],
+  Ingredients: ['Alchemy', 'Ingredients'],
+  Potions: ['Alchemy', 'Potions'],
+  Apparatus: ['Alchemy', 'Apparatus'],
+}
+
+function StoreCatalog({ p, extra }: { p: Row; extra: Row }) {
+  const { data: spells, error } = query('reference/spells')
+  const facts = extra.facts || {}
+  const categories = String(facts.sells || '')
+    .split(/\s*[·,]\s*/)
+    .map((v) => v.replace(/^sells\s+/i, '').trim())
+    .filter(Boolean)
+  const known = new Set<string>(extra.spells?.map((s: Row) => s.id) || [])
+  const soldSpells = (spells || []).filter((s: Row) =>
+    s.vendors?.some((name: string) => name.toLowerCase() === p.name.toLowerCase()),
+  )
+  const stock = (extra.equipment || []) as Row[]
+  const hasStore = categories.length || soldSpells.length || stock.length || p.services.includes('Merchant') || p.services.includes('Sells spells')
+  if (!hasStore) return null
+  const uniqueCategories = Array.from(new Set(categories))
+  return (
+    <section className="storeCatalog" aria-label={p.name + ' store catalog'}>
+      <div className="storeHeading">
+        <div>
+          <span className="eyebrow">Plan your visit</span>
+          <h2>{facts.store || 'Store catalog'}</h2>
+        </div>
+        <span className="storeKind">{p.services.includes('Sells spells') ? 'Spell seller' : 'Merchant'}</span>
+      </div>
+      {uniqueCategories.length > 0 && (
+        <>
+          <h3>Store categories</h3>
+          <div className="storeCategoryLinks">
+            {uniqueCategories.map((category) => {
+              const link = storeCategoryLinks[category]
+              return link ? (
+                <a key={category} href={'#items/' + encodeURIComponent(link[0])}>
+                  <strong>{category}</strong><small>Open {link[1].toLowerCase()} in the Item guide</small>
+                </a>
+              ) : (
+                <span key={category}><strong>{category}</strong><small>Category recorded in the local guide</small></span>
+              )
+            })}
+          </div>
+        </>
+      )}
+      {stock.length > 0 && (
+        <>
+          <h3>Recorded inventory</h3>
+          <div className="storeItemLinks">
+            {stock.map((item: Row, i: number) => (
+              <a key={item.id + i} href={'#items/' + encodeURIComponent(item.id)}>
+                <strong>{item.name}</strong><small>{item.count > 1 ? '× ' + item.count + ' · ' : ''}Open item guide</small>
+              </a>
+            ))}
+          </div>
+        </>
+      )}
+      {p.services.includes('Sells spells') && (
+        <>
+          <h3>Spells sold here</h3>
+          {soldSpells.length ? (
+            <div className="storeItemLinks">
+              {soldSpells.slice(0, 24).map((spell: Row) => (
+                <a key={spell.id} href={'#spells/' + encodeURIComponent(spell.id)}>
+                  <strong>{spell.name}</strong><small>{[spell.school, spell.rank].filter(Boolean).join(' · ') || 'Open spell guide'}</small>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <p className="storeNote">The game records this person as a spell seller, but no directly attributed spell list is available in the current catalog.</p>
+          )}
+          {soldSpells.length > 24 && <small>{soldSpells.length - 24} more spells are available in the spell guide.</small>}
+        </>
+      )}
+      {known.size > 0 && !soldSpells.length && <p className="storeNote">Known abilities are shown under Items &amp; magic. They are not automatically treated as shop stock.</p>}
+      {error && <small className="storeNote">Spell catalog unavailable: {error.message}</small>}
+    </section>
   )
 }
 
@@ -428,31 +516,12 @@ function ProfilePage({ p }: { p: Row }) {
           </div>
           <div className="storySection" hidden={section !== 'Overview'}>
             {bio && (
-              <p className="profileLead">
-                <Names text={bio} skip={p.id} />
-              </p>
+              <section className="profileIntroduction"><span className="eyebrow">At a glance</span>
+                <p className="profileLead"><Names text={bio} skip={p.id} /></p>
+              </section>
             )}
-            {!!p.services.length && (
-              <div className="actorServices">
-                <h2>Services</h2>
-                <div className="line wrap">
-                  {p.services.map((s: string) =>
-                    s === 'Sells spells' ? (
-                      <a
-                        key={s}
-                        className="link"
-                        href={'#spells/' + encodeURIComponent(p.name)}
-                      >
-                        Sells spells <ChevronRight size={15} />
-                      </a>
-                    ) : (
-                      <span key={s}>{s}</span>
-                    ),
-                  )}
-                </div>
-                {p.hours && <p>{p.hours}</p>}
-              </div>
-            )}
+            {extra && <StoreCatalog p={p} extra={extra} />}
+            <PersonLife p={p} />
             {!!p.quests.length && (
               <div className="profileQuests">
                 <h2>
@@ -543,6 +612,7 @@ function ProfilePage({ p }: { p: Row }) {
                 <WikiLink title={p.title} label="Read the full UESP article" />
               )}
               <Checks p={p} />
+              <LifeEvidence p={p} />
             </div>
           )}
           {error && <small>{error.message}</small>}

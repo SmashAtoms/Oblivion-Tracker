@@ -16,7 +16,7 @@ Visit http://127.0.0.1:8765/. A conflict reports the occupied port. Use -Port 87
 
 Use only the command for the matching port. The stop file targets the Atlas instance registered in this data root. It never terminates a process by name. If a terminal closes abruptly and the next launch reports a port conflict, check the URL before relaunching.
 
-For Linux, the untested equivalents are sh scripts/setup.sh and sh scripts/start.sh. Use sh scripts/start.sh --stop to stop. Default data uses XDG_DATA_HOME/OblivionAtlas or ~/.local/share/OblivionAtlas. Windows uses %LOCALAPPDATA%\OblivionAtlas. Set ATLAS_DATA to a separate absolute folder before starting for a portable instance. Keep it outside Steam, the game and the source tree.
+For Linux, the untested equivalents are sh scripts/setup.sh and sh scripts/start.sh. Use sh scripts/start.sh --stop to stop. Source launchers now default to `OblivionAtlasDev` under XDG_DATA_HOME or `~/.local/share` on Linux and `%LOCALAPPDATA%` on Windows. Installed and portable Windows builds continue to use `%LOCALAPPDATA%\OblivionAtlas`, so existing journals remain available and development does not write to them by default. Set `ATLAS_DATA` to a separate absolute folder before starting for another instance. Keep it outside Steam, the game and the source tree. [Desktop build and update path](WINDOWS_DESKTOP.md) explains installer upgrades.
 
 ## CLI
 

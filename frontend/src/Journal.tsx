@@ -1,4 +1,5 @@
-import { Names, personHits, foldName } from './Directory'
+import { Names, personHits, foldName, supplement } from './Directory'
+import { useQuery } from '@tanstack/react-query'
 import { useBestiary } from './Bestiary'
 import { PlaceGuide } from './PlaceGuide'
 import { cities, useAlmanac } from './Almanac'
@@ -35,7 +36,9 @@ import {
   fmt,
   tabs,
   choose,
+  classicWeaponDamage,
 } from './data'
+import { artifactArt, artifactById } from './artifacts'
 export function Meter({ n, d }: { n: number; d: number }) {
   return (
     <div
@@ -247,57 +250,7 @@ export function Notes({
       lock(false)
     }
   }
-  return (
-    <div className="notes notebook">
-      {notes.map((n, i) => {
-        const row = readNote(n)
-        if (editing === i) return null
-        return (
-          <div key={i} className="noteLeaf">
-            <div className="line split">
-              <strong>
-                <Names text={row.title || 'Entry ' + (i + 1)} />
-              </strong>
-              {editing === null && (
-                <div className="line">
-                  <button className="link" onClick={() => begin(i)}>
-                    Edit
-                  </button>
-                  <button
-                    className="link"
-                    onClick={() => {
-                      remember(initial)
-                      ask(i)
-                    }}
-                  >
-                    Delete
-                  </button>
-                </div>
-              )}
-            </div>
-            <div className="noteBody">
-              <Names text={row.body} />
-            </div>
-            {deleting === i && (
-              <div className="line wrap">
-                <button className="soft" onClick={() => ask(null)}>
-                  Keep
-                </button>
-                <button
-                  className="soft"
-                  disabled={pending || base !== initial}
-                  onClick={() =>
-                    commit(notes.filter((_, j) => j !== i).join(separator))
-                  }
-                >
-                  Delete this note
-                </button>
-              </div>
-            )}
-          </div>
-        )
-      })}
-      {blank || editing !== null ? (
+  const composer = (
         <div className="compose">
           <input
             aria-label="Note title"
@@ -358,11 +311,59 @@ export function Notes({
             </button>
           </div>
         </div>
-      ) : (
-        <button className="soft addNote" onClick={() => begin(notes.length)}>
-          + Add note
-        </button>
-      )}
+  )
+  return (
+    <div className="notes notebook">
+      {notes.map((n, i) => {
+        const row = readNote(n)
+        if (editing === i) return <div key={i} className="noteLeaf editingNote">{composer}</div>
+        return (
+          <div key={i} className="noteLeaf">
+            <div className="line split">
+              <strong>
+                <Names text={row.title || 'Entry ' + (i + 1)} />
+              </strong>
+              {editing === null && (
+                <div className="line">
+                  <button className="link" onClick={() => begin(i)}>
+                    Edit
+                  </button>
+                  <button
+                    className="link"
+                    onClick={() => {
+                      remember(initial)
+                      ask(i)
+                    }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="noteBody">
+              <Names text={row.body} />
+            </div>
+            {deleting === i && (
+              <div className="line wrap">
+                <button className="soft" onClick={() => ask(null)}>
+                  Keep
+                </button>
+                <button
+                  className="soft"
+                  disabled={pending || base !== initial}
+                  onClick={() =>
+                    commit(notes.filter((_, j) => j !== i).join(separator))
+                  }
+                >
+                  Delete this note
+                </button>
+              </div>
+            )}
+          </div>
+        )
+      })}
+      {(blank || editing === notes.length) && composer}
+      {editing === null && !blank && <button className="soft addNote" onClick={() => begin(notes.length)}>+ Add note</button>}
       {error && <p role="alert">{error}</p>}
     </div>
   )
@@ -859,24 +860,70 @@ function Facts({ info }: { info: Row }) {
   )
 }
 function ItemFacts({ r }: { r: Row }) {
-  const { summary } = useAtlas()
+  const { summary, manifest, directory } = useAtlas()
   const tiers: Row[] = r.variants || [r]
   const heroLevel = Number(summary.character.level)
   const eligible = tiers.filter((t) => t.level <= heroLevel)
   const initial = eligible.at(-1) || tiers[0]
   const [chosen, chooseTier] = useState(initial.id)
   const current = tiers.find((t) => t.id === chosen) || initial
+  const artifact = artifactById(r.id)
   const cols = Array.from(
     new Set<string>(tiers.flatMap((t) => Object.keys(t.info))),
   ).filter(
-    (k) => !['Type', 'Enchantment', 'Effects', 'Effect codes'].includes(k),
+    (k) => !['Type', 'Enchantment', 'Effects', 'Effect codes'].includes(k) &&
+      !(r.sig === 'WEAP' && k === 'Health'),
   )
   const effects =
     current.info.Effects ||
     current.info['Effect codes'] ||
     current.info.Enchantment
+  const weapon = r.sig === 'WEAP'
+  const armor = r.sig === 'ARMO'
+  const weaponSkill = current.info.Type?.toLowerCase().includes('bow')
+    ? 'Marksman'
+    : current.info.Type?.toLowerCase().includes('blunt')
+      ? 'Blunt'
+      : 'Blade'
+  const steam = summary.character.steam
+  const skills = steam?.magic?.skills || {}
+  const strength = steam?.strength
+  const skill = skills[weaponSkill]
+  const baseDamage = Number(current.info.Damage)
+  const calculatedDamage =
+    weapon && strength != null && skill != null && Number.isFinite(baseDamage)
+      ? classicWeaponDamage(baseDamage, Number(strength), Number(skill))
+      : null
+  const armorSkill = current.info.Type?.toLowerCase().includes('heavy')
+    ? 'Heavy Armor'
+    : 'Light Armor'
+  const armorSkillValue = skills[armorSkill]
+  const baseArmor = Number(current.info.Armor)
+  const calculatedArmor =
+    armor && armorSkillValue != null && Number.isFinite(baseArmor)
+      ? baseArmor * (0.35 + Number(armorSkillValue) * 0.0065)
+      : null
+  const vendorGuide = useQuery<Row>({
+    queryKey: ['weapon-vendors', manifest.snapshot_id],
+    enabled: weapon,
+    queryFn: () => supplement('almanac', manifest.snapshot_id),
+    staleTime: Infinity,
+  }).data
+  const weaponVendors = weapon && vendorGuide
+    ? Object.entries<Row>(vendorGuide.profiles || {})
+        .filter(([, p]) => /\bWeapons\b/i.test(p.facts?.buys || ''))
+        .map(([id, p]) => ({ id, name: directory?.byId[id]?.name || p.name, store: p.facts?.store }))
+        .filter((p) => p.name)
+        .sort((a, b) => a.name.localeCompare(b.name))
+    : []
   return (
     <div className="itemEntry">
+      {artifact && (
+        <section className="artifactDetail" aria-label={artifact[0] + ' artifact lore'}>
+          <img src={artifactArt(artifact[0])} alt={artifact[0] + ' artwork'} />
+          <div><span className="eyebrow">Unique artifact · {artifact[3]}</span><h2>{artifact[0]}</h2><p>{artifact[4]}</p><h3>Lore</h3><p>{artifact[5]}</p></div>
+        </section>
+      )}
       <div className="itemSubhead">
         <h3>{current.info.Type || r.category}</h3>
         {r.variants && (
@@ -897,16 +944,72 @@ function ItemFacts({ r }: { r: Row }) {
       <div className="numericFacts">
         {cols.map((k) => (
           <div key={k}>
-            <small>{k}</small>
+            <small>{weapon && k === 'Damage' ? 'Base damage' : k}</small>
             <b>{current.info[k] ?? '—'}</b>
           </div>
         ))}
       </div>
+      {weapon && (
+        <section className="damageCalculator" aria-label="Weapon damage calculator">
+          <div className="itemSubhead">
+            <div>
+              <h3>Damage calculator</h3>
+              <small>Estimated hit from your synced Classic stats</small>
+            </div>
+            {calculatedDamage != null && <strong>{Math.round(calculatedDamage)} damage</strong>}
+          </div>
+          {calculatedDamage != null ? (
+            <div className="damageInputs">
+              <span>Base damage <b>{baseDamage}</b></span>
+              <span>{weaponSkill} <b>{skill}</b></span>
+              <span>Strength <b>{strength}</b></span>
+            </div>
+          ) : (
+            <p className="inlineNotice">Sync this character again from Steam to include Strength and calculate the weapon rating.</p>
+          )}
+          <small className="damageNote">Formula: base damage × (0.075 + Strength × 0.0005) × (1 + {weaponSkill} × 0.075). The game rounds this rating; weapon health is intentionally excluded.</small>
+        </section>
+      )}
+      {armor && (
+        <section className="damageCalculator" aria-label="Armor rating calculator">
+          <div className="itemSubhead">
+            <div>
+              <h3>Armor rating calculator</h3>
+              <small>Estimated rating from your synced Classic armor skill</small>
+            </div>
+            {calculatedArmor != null && <strong>{Math.round(calculatedArmor)} armor</strong>}
+          </div>
+          {calculatedArmor != null ? (
+            <div className="damageInputs">
+              <span>Base armor <b>{baseArmor}</b></span>
+              <span>{armorSkill} <b>{armorSkillValue}</b></span>
+              <span>Character level <b>{summary.character.level}</b></span>
+            </div>
+          ) : (
+            <p className="inlineNotice">Sync this character again from Steam to include {armorSkill} and calculate the armor rating.</p>
+          )}
+          <small className="damageNote">Formula: base armor × (0.35 + {armorSkill} × 0.0065). Condition and shield bonuses are intentionally excluded.</small>
+        </section>
+      )}
       {effects && (
         <div className="enchantNote">
           <h3>Effects</h3>
           {effects}
         </div>
+      )}
+      {weapon && !!weaponVendors.length && (
+        <section className="weaponVendors">
+          <h3>Weapon merchants</h3>
+          <p>People whose local guide records Weapons in their buying category.</p>
+          <div className="vendorLinks">
+            {weaponVendors.slice(0, 12).map((v) => (
+              <a key={v.id} href={'#people/' + encodeURIComponent(v.id)}>
+                <strong>{v.name}</strong><small>{v.store || 'Merchant'}</small>
+              </a>
+            ))}
+          </div>
+          {weaponVendors.length > 12 && <small>{weaponVendors.length - 12} more weapon merchants are in People.</small>}
+        </section>
       )}
       {r.variants && (
         <>

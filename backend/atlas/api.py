@@ -1,11 +1,14 @@
 from fastapi import FastAPI, Request
 from . import __version__
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import JSONResponse
-from .config import PROJECT
+from fastapi.responses import JSONResponse, FileResponse, Response
+from .config import PROJECT, sha
 from .sharing import sharing, denied
+from .map_manifest import manifest as map_manifest
 from typing import Literal
 import secrets, os, re
+from urllib.request import Request as UrlRequest, urlopen
+from urllib.parse import quote
 
 app = FastAPI(
     title="Oblivion Atlas", version=__version__, docs_url=None, redoc_url=None
@@ -51,7 +54,7 @@ async def guard(req: Request, call_next):
     r.headers.update(
         {
             "X-Content-Type-Options": "nosniff",
-            "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+            "Content-Security-Policy": "default-src 'self'; img-src 'self' data: https://maps.uesp.net https://en.uesp.net https://images.uesp.net; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
             "Referrer-Policy": "no-referrer",
         }
     )
@@ -80,6 +83,52 @@ def health(request: Request):
 @app.get(prefix + "/sharing")
 def sharing_status():
     return sharing.status()
+
+
+@app.get(prefix + "/maps/manifest")
+def maps_manifest():
+    return map_manifest()
+
+
+@app.get(prefix + "/reference/personality/{filename}")
+def personality_profile(filename: str):
+    """Serve a routine profile only when its content hash matches its filename.
+
+    Keeping this read on the authenticated API also makes the feature work on
+    the paired HTTP page, where browser Web Crypto is unavailable.
+    """
+    if not re.fullmatch(r"[a-f0-9]{64}\.json", filename):
+        return JSONResponse({"detail": "Invalid routine profile reference."}, 400)
+    path = PROJECT / "frontend" / "dist" / "atlas-personality" / filename
+    try:
+        if not path.is_file() or sha(path) != filename[:-5]:
+            return JSONResponse({"detail": "Routine profile checksum mismatch."}, 404)
+    except OSError:
+        return JSONResponse({"detail": "Routine profile unavailable."}, 404)
+    return FileResponse(path, media_type="application/json", headers={"Cache-Control": "private, no-store"})
+
+
+@app.get(prefix + "/art/creature/{filename}")
+def creature_art(filename: str):
+    """Proxy the catalog's named UESP creature photo through the local API.
+
+    The catalog stores only the verified UESP filename. Restricting the route
+    to that filename shape prevents arbitrary URL fetching while making the
+    same-origin image work on localhost and the paired HTTP browser.
+    """
+    if not re.fullmatch(r"(?:OB|SI)-creature-[A-Za-z0-9 _'()&.-]+\.jpg", filename):
+        return JSONResponse({"detail": "Invalid creature artwork reference."}, 400)
+    url = "https://en.uesp.net/wiki/Special:FilePath/" + quote(filename)
+    try:
+        request = UrlRequest(url, headers={"User-Agent": "OblivionAtlas/1.0 local artwork"})
+        with urlopen(request, timeout=20) as source:
+            data = source.read(8_000_000)
+            content_type = source.headers.get_content_type()
+    except Exception:
+        return JSONResponse({"detail": "Creature artwork unavailable."}, 404)
+    if content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        return JSONResponse({"detail": "Creature artwork is not an image."}, 415)
+    return Response(data, media_type=content_type, headers={"Cache-Control": "private, max-age=86400"})
 
 
 @app.post(prefix + "/sharing/{action}")
@@ -116,6 +165,10 @@ app.include_router(artwork, prefix=prefix)
 app.include_router(fieldbook, prefix=prefix)
 app.include_router(terrain, prefix=prefix)
 app.include_router(steam_sync, prefix=prefix)
+if os.getenv("ATLAS_TEST_MODE") == "1":
+    from .oate_live import router as oate_live
+
+    app.include_router(oate_live, prefix=prefix)
 app.include_router(router, prefix=prefix)
 app.mount(
     "/", StaticFiles(directory=PROJECT / "frontend/dist", html=True, check_dir=False)

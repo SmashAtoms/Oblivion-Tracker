@@ -9,7 +9,7 @@ import {
   Heart,
   ChevronRight,
 } from 'lucide-react'
-import { Row, useAtlas } from './data'
+import { api, Row, useAtlas } from './data'
 import { Names, foldName } from './Directory'
 import { BookButton } from './Guide'
 import { wikiUrl } from './Almanac'
@@ -33,8 +33,13 @@ const groups = [
   'Shivering Isles',
 ]
 function Photo({ r }: { r: Row }) {
-  return r.image ? (
-    <img loading="lazy" src={creaturePhoto(r)} alt={r.name} />
+  const [failed, setFailed] = useState(false)
+  const fallback = api + 'art/icon/' + r.actor?.id
+  return !failed ? (
+    <img loading="lazy" src={r.image || r.photo ? creaturePhoto(r) : fallback} alt={r.name} onError={(e) => {
+      if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback
+      else setFailed(true)
+    }} />
   ) : (
     <PawPrint />
   )
@@ -95,7 +100,7 @@ function SummonCard({ s, data, level }: { s: Row; data: Row; level: number }) {
       <div>
         <small>{s.kind === 'Spell' ? s.rank + ' · Conjuration' : s.kind}</small>
         <h3>
-          <a href={'#spells/' + encodeURIComponent(s.id)}>{s.name}</a>
+          <a href={(s.kind === 'Spell' ? '#spells/' : '#magic-reference/') + encodeURIComponent(s.id)}>{s.name}</a>
         </h3>
         <p className="summonNumbers">
           <b>

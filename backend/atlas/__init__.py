@@ -1,3 +1,7 @@
 """Local, read-only Oblivion companion."""
 
-__version__ = "2.0.0"
+from pathlib import Path
+
+__version__ = (Path(__file__).resolve().parents[2] / "VERSION").read_text(
+    encoding="ascii"
+).strip()

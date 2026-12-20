@@ -1,0 +1,45 @@
+/* Local playthrough dashboard */
+.hero:has(+ .dashboardStats) { min-height: 280px; }
+.hero:has(+ .dashboardStats) .bio { width: min(100%, 850px); padding: 28px 4%; }
+.hero:has(+ .dashboardStats) h1 { font-size: clamp(30px, 3.5vw, 52px); margin-block: 14px; }
+.journalVitals { max-width: 640px; margin: 18px 0 10px; }
+.saveStamp { display: block; opacity: .8; }
+.dashboardStats { margin-block: 20px; }
+.playDashboard { display: grid; grid-template-columns: minmax(0, 2.5fr) minmax(270px, 1fr); gap: 20px; align-items: start; }
+.dashboardPanel { min-width: 0; padding: 0; overflow: hidden; }
+.dashboardViews { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px; border-bottom: 1px solid #94703b; background: #251a10; }
+.dashboardViews button { padding: 10px 16px; color: #e9d6af; border: 1px solid #73552e; background: transparent; border-radius: 4px; }
+.dashboardViews button[aria-pressed=true] { background: #e4c785; color: #33210e; box-shadow: inset 0 0 0 1px #f4dfaa; }
+.dashboardViews button:focus-visible, .skillDetail:focus-visible { outline: 2px solid #f2cc73; outline-offset: 3px; }
+.dashboardBody { padding: 20px; min-height: 330px; }
+.dashboardBody .saveLines { margin: 0; }
+.dashboardBody .saveLines > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dashboardBody .saveLines summary { margin-bottom: 16px; }
+.dashboardBody .saveQuestline { padding: 12px; border: 1px solid #806039; background: #2c2117; border-radius: 3px; color: #efd9ae; }
+.dashboardBody .saveQuestline img { position: static; width: 38px; height: 42px; object-fit: contain; opacity: 1; }
+.dashboardBody .saveQuestline > span { grid-column: 2; }
+.dashboardBody .saveQuestline > b { grid-column: 3; }
+.dashboardBody .saveQuestline span { min-width: 0; }
+.dashboardBody .saveReadout { margin: 0; }
+.dashboardBody .skillGroup > div { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+.dashboardBody .skillBadge { padding: 12px; min-width: 0; }
+.skillDetail { display: block; grid-column: 1 / -1; font-size: 12px; margin-top: 6px; white-space: nowrap; }
+.dashboardBody .artifactTracker { margin: 0; padding: 0; border: 0; }
+.dashboardBody .artifactGrid { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+.dashboardBody .artifactCard code { display: none; }
+.dashboardBody .artifactImage { height: 100px; width: 100%; object-fit: contain; }
+.dashboardActive { max-height: 640px; overflow: auto; }
+.dashboardBody .notebook { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.notebook .noteLeaf { min-width: 0; }
+.notebook .noteBody { max-height: 220px; overflow: auto; overflow-wrap: anywhere; }
+.notebook .compose { min-width: 0; }
+.notebook .compose textarea { min-height: 160px; width: 100%; }
+.notebook .compose input { width: 100%; }
+.notebook .addNote { justify-self: start; }
+html, .dashboardActive, .noteBody { scrollbar-color: #ba9558 #24190e; scrollbar-width: auto; }
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-track { background: #24190e; border-inline: 1px solid #73552d; }
+::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #8c652e, #e8cc8d 45%, #b28b4e 85%); border: 3px solid #342413; border-radius: 9px; }
+::-webkit-scrollbar-thumb:hover { background: #e8cc8d; }
+@media (max-width: 1000px) { .playDashboard { grid-template-columns: 1fr; } .dashboardActive { max-height: 420px; } }
+@media (max-width: 600px) { .dashboardBody { padding: 14px; } .dashboardBody .saveLines > div, .dashboardBody .notebook { grid-template-columns: 1fr; } .dashboardViews button { flex: 1 1 auto; padding: 9px; } .hero:has(+ .dashboardStats) .bio { padding: 22px; } }

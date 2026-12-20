@@ -1,7 +1,16 @@
 import { Names } from './Directory'
 import { useState } from 'react'
 import { ArrowUpDown, Search, Scale, X, Star } from 'lucide-react'
-import { api, choose, fmt, param, query, Row, useAtlas } from './data'
+import {
+  api,
+  choose,
+  classicWeaponDamage,
+  fmt,
+  param,
+  query,
+  Row,
+  useAtlas,
+} from './data'
 import { Chips, Detail, Modal, useFilters } from './Journal'
 import { BookButton } from './Guide'
 import { Skin, Scene } from './Theme'
@@ -35,10 +44,10 @@ const guidePages: Record<string, number[]> = {
 }
 const columns: Record<string, string[]> = {
   Armor: ['Weight', 'Health', 'Value', 'Armor'],
-  Weapons: ['Weight', 'Value', 'Health', 'Speed', 'Reach', 'Damage'],
+  Weapons: ['Weight', 'Value', 'Speed', 'Reach', 'Damage'],
   Ammunition: ['Weight', 'Value', 'Damage'],
   Apparatus: ['Weight', 'Value', 'Quality'],
-  Bows: ['Weight', 'Value', 'Health', 'Damage'],
+  Bows: ['Weight', 'Value', 'Damage'],
 }
 const special = [
   'Light armor',
@@ -59,6 +68,29 @@ const fact = (r: Row, key: string) =>
         : key === 'Effects'
           ? r.info['Effect codes']
           : null))
+const characterWeaponDamage = (r: Row, summary: Row) => {
+  const base = Number(r.info?.Damage)
+  const strength = Number(summary.character?.steam?.strength)
+  const type = String(r.info?.Type || '').toLowerCase()
+  const skillName = type.includes('bow')
+    ? 'Marksman'
+    : type.includes('blunt')
+      ? 'Blunt'
+      : 'Blade'
+  const skill = Number(summary.character?.steam?.magic?.skills?.[skillName])
+  return Number.isFinite(base) && Number.isFinite(strength) && Number.isFinite(skill)
+    ? Math.round(classicWeaponDamage(base, strength, skill))
+    : null
+}
+const characterArmorRating = (r: Row, summary: Row) => {
+  const base = Number(r.info?.Armor)
+  const type = String(r.info?.Type || r.category || '').toLowerCase()
+  const skillName = type.includes('heavy') ? 'Heavy Armor' : 'Light Armor'
+  const skill = Number(summary.character?.steam?.magic?.skills?.[skillName])
+  return Number.isFinite(base) && Number.isFinite(skill)
+    ? Math.round(base * (0.35 + skill * 0.0065))
+    : null
+}
 function Comparison({ rows, close }: { rows: Row[]; close: () => void }) {
   const labels = Array.from(
     new Set(
@@ -118,7 +150,8 @@ export function Items({ slug = '' }: { slug?: string }) {
   const [f, set] = useFilters('field-guide-v2')
   const [selected, select] = useState<Row[]>([]),
     [comparing, compare] = useState(false)
-  const chapter: string = f.chapter || 'Armor'
+  const requested = decodeURIComponent(slug || '')
+  const chapter: string = (sections[requested] ? requested : f.chapter) || 'Armor'
   const choices = sections[chapter] || []
   const section: string = f.section ?? choices[0] ?? ''
   const guide = special.includes(section)
@@ -176,6 +209,13 @@ export function Items({ slug = '' }: { slug?: string }) {
     columns[section] ||
     columns[category] ||
     (category ? ['Weight', 'Value'] : ['Weight', 'Value', 'Damage', 'Armor'])
+  const isWeaponList = chapter === 'Weapons' || ['Blade', 'Blunt', 'Bows'].includes(category)
+  const isArmorList = chapter === 'Armor' || ['Light armor', 'Heavy armor'].includes(category)
+  const displayFields = [
+    ...fields,
+    ...(isWeaponList && fields.includes('Damage') ? ['My damage'] : []),
+    ...(isArmorList && fields.includes('Armor') ? ['My armor'] : []),
+  ]
   const effects = [
     'Ingredients',
     'Potions',
@@ -376,7 +416,7 @@ export function Items({ slug = '' }: { slug?: string }) {
               onChange={(e) => sort(e.target.value)}
             >
               {guide && <option value="">Guide order</option>}
-              {['name', ...fields, ...(guide ? ['Level'] : [])].map((k) => (
+              {['name', ...displayFields, ...(guide ? ['Level'] : [])].map((k) => (
                 <option key={k} value={k}>
                   {k === 'name' ? 'Name' : k}
                 </option>
@@ -397,7 +437,7 @@ export function Items({ slug = '' }: { slug?: string }) {
           <table aria-label={heading}>
             <thead>
               <tr>
-                {['name', ...fields, ...(guide ? ['Level'] : [])].map((k) => (
+                {['name', ...displayFields, ...(guide ? ['Level'] : [])].map((k) => (
                   <th
                     key={k}
                     scope="col"
@@ -417,6 +457,10 @@ export function Items({ slug = '' }: { slug?: string }) {
                         ? 'Item'
                         : k === 'Level'
                           ? 'Level'
+                          : k === 'Damage'
+                            ? 'Base damage'
+                          : k === 'Armor'
+                            ? 'Base armor'
                           : k === 'Value' && category === 'Armor'
                             ? 'Price'
                             : k}
@@ -487,9 +531,13 @@ export function Items({ slug = '' }: { slug?: string }) {
                         </span>
                       </div>
                     </td>
-                    {[...fields, ...(guide ? ['Level'] : [])].map((k) => (
+                    {[...displayFields, ...(guide ? ['Level'] : [])].map((k) => (
                       <td key={k} data-stat={k}>
-                        {fact(r, k) ?? '—'}
+                        {k === 'My damage'
+                          ? characterWeaponDamage(r, summary) ?? 'Sync needed'
+                          : k === 'My armor'
+                            ? characterArmorRating(r, summary) ?? 'Sync needed'
+                          : fact(r, k) ?? '—'}
                       </td>
                     ))}
                     {effects && (
@@ -554,7 +602,7 @@ export function Items({ slug = '' }: { slug?: string }) {
           {guide
             ? 'Level shows the guide’s typical availability for each material. A dash means the guide gives no level. '
             : ''}
-          Base stats come from your classic game.{' '}
+          Base stats come from your classic game. Weapon and armor lists show raw base values plus character-scaled My damage/My armor when the relevant skills are synced; missing sync data leaves the base values visible.{' '}
           {guide
             ? ''
             : 'Leveled items show the first tier. Open an item to see the rest.'}
