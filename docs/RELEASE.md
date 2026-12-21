@@ -1,4 +1,6 @@
-# Oblivion Atlas V3.1.0
+# Oblivion Atlas V3.2.0
+
+V3.2 restores creature photos in the Windows app by packaging the Python runtime's certificate trust file and accepting every verified creature photo filename, including NPC-named images. The live Classic player marker and follow control now run in the Windows app and use the same authenticated host feed on the paired PC. The app header and Windows title show version 3.2.0. Existing local guide files survive the installer upgrade.
 
 V3.1 adds a native Windows window around the existing local Atlas application. The installer starts Atlas without a terminal or browser, adds a Start Menu shortcut, supports per-user upgrades and leaves journals under `%LOCALAPPDATA%\OblivionAtlas` when updated or uninstalled. A portable ZIP remains available.
 

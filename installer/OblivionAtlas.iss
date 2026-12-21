@@ -39,9 +39,6 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "..\.local\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsWebView2
 
-[InstallDelete]
-Type: filesandordirs; Name: "{app}\App\frontend\dist"
-
 [Icons]
 Name: "{group}\Oblivion Atlas"; Filename: "{app}\OblivionAtlas.exe"; WorkingDir: "{app}"
 Name: "{userdesktop}\Oblivion Atlas"; Filename: "{app}\OblivionAtlas.exe"; WorkingDir: "{app}"; Tasks: desktopicon

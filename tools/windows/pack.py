@@ -1,7 +1,7 @@
 import hashlib
 from importlib import metadata
 from pathlib import Path
-import sys, zipfile, io, os
+import sys, zipfile, io, os, re
 from PIL import Image
 
 here = Path(__file__).resolve().parent
@@ -21,7 +21,11 @@ base = Path(sys.base_prefix)
 frontend_build = Path(os.environ.get("ATLAS_RELEASE_DIST", src / "frontend/dist"))
 out = src / "dist"
 out.mkdir(exist_ok=True)
-release = out / "Oblivion-Atlas-v2.0.0-Windows-x64.zip"
+version = (src / "VERSION").read_text(encoding="ascii").strip()
+assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+release = out / f"Oblivion-Atlas-v{version}-Windows-x64.zip"
+desktop_exe = Path(os.environ.get("ATLAS_DESKTOP_EXE", src / ".local/desktop-publish/OblivionAtlas.exe"))
+assert desktop_exe.is_file(), "Build the desktop shell before packaging."
 root = "Oblivion Atlas/"
 skip = {
     "site-packages",
@@ -41,7 +45,15 @@ with zipfile.ZipFile(lib, "w", compression=zipfile.ZIP_STORED) as libz:
     for p in (base / "Lib").rglob("*.py"):
         name = p.relative_to(base / "Lib")
         if not skip.intersection(name.parts):
-            libz.write(p, name.as_posix())
+            source = p.read_bytes()
+            if name.as_posix() == "ssl.py" and b"codex-rejected-cas.pem" in source:
+                # This Python build carries a certificate trust adjustment.
+                # Preserve it when the stdlib is moved into a zip archive.
+                original = b"os.path.join(os.path.dirname(__file__), 'codex-rejected-cas.pem')"
+                relocated = b"os.path.join(os.path.dirname(sys.executable), 'codex-rejected-cas.pem')"
+                assert source.count(original) == 1
+                source = source.replace(original, relocated)
+            libz.writestr(name.as_posix(), source)
 seen = set()
 with zipfile.ZipFile(
     release, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
@@ -112,10 +124,18 @@ with zipfile.ZipFile(
         z.writestr(root + name, data)
 
     for item in ("Read me.txt", "Start Atlas.cmd", "Get artwork.cmd", "Build guides.cmd"):
-        add(item, (here / item).read_text(encoding="utf8"))
+        add(item, (here / item).read_text(encoding="utf8").replace("{{VERSION}}", version))
+    add("OblivionAtlas.exe", desktop_exe)
+    add("App/VERSION", src / "VERSION")
+    for notice in ("DOTNET_LICENSE.txt", "DOTNET_THIRD_PARTY_NOTICES.txt", "WEBVIEW2_LICENSE.txt"):
+        add("App/docs/" + notice, src / "desktop/licenses" / notice)
     for pattern in (
         "backend/atlas/*.py",
         "backend/atlas/pair.html",
+        "research/oate/discovery/__init__.py",
+        "research/oate/discovery/process_reader.py",
+        "research/oate/telemetry/__init__.py",
+        "research/oate/telemetry/player_position.py",
         "backend/migrations/001.sql",
         "tools/build_people.py",
         "tools/essential.py",
@@ -181,6 +201,8 @@ with zipfile.ZipFile(
     ):
         add(rt + f, base / f)
     add(rt + "python312.zip", lib.getvalue())
+    if (base / "Lib/codex-rejected-cas.pem").is_file():
+        add(rt + "codex-rejected-cas.pem", base / "Lib/codex-rejected-cas.pem")
     add(rt + "python312._pth", "python312.zip\nDLLs\n.\npackages\n..\\backend\n..\n")
     for p in (base / "DLLs").iterdir():
         if p.suffix.lower() not in (".pyd", ".dll") or p.name.startswith(

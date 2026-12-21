@@ -1,10 +1,5 @@
-"""Local-only OATE live position endpoint.
+"""Version-checked, read-only Classic player position for local and paired maps."""
 
-This endpoint is deliberately available only in the localhost test server. It
-uses the bounded, read-only process reader and never writes to the game.
-"""
-
-import os
 import sys
 from pathlib import Path
 
@@ -27,8 +22,6 @@ def _reader():
 
 @router.get("/oate/position")
 def oate_position(request: Request):
-    if os.getenv("ATLAS_TEST_MODE") != "1":
-        raise HTTPException(status_code=404, detail="OATE is localhost-only")
     process_by_name, read_position, as_dict = _reader()
     processes = process_by_name("Oblivion.exe")
     process = processes[0] if processes else None

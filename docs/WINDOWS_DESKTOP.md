@@ -1,6 +1,6 @@
 # Windows desktop build and update path
 
-V3.1.0 development uses one source repository and two separate runtime locations:
+V3.2.0 uses one source repository and two separate runtime locations:
 
 | Use | Application files | Default journal data |
 |---|---|---|
@@ -12,6 +12,8 @@ The installed application does not read source files or development packages. So
 ## Run and update
 
 Open `OblivionAtlas.exe` from the Start Menu. It starts one owned loopback backend, shows the existing web UI in a WebView2 window and stops that backend when the window closes. **File → Open in browser** opens the same running instance. **View → Fullscreen** or F11 toggles fullscreen. Second-PC sharing remains off until enabled in Settings; the LAN listener is then opened by the existing backend.
+
+The map's live player marker reads the supported Classic Steam executable with read-only process access. The executable checksum is checked before reading position. The paired browser requests the same host endpoint after pairing; it does not read the game process on the second PC. The map shows a disconnected state when the game is not running. Different executable builds need a separately verified reader.
 
 The app prefers port 8765 and tries alternate loopback ports if it is busy. The original browser launcher uses 8765 and reports conflicts. The optional firewall helper targets the default 8766 sharing port; when the desktop shell uses an alternate port, sharing may require a matching manual firewall rule. The desktop shell never stops an unrelated process on a busy port.
 

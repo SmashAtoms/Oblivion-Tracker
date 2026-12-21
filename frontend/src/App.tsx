@@ -427,6 +427,7 @@ function AppBody({
           <span>
             Oblivion <em>Atlas</em>
           </span>
+          <small className="brandVersion">v{ctx.version}</small>
         </a>
         {c && (
           <>
