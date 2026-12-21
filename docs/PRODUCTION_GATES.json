@@ -58,9 +58,9 @@
   {
     "id": "SOAK-01",
     "title": "One-hour telemetry soak",
-    "status": "in_progress",
-    "checkpoint": "ac7c8d941c582446de72a44cfb0143b37eca3f60",
-    "evidence": "An isolated one-hour sandbox soak is running on port 8774. No result is marked until the process completes."
+    "status": "blocked",
+    "checkpoint": null,
+    "evidence": "The prior port 8774 process is no longer running and did not persist a result file. The duration and aggregate metrics therefore cannot be verified; this gate must be rerun with durable output."
   },
   {
     "id": "PAIR-01",

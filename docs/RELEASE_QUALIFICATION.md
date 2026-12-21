@@ -38,15 +38,21 @@ The installed production app on port 8765 was not modified.
 
 ## Versioning
 
-The current stable production version is 3.2.0 across `VERSION`, backend health,
-installer metadata and release artifacts. The qualified scope is suitable for a
-future `3.3.0-rc.1` candidate, but no version file or production artifact was
-changed before owner approval.
+The isolated release-source checkout now identifies itself as `3.3.0-rc.1` in
+`VERSION`, backend metadata, frontend package metadata, desktop metadata and
+candidate documentation. Production remains `3.2.0`; its installation and data
+were not changed.
+
+The portable RC artifact is:
+`dist/Oblivion-Atlas-v3.3.0-rc.1-Windows-x64.zip` with SHA-256
+`48868ed55f2320f8c8b05e1634a2584668d6eeddd1da24b6877855deb768a618`.
+The installer was not rebuilt because this machine has no Inno Setup compiler;
+the prior 3.2.0 installer has not been relabeled.
 
 ## Still blocked
 
-- The one-hour isolated soak is running; results will be recorded only after it
-  completes.
+- The one-hour isolated soak process ended without a persisted result file, so
+  it is not counted as passed and must be rerun with durable output.
 - Physical second-PC pairing requires the second machine and user action.
 - Real Oblivion shutdown/restart requires user cooperation and was not forced.
 - Packaged browser FPS/frame/network capture requires an interactive browser

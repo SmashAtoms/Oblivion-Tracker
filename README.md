@@ -1,6 +1,13 @@
-# Oblivion Atlas
+# Oblivion Atlas v3.3.0-rc.1
 
 A personal quest journal, item guide and interactive map for **The Elder Scrolls IV: Oblivion**. Play on your gaming PC and use a second browser on your home network to check off quests and write notes. You can also run everything on one PC.
+
+## v3.3.0-rc.1 release candidate
+
+This prerelease contains the validated telemetry producer and map loading
+optimizations. It is for isolated testing only; production promotion remains
+blocked until the documented physical pairing, real-game lifecycle, and
+packaged-browser performance gates are complete.
 
 ## V3.1 desktop development
 

@@ -22,7 +22,7 @@ frontend_build = Path(os.environ.get("ATLAS_RELEASE_DIST", src / "frontend/dist"
 out = src / "dist"
 out.mkdir(exist_ok=True)
 version = (src / "VERSION").read_text(encoding="ascii").strip()
-assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", version)
 release = out / f"Oblivion-Atlas-v{version}-Windows-x64.zip"
 desktop_exe = Path(os.environ.get("ATLAS_DESKTOP_EXE", src / ".local/desktop-publish/OblivionAtlas.exe"))
 assert desktop_exe.is_file(), "Build the desktop shell before packaging."

@@ -290,8 +290,8 @@
     "id": "G41",
     "title": "Phase 2C production release qualification",
     "status": "in_progress",
-    "checkpoint": "ac7c8d941c582446de72a44cfb0143b37eca3f60",
-    "evidence": "Production data was backed up and checksum-verified. SDK 10.0.405 was installed in isolated tooling; separate portable and installer candidates were built. Clean install, same-version upgrade and uninstall preserved test user data. Distinct v3.1.0 to v3.2.0 upgrade and rollback also passed. One-hour soak, physical second-PC pairing, real game restart and packaged-browser capture remain incomplete."
+    "checkpoint": null,
+    "evidence": "Production data was backed up and checksum-verified. SDK 10.0.405 was installed in isolated tooling. A separately versioned 3.3.0-rc.1 portable candidate was built. The earlier port 8774 soak ended without durable output and is not counted as passed. Physical second-PC pairing, real game restart, packaged-browser capture, and installer compilation remain incomplete."
   },
   {
     "id": "G42",
