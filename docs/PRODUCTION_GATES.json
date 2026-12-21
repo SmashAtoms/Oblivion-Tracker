@@ -102,6 +102,13 @@
     "title": "Production performance validation",
     "status": "blocked",
     "checkpoint": null,
-    "evidence": "Production promotion remains blocked pending completion of SOAK-01, real game shutdown/restart evidence, physical second-PC pairing, packaged-browser FPS/transfer capture and a distinct rollback installer. No production release was changed."
+    "evidence": "Stable promotion remains blocked pending SOAK-01, real game shutdown/restart, physical second-PC pairing and packaged-browser FPS/transfer capture. RC1_PUBLICATION.md records the full-artwork candidate and newly compiled installer. Publishing a prerelease does not satisfy these gates."
+  },
+  {
+    "id": "RC-ART-01",
+    "title": "Full-artwork prerelease package validation",
+    "status": "passed",
+    "checkpoint": "b0c60a58e88b8adfb437614694be163b3a5d46b0",
+    "evidence": "RC1_PUBLICATION.md: production-mode fresh portable startup passed with empty journals, six guide bundles, 23 quest images, nine scenes and 183 creature image routes. Full curated source images were manifest-verified. Inno Setup 7 compilation passed; the new installer was not installed over production. Manual qualification remains blocked."
   }
 ]

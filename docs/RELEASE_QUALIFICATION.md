@@ -1,5 +1,11 @@
 # Phase 2C production release qualification
 
+Current full-artwork RC artifacts and validation are documented in
+`RC1_PUBLICATION.md` and `RELEASE_MANIFEST.json`. The installer compiler is now
+available and the 3.3.0-rc.1 installer has been built. Earlier artifact hashes
+and tool blockers below are retained as history. Stable promotion is still
+blocked by the outstanding manual integration/performance tests.
+
 Qualification is being performed on `optimization/performance-production` and
 preserves Phase 2B checkpoint `76cf50392480ba58055907a7b5c1e97ab2db08df`.
 The installed production app on port 8765 was not modified.

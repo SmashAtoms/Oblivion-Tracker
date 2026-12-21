@@ -3,26 +3,26 @@
   "version": "3.3.0-rc.1",
   "release_name": "Telemetry & Performance Update",
   "channel": "prerelease",
-  "source_commit": "f1373e8",
+  "source_commit": "b0c60a58e88b8adfb437614694be163b3a5d46b0",
+  "source_worktree": "committed application and packaging source; publication evidence committed separately",
   "artifacts": [
     {
       "file": "dist/Oblivion-Atlas-v3.3.0-rc.1-Windows-x64.zip",
-      "sha256": "fd7d5f750da0e2c74dd2a5aa58ea865009ce3044272fbb106b29fae6a37ef93f",
-      "size_bytes": 77876459,
+      "sha256": "589b0d4fe44c6c3515e18f178d21bf5c17c3fe34202a864ee752ef5856ce1af2",
+      "size_bytes": 656110176,
       "status": "built"
     },
     {
       "file": "dist/Oblivion-Atlas-v3.3.0-rc.1-Windows-x64-Setup.exe",
-      "sha256": null,
-      "size_bytes": null,
-      "status": "blocked: Inno Setup compiler is not installed"
+      "sha256": "fda4386616004bdaf53d290f12d7edfaeeeec588957511a26c3998d7e0e3d20c",
+      "size_bytes": 627592492,
+      "status": "built; unsigned; new installer not installed over production"
     }
   ],
   "production_promotion": "blocked",
   "mandatory_blockers": [
     "physical second-PC pairing",
     "real Oblivion shutdown/restart lifecycle",
-    "packaged-browser FPS/frame/network capture",
-    "Windows installer compilation"
+    "packaged-browser FPS/frame/network capture"
   ]
 }
