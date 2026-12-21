@@ -4,7 +4,7 @@
     "title": "Published Windows clean install and guided first launch",
     "status": "blocked",
     "checkpoint": null,
-    "evidence": "See docs/FIRST_LAUNCH.md. Requires clean Windows UI and v3.2.0 upgrade evidence."
+    "evidence": "RC2 source adds guided Steam detection, manual Classic folder validation, consented catalog build, six-guide snapshot and checksum verification, and an in-app rebuild into writable Atlas data. Portable startup, isolated native EXE startup, isolated upgrade from published v3.2.0 with sentinel data preserved, and a packaged mismatch-to-rebuild check for all six guides passed. Clean Windows UI and full guided setup evidence are still required; see docs/FIRST_LAUNCH.md."
   },
   {
     "id": "PERF-01",

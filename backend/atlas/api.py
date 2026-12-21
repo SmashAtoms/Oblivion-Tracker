@@ -4,6 +4,7 @@ from . import __version__
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse, FileResponse, Response
 from .config import PROJECT, sha
+from .guide_setup import SECTIONS, guide_dir
 from .sharing import sharing, denied
 from .map_manifest import manifest as map_manifest
 from typing import Literal
@@ -135,7 +136,7 @@ def personality_profile(filename: str):
     """
     if not re.fullmatch(r"[a-f0-9]{64}\.json", filename):
         return JSONResponse({"detail": "Invalid routine profile reference."}, 400)
-    path = PROJECT / "frontend" / "dist" / "atlas-personality" / filename
+    path = guide_dir("personality") / filename
     try:
         if not path.is_file() or sha(path) != filename[:-5]:
             return JSONResponse({"detail": "Routine profile checksum mismatch."}, 404)
@@ -212,6 +213,18 @@ from .oate_live import router as oate_live
 
 app.include_router(oate_live, prefix=prefix)
 app.include_router(router, prefix=prefix)
+
+
+@app.get("/atlas-{section}/{filename}")
+def generated_guide(section: str, filename: str):
+    if section not in SECTIONS or not re.fullmatch(r"[A-Za-z0-9._-]+", filename):
+        return JSONResponse({"detail": "Unknown guide resource."}, 404)
+    target = guide_dir(section) / filename
+    if not target.is_file() or target.is_symlink() or target.resolve().parent != guide_dir(section).resolve():
+        return JSONResponse({"detail": "Guide resource unavailable."}, 404)
+    return FileResponse(target, headers={"Cache-Control": "no-store"})
+
+
 app.mount(
     "/", StaticFiles(directory=PROJECT / "frontend/dist", html=True, check_dir=False)
 )

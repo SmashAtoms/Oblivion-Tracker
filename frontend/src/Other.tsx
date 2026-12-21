@@ -293,6 +293,38 @@ export function Importer() {
     </div>
   )
 }
+export function GuideSetup({ next }: { next?: () => void }) {
+  const { notify } = useAtlas()
+  const [state, setState] = useState<Row | null>(null)
+  useEffect(() => {
+    let active = true
+    load('guides/status').then((value) => {
+      if (active) setState(value)
+    }).catch((error) => { if (active) notify(error.message) })
+    return () => { active = false }
+  }, [])
+  useEffect(() => {
+    if (state?.job?.status !== 'running') return
+    const id = setInterval(() => load('guides/status').then(setState).catch((error) => notify(error.message)), 1500)
+    return () => clearInterval(id)
+  }, [state?.job?.status])
+  return <div className="card padded">
+    {next && <div className="eyebrow">Classic edition · Step 2 of 3</div>}
+    <h1>Prepare your local guides</h1>
+    {!state ? <p>Checking bundled guide checksums…</p> : state.status === 'ready' ? <>
+      <p>People, daily routines, quests, creatures, cities and loot guides match your catalog.</p>
+      {next && <button className="primary" onClick={next}>Continue to journal</button>}
+    </> : <>
+      <p>The bundled guides do not match this game catalog. Build matching guides here so walkthroughs and people details are accurate. This downloads a checked UESP archive and can take several minutes. Your journal and preferences stay intact.</p>
+      <p>{Object.entries(state.sections || {}).map(([name, value]) => `${name}: ${value}`).join(' · ')}</p>
+      {state.job?.step && <p>{state.job.status} · {state.job.step}</p>}
+      <button className="primary" disabled={state.job?.status === 'running'} onClick={() =>
+        load('guides/build', 'POST').then((value) => setState({ ...state, job: value })).catch((error) => notify(error.message))
+      }>Build matching guides (internet required)</button>
+      {next && <button className="soft" onClick={next}>Continue with basic catalog; guides unavailable</button>}
+    </>}
+  </div>
+}
 function Backups() {
   const { cid, notify } = useAtlas(),
     { data, refetch } = query('backups')
@@ -570,6 +602,7 @@ function Audit() {
         </details>
       </div>
       <Importer />
+      <GuideSetup />
     </>
   )
 }

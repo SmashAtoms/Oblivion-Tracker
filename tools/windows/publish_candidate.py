@@ -30,7 +30,7 @@ def main():
     headers = {"Authorization": "Bearer " + secret, "User-Agent": "OblivionAtlas-Release",
                "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
     repo = "https://api.github.com/repos/SmashAtoms/Oblivion-Tracker"
-    tag = "v3.3.0-rc.1"
+    tag = "v3.3.0-rc.2"
 
     def api(path, data=None, method=None):
         body = json.dumps(data).encode() if data is not None else None
@@ -44,7 +44,7 @@ def main():
         raise RuntimeError("This tag already has a public release; do not overwrite it")
     release = existing or api("/releases", {
         "tag_name": tag, "target_commitish": args.commit,
-        "name": "Oblivion Atlas 3.3.0-rc.1 — Windows app with bundled guides and artwork",
+        "name": "Oblivion Atlas 3.3.0-rc.2 — guided Windows setup",
         "body": args.notes.read_text(encoding="utf8"),
         "draft": True, "prerelease": True, "make_latest": "false",
     })

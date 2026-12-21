@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.3.0-rc.2 — Guided first launch
+
+Adds in-app Steam discovery, manual Classic folder selection, catalog setup,
+snapshot-checked bundled guides, and an in-app rebuild path for incompatible
+guides and daily routines. Generated guides use the writable Atlas data folder.
+Clean-machine and 3.2.0 upgrade qualification remain pending.
+
 ## 3.3.0-rc.1 — Telemetry & Performance Update
 
 Release candidate for isolated validation. Includes the shared read-only

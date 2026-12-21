@@ -313,5 +313,12 @@
     "status": "passed",
     "checkpoint": null,
     "evidence": "docs/QUEST_ARTWORK_REPAIR.md: 23 local image endpoints HTTP 200; 3 quest scene tests passed; TypeScript and production frontend build passed. Native isolated Windows RC visibly displayed category pictures after gallery no-store and URL cache-key repair. This narrow check does not approve production promotion."
+  },
+  {
+    "id": "FIRST-LAUNCH",
+    "title": "RC2 guided setup and clean Windows use",
+    "status": "blocked",
+    "checkpoint": null,
+    "evidence": "See docs/FIRST_LAUNCH.md. RC2 source and portable empty-journal smoke verified on a shared host; clean Windows UI and distinct-version upgrade qualification remain required."
   }
 ]

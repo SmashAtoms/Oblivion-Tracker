@@ -19,13 +19,15 @@ profile after confirming its name. Atlas verifies a backup before deletion.
 
 People portraits, habits/routines, quest supplements, city guides, creatures,
 loot, quest category pictures and scene backgrounds are bundled locally.
-Guide indexes target the Classic official-plugin catalog. A different catalog
-can require rebuilding matching guides with Build guides.cmd.
+Guide indexes target the Classic official-plugin catalog. Atlas checks their
+fingerprint during setup and offers to build matching guides in the app when
+needed. The optional guide build needs internet for the checked UESP archive.
 
 YOUR FIRST CHARACTER
 Install the classic Steam version of Oblivion on this PC. Remastered is
 detected but cannot be imported. Select Scan Steam, review the content
 and choose Build catalog. Leave Atlas running during the first import.
+Complete the guide step before creating a character.
 Select Create character and enter your name. You start with no progress.
 
 There are no characters or saves in this download. Atlas stores journals

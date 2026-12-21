@@ -139,6 +139,7 @@ with zipfile.ZipFile(
         "research/oate/telemetry/player_position.py",
         "backend/migrations/001.sql",
         "tools/build_people.py",
+        "tools/build_personality.py",
         "tools/essential.py",
         "tools/people_stories.py",
         "tools/place_facts.py",

@@ -56,6 +56,7 @@ import {
   Character,
   Settings as SettingsPage,
   Importer,
+  GuideSetup,
   ProfileEditor,
 } from './Other'
 import { Etching, Compass } from './Etching'
@@ -226,6 +227,7 @@ function AppBody({
   characters: Row[]
 }) {
   const [selected, select] = useState(localStorage.getItem('character') || '')
+  const [guidesAcknowledged, acknowledgeGuides] = useState(false)
   const cid = characters.find((x) => x.id === selected)?.id || characters[0]?.id
   const { data: directory, error: directoryError } = useDirectory(
     cid ? manifest?.snapshot_id : undefined,
@@ -557,9 +559,11 @@ function AppBody({
           ) : (
             <Importer />
           )
+        ) : !characters.length && !guidesAcknowledged ? (
+          <GuideSetup next={() => acknowledgeGuides(true)} />
         ) : !characters.length ? (
           <div className="card padded">
-            <div className="eyebrow">Classic edition · Step 2 of 2</div>
+            <div className="eyebrow">Classic edition · Step 3 of 3</div>
             <h1>Start a journal</h1>
             <p>
               Your catalog is ready. Create your first character to start

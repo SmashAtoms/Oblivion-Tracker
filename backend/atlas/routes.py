@@ -3,6 +3,7 @@ from .reading import GUIDE, item_facts, supplement
 from .equipment import EQUIPMENT
 from .catalog import verify, rebuild, fold
 from .steam import classic_directory, locate, scan, discover
+from .guide_setup import status as guide_status
 from fastapi import APIRouter, Query, Request, Body
 from fastapi.responses import FileResponse, Response
 from contextlib import closing
@@ -596,6 +597,45 @@ def run(profile: Literal["official", "base"] = "official", directory: str = ""):
 @router.get("/imports/current")
 def getjob():
     return job
+
+
+guide_job = {"status": "idle", "step": ""}
+guide_lock = threading.Lock()
+
+
+@router.get("/guides/status")
+def guides_status():
+    return {**guide_status(), "job": dict(guide_job)}
+
+
+@router.post("/guides/build")
+def build_guides(request: Request):
+    if "atlas_pairing" in request.scope:
+        raise HTTPException(403, "Build guides on the gaming PC.")
+    if not current():
+        raise HTTPException(409, "Build the Classic catalog first.")
+    if guide_status()["status"] == "ready":
+        return {"status": "ready", "step": "All guides are current."}
+    if not guide_lock.acquire(False):
+        raise HTTPException(409, "Guide build is already running.")
+    guide_job.update(status="running", step="Preparing guide sources")
+
+    def work():
+        try:
+            from tools.community import main
+
+            main(lambda message: guide_job.update(step=message))
+            result = guide_status()
+            if result["status"] != "ready":
+                raise ValueError("One or more guide indexes did not match the catalog")
+            guide_job.update(status="ready", step="All six guides are ready.")
+        except Exception as error:
+            guide_job.update(status="failed", step=f"{type(error).__name__}: {error}")
+        finally:
+            guide_lock.release()
+
+    threading.Thread(target=work, daemon=True).start()
+    return dict(guide_job)
 
 
 @router.post("/imports/cancel")
