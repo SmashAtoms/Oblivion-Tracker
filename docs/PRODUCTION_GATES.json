@@ -38,8 +38,8 @@
     "id": "PKG-01",
     "title": "Packaged candidate without test mode",
     "status": "passed",
-    "checkpoint": "2843c3a28ca4a32be49ae185eece5e1269a95b3f",
-    "evidence": "Windows ZIP candidate SHA-256 ca9653e91851156f99e26cd21d0a7fa3961a36e9e8589f95939758ff2e6b7b37 started with ATLAS_TEST_MODE=false and returned HTTP 200 for map manifest, Cyrodiil markers and roads against the sandbox catalog. The existing desktop shell was reused because the .NET SDK is unavailable locally."
+    "checkpoint": "c2c8933ca2617bbac729f2c68d7a6d66f8bb5b6a",
+    "evidence": "Windows ZIP candidate SHA-256 E7D1CB4F9A27F45142AD6ABD1D9DABDD17F2EAF40BC1F7E2759202F84AB1528A started with ATLAS_TEST_MODE=false and returned HTTP 200 for map manifest, Cyrodiil markers and roads against the sandbox catalog. The desktop shell was built with isolated .NET SDK 10.0.405 tooling."
   },
   {
     "id": "PKG-02",
