@@ -2,7 +2,7 @@ from .progress import *
 from .reading import GUIDE, item_facts, supplement
 from .equipment import EQUIPMENT
 from .catalog import verify, rebuild, fold
-from .steam import locate, scan, discover
+from .steam import classic_directory, locate, scan, discover
 from fastapi import APIRouter, Query, Request, Body
 from fastapi.responses import FileResponse, Response
 from contextlib import closing
@@ -528,7 +528,22 @@ def load_backup(b: Bundle, confirm: bool = False):
 
 @router.post("/imports/scan")
 def inspect():
-    return [scan(e, d, b) for e, d, b in discover()]
+    results = [scan(e, d, b) for e, d, b in discover()]
+    if not any(result["edition"] == "classic" for result in results):
+        try:
+            directory, build = locate()
+            results.append(scan("classic", directory, build))
+        except (OSError, ValueError):
+            pass
+    return results
+
+
+@router.post("/imports/scan-folder")
+def inspect_folder(directory: str):
+    try:
+        return [scan("classic", classic_directory(directory))]
+    except (ValueError, OSError) as error:
+        raise HTTPException(400, str(error)) from error
 
 
 job = {"status": "idle", "step": ""}
@@ -537,7 +552,11 @@ cancel = threading.Event()
 
 
 @router.post("/imports/run")
-def run(profile: Literal["official", "base"] = "official"):
+def run(profile: Literal["official", "base"] = "official", directory: str = ""):
+    try:
+        selected = classic_directory(directory) if directory else None
+    except (ValueError, OSError) as error:
+        raise HTTPException(400, str(error)) from error
     if not joblock.acquire(False):
         raise HTTPException(409, "An import is already running.")
     cancel.clear()
@@ -550,7 +569,12 @@ def run(profile: Literal["official", "base"] = "official"):
 
     def work():
         try:
-            tag = rebuild(step, profile)
+            tag = rebuild(step, profile, directory=selected)
+            if selected:
+                setting = root() / "classic-data-path"
+                pending = setting.with_suffix(".tmp")
+                pending.write_text(str(selected), encoding="utf8")
+                pending.replace(setting)
             job.update(status="ready", step=tag)
         except InterruptedError:
             job.update(status="cancelled", step="No catalog changes.")

@@ -21,6 +21,8 @@ def verify():
         / f"Oblivion-Atlas-v{version}-Windows-x64.zip"
     )
     with tempfile.TemporaryDirectory(prefix="Atlas test ") as tmp:
+        if published := os.environ.get("ATLAS_AUDIT_ZIP"):
+            package = Path(published).resolve(strict=True)
         with zipfile.ZipFile(package) as z:
             z.extractall(tmp)
         app = Path(tmp) / "Oblivion Atlas"

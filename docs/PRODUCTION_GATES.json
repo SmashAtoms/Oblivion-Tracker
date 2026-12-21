@@ -1,5 +1,12 @@
 [
   {
+    "id": "FIRST-LAUNCH",
+    "title": "Published Windows clean install and guided first launch",
+    "status": "blocked",
+    "checkpoint": null,
+    "evidence": "See docs/FIRST_LAUNCH.md. Requires clean Windows UI and v3.2.0 upgrade evidence."
+  },
+  {
     "id": "PERF-01",
     "title": "Telemetry source verification",
     "status": "passed",
