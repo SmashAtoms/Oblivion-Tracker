@@ -32,3 +32,8 @@ transfer and frame measurements remain bounded by the browser capture and
 should be repeated against the packaged Windows candidate before promotion.
 Production promotion stays blocked until that capture, soak test and physical
 paired-PC validation are complete.
+
+Phase 2B verification confirmed gzip and immutable-cache headers on the
+isolated server and verified packaged map API responses with `ATLAS_TEST_MODE`
+disabled. The corrected 30-minute soak completed with zero request errors and
+only +0.46 MB working-set growth; it did not provide a browser FPS capture.

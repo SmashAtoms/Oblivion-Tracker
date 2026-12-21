@@ -15,6 +15,12 @@ application assets. Existing viewport culling and overlay cleanup are
 preserved. No map FPS improvement or 30% transfer reduction is claimed yet
 because a new packaged-browser capture is still required.
 
+The corrected 30-minute sandbox soak completed 15,435 valid requests with zero
+errors, 0.31 s snapshot-age p95, and +0.46 MB working-set growth. Its mixed
+map/API p95 was 33.55 ms, while a telemetry-only sample remained at 3.06 ms
+median and 6.30 ms p95. The packaged candidate started with test mode disabled
+and returned successful map manifest, marker and road responses.
+
 No claim is made for cold desktop startup, total memory improvement, or physical
 paired-browser performance until those tests are completed.
 

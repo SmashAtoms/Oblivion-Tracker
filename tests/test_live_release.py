@@ -1,6 +1,7 @@
 """DEMO checks for the packaged read-only player feed."""
 
 from types import SimpleNamespace
+import time
 
 from atlas.api import CREATURE_PHOTOS, app, creature_art
 from atlas import oate_live
@@ -109,3 +110,48 @@ def test_shared_service_caches_unsupported_executable_validation():
     assert validations == ["DEMO.exe"]
     assert service.snapshot("localhost")["connection"]["status"] == "error"
     assert service.metrics()["checksum_validations"] == 1
+
+
+def test_shared_service_revalidates_after_game_restart():
+    players = [SimpleNamespace(pid=42, path="DEMO.exe"), SimpleNamespace(pid=43, path="DEMO.exe")]
+    current = [players[0]]
+    validations = []
+
+    def validate(path):
+        validations.append(str(path))
+        return SimpleNamespace(matches=lambda other: True)
+
+    service = TelemetryService(lambda: (
+        lambda name: list(current),
+        lambda pid, path, identity=None: SimpleNamespace(x=float(pid), y=2.0, z=3.0),
+        lambda value: {
+            "connection": {"status": "connected"},
+            "player": {"position": {"x": value.x, "y": value.y, "z": value.z}},
+            "validation": {"position_valid": True},
+        },
+        validate,
+    ))
+    service._sample_once()
+    current[:] = [players[1]]
+    service._sample_once()
+    assert len(validations) == 2
+    assert service.snapshot("localhost")["player"]["position"]["x"] == 43.0
+
+
+def test_shared_service_marks_an_old_snapshot_stale():
+    player = SimpleNamespace(pid=42, path="DEMO.exe")
+    service = TelemetryService(lambda: (
+        lambda name: [player],
+        lambda pid, path, identity=None: SimpleNamespace(x=1.0, y=2.0, z=3.0),
+        lambda value: {
+            "connection": {"status": "connected"},
+            "player": {"position": {"x": value.x, "y": value.y, "z": value.z}},
+            "validation": {"position_valid": True},
+        },
+        lambda path: SimpleNamespace(matches=lambda other: True),
+    ))
+    service._sample_once()
+    service._snapshot["timestamp"] = time.time() - 2
+    result = service.snapshot("localhost")
+    assert result["connection"]["status"] == "stale"
+    assert result["validation"]["stale"] is True

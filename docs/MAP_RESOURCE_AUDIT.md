@@ -33,3 +33,14 @@ deduplicates visible tile keys. The safe next improvements are response
 compression for text, long-lived caching for content-hashed application
 assets, and retaining catalog/version checks for invalidation. No external
 imagery was copied into the repository.
+
+## Phase 2B candidate checks
+
+The rebuilt frontend produced a 635.43 KB JavaScript bundle and 134.83 KB CSS
+bundle; Vite reported gzip sizes of 197.39 KB and 34.93 KB respectively. The
+isolated server returned `Content-Encoding: gzip` for road JSON and the
+immutable cache header for the hashed JavaScript asset, while terrain JPEGs
+remained uncompressed. A packaged candidate started with `ATLAS_TEST_MODE=false`
+and returned HTTP 200 for the map manifest, Cyrodiil markers and roads using
+the sandbox catalog. No packaged-browser FPS or end-to-end transfer capture was
+available, so the 30% map-transfer target remains unclaimed.

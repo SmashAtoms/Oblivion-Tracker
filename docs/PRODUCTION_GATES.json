@@ -28,6 +28,20 @@
     "evidence": "Isolated port 8771 benchmark: 1.88 ms median, 2.64 ms p95, snapshot age p95 0.27 s. Full backend suite: 55 passed, 5 skipped."
   },
   {
+    "id": "PERF-05",
+    "title": "Telemetry and map soak",
+    "status": "passed",
+    "checkpoint": "2843c3a28ca4a32be49ae185eece5e1269a95b3f",
+    "evidence": "Corrected 30.01-minute sandbox soak completed 15,435 valid requests with zero errors, telemetry-only 3.06 ms median / 6.30 ms p95, snapshot-age p95 0.31 s, +0.46 MB working-set growth, and 241 handles at end. Real game shutdown/restart was not performed."
+  },
+  {
+    "id": "PKG-01",
+    "title": "Packaged candidate without test mode",
+    "status": "passed",
+    "checkpoint": "2843c3a28ca4a32be49ae185eece5e1269a95b3f",
+    "evidence": "Windows ZIP candidate SHA-256 ca9653e91851156f99e26cd21d0a7fa3961a36e9e8589f95939758ff2e6b7b37 started with ATLAS_TEST_MODE=false and returned HTTP 200 for map manifest, Cyrodiil markers and roads against the sandbox catalog. The existing desktop shell was reused because the .NET SDK is unavailable locally."
+  },
+  {
     "id": "MAP-01",
     "title": "Map resource audit and safe loading optimization",
     "status": "passed",
@@ -39,6 +53,6 @@
     "title": "Production performance validation",
     "status": "blocked",
     "checkpoint": null,
-    "evidence": "Cold desktop launch, packaged-app regression, 30-minute soak and physical second-PC validation remain pending. No production release was changed."
+    "evidence": "Soak and packaged candidate smoke passed. Production promotion remains blocked pending real game shutdown/restart evidence, physical second-PC pairing, and packaged-browser FPS/transfer capture. No production release was changed."
   }
 ]
