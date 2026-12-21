@@ -45,7 +45,7 @@ were not changed.
 
 The portable RC artifact is:
 `dist/Oblivion-Atlas-v3.3.0-rc.1-Windows-x64.zip` with SHA-256
-`48868ed55f2320f8c8b05e1634a2584668d6eeddd1da24b6877855deb768a618`.
+`fd7d5f750da0e2c74dd2a5aa58ea865009ce3044272fbb106b29fae6a37ef93f`.
 The installer was not rebuilt because this machine has no Inno Setup compiler;
 the prior 3.2.0 installer has not been relabeled.
 
