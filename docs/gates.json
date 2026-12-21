@@ -291,6 +291,20 @@
     "title": "Phase 2C production release qualification",
     "status": "in_progress",
     "checkpoint": "ac7c8d941c582446de72a44cfb0143b37eca3f60",
-    "evidence": "Production data was backed up and checksum-verified. SDK 10.0.405 was installed in isolated tooling; separate portable and installer candidates were built. Clean install, same-version upgrade and uninstall preserved test user data. One-hour soak, physical second-PC pairing, real game restart, packaged-browser capture and rollback remain incomplete."
+    "evidence": "Production data was backed up and checksum-verified. SDK 10.0.405 was installed in isolated tooling; separate portable and installer candidates were built. Clean install, same-version upgrade and uninstall preserved test user data. Distinct v3.1.0 to v3.2.0 upgrade and rollback also passed. One-hour soak, physical second-PC pairing, real game restart and packaged-browser capture remain incomplete."
+  },
+  {
+    "id": "G42",
+    "title": "Distinct-version upgrade and rollback",
+    "status": "passed",
+    "checkpoint": "faa90bf544e2be9dbff6c55d96e428f26b057d41",
+    "evidence": "Authentic v3.1.0 installer was checksum-verified, then upgraded to the isolated v3.2.0 candidate and rolled back by uninstall/reinstall. Two character profiles, 106 progress rows and 150 history rows were preserved; SQLite integrity and foreign-key checks passed at each stage."
+  },
+  {
+    "id": "G43",
+    "title": "Production configuration and local-network security",
+    "status": "passed",
+    "checkpoint": "ad045351a79a0064bf2d150bc3f09c90dfc1a92b",
+    "evidence": "Packaged candidate health reported test_mode=false. Default backend binding remains localhost; pairing uses an authenticated peer token and the repository provides an explicit private-network firewall helper. Telemetry source remains read-only and checksum-gated."
   }
 ]

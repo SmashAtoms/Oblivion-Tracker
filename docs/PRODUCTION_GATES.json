@@ -79,9 +79,16 @@
   {
     "id": "ROLLBACK-01",
     "title": "Rollback to previous production installer",
-    "status": "blocked",
-    "checkpoint": null,
-    "evidence": "No distinct previous-version installer is available in the preserved artifacts; the available packages are all version 3.2.0."
+    "status": "passed",
+    "checkpoint": "faa90bf544e2be9dbff6c55d96e428f26b057d41",
+    "evidence": "Authentic v3.1.0 installer located and checksum-verified. Isolated 3.1.0 to 3.2.0 upgrade and uninstall/reinstall rollback preserved two character profiles, 106 progress rows and 150 history rows; integrity_check passed and foreign_key_check returned zero rows."
+  },
+  {
+    "id": "SEC-01",
+    "title": "Production configuration and local-network security",
+    "status": "passed",
+    "checkpoint": "ad045351a79a0064bf2d150bc3f09c90dfc1a92b",
+    "evidence": "Packaged candidate health reported test_mode=false. Default backend binding remains localhost; pairing uses an authenticated peer token and the repository provides an explicit private-network firewall helper. Telemetry source remains read-only and checksum-gated."
   },
   {
     "id": "MAP-01",

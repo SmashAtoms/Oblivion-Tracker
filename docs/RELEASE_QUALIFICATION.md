@@ -16,6 +16,10 @@ The installed production app on port 8765 was not modified.
   `E7D1CB4F9A27F45142AD6ABD1D9DABDD17F2EAF40BC1F7E2759202F84AB1528A`.
 - Separate installer candidate SHA-256:
   `25D92872762BFAB6E4CFECD4E3B8DFA78D68F7A8E1E817376C2D1B23AE9E4FD6`.
+- Authentic previous installer located at
+  `C:\Users\alanj\OneDrive\Desktop\Oblivion Tracker\repo\dist\Oblivion-Atlas-v3.1.0-Windows-x64-Setup.exe`.
+  Its SHA-256 is
+  `B4354EF55FDF4435F755ACDB0440BAA3AD230D8D582379BC7C92A2929573B696`.
 
 ## Candidate checks
 
@@ -25,6 +29,19 @@ The installed production app on port 8765 was not modified.
 - Uninstaller removed the application files while preserving the sentinel.
 - Packaged candidate started with `ATLAS_TEST_MODE=false` and returned HTTP 200
   for map manifest, Cyrodiil markers and roads using the sandbox catalog.
+- Isolated 3.1.0 → 3.2.0 upgrade preserved two character profiles, 106
+  progress rows and 150 history rows; `PRAGMA integrity_check` returned `ok`
+  and `PRAGMA foreign_key_check` returned zero rows.
+- Isolated rollback by uninstalling 3.2.0 and reinstalling the authentic 3.1.0
+  installer reopened both profiles with the same totals and clean integrity
+  checks.
+
+## Versioning
+
+The current stable production version is 3.2.0 across `VERSION`, backend health,
+installer metadata and release artifacts. The qualified scope is suitable for a
+future `3.3.0-rc.1` candidate, but no version file or production artifact was
+changed before owner approval.
 
 ## Still blocked
 
