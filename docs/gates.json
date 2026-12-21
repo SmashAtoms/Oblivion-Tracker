@@ -319,6 +319,6 @@
     "title": "RC2 guided setup and clean Windows use",
     "status": "blocked",
     "checkpoint": null,
-    "evidence": "See docs/FIRST_LAUNCH.md. RC2 source and portable empty-journal smoke verified on a shared host; clean Windows UI and distinct-version upgrade qualification remain required."
+    "evidence": "See docs/FIRST_LAUNCH.md. RC2 portable empty-journal startup, packaged guide mismatch rebuild, isolated native EXE launch, and isolated upgrade from the published v3.2.0 installer passed on a shared host. Clean Windows UI, WebView2 prerequisite, and full guided setup remain unverified."
   }
 ]

@@ -39,6 +39,16 @@ routine profiles, and all six checksum and snapshot checks returned ready.
 This verifies mismatch handling on this host, not the complete setup UI on a
 new Windows machine.
 
+The final RC2 installer (`SHA-256
+627d2cf961e741f1004815b7077bc8a1694fa2b2ae646419612a4a89e5c4c145`)
+passed isolated install and uninstall. A second isolated run installed the
+checksum-verified published v3.2.0 installer, then installed this final RC2
+installer over it. The RC2 desktop EXE started and returned the preserved test
+character; character, progress, and history counts remained 1/1/1, one
+artwork file remained, integrity_check was `ok`, and foreign_key_check returned
+zero rows. Clean-machine WebView2 handling and the complete visual setup flow
+still require a Windows VM or second PC.
+
 Test the exact public installer and portable ZIP, recording their downloaded
 SHA-256 values. Use a fresh Windows guest with a clean user profile, no Atlas
 or artwork cache, no development directories, no Python or Node, and no
