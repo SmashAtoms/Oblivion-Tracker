@@ -32,6 +32,33 @@ class Position:
     source: str = "oblivion_classic_external_read"
 
 
+@dataclass(frozen=True)
+class ExecutableIdentity:
+    """The verified file identity used for one running-process session.
+
+    The checksum is deliberately kept with the file metadata.  Callers may
+    reuse this object only while the path metadata is unchanged; a replacement
+    file or a new process session must be validated again.
+    """
+
+    path: str
+    size: int
+    mtime_ns: int
+    inode: int
+    adler32: int
+
+    @classmethod
+    def metadata(cls, path: Path) -> tuple[str, int, int, int]:
+        stat = path.stat()
+        return str(path), stat.st_size, stat.st_mtime_ns, getattr(stat, "st_ino", 0)
+
+    def matches(self, path: Path) -> bool:
+        try:
+            return self.metadata(path) == (self.path, self.size, self.mtime_ns, self.inode)
+        except OSError:
+            return False
+
+
 def executable_adler32(path: Path) -> int:
     value = 1
     b_value = 0
@@ -47,8 +74,27 @@ def executable_adler32(path: Path) -> int:
     return ((b_value % 65521) << 16) | (value % 65521)
 
 
-def read_position(pid: int, executable: Path) -> Position:
-    if executable_adler32(executable) != SUPPORTED_ADLER32:
+def validate_executable(path: Path) -> ExecutableIdentity:
+    """Hash and validate an executable once, returning its reusable identity."""
+
+    path = Path(path)
+    file_path, size, mtime_ns, inode = ExecutableIdentity.metadata(path)
+    adler32 = executable_adler32(path)
+    if adler32 != SUPPORTED_ADLER32:
+        raise RuntimeError("unsupported Oblivion executable checksum")
+    return ExecutableIdentity(file_path, size, mtime_ns, inode, adler32)
+
+
+def read_position(
+    pid: int,
+    executable: Path,
+    identity: ExecutableIdentity | None = None,
+) -> Position:
+    if identity is None:
+        identity = validate_executable(executable)
+    elif not identity.matches(Path(executable)):
+        raise RuntimeError("Oblivion executable identity changed")
+    if identity.adler32 != SUPPORTED_ADLER32:
         raise RuntimeError("unsupported Oblivion executable checksum")
     with ReadOnlyProcess.open(pid) as proc:
         base = module_base(pid)

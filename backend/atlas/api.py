@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from . import __version__
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse, FileResponse, Response
@@ -13,6 +14,29 @@ from urllib.parse import quote
 app = FastAPI(
     title="Oblivion Atlas", version=__version__, docs_url=None, redoc_url=None
 )
+
+
+class SelectiveGZipMiddleware:
+    """Compress text/API responses while leaving already-compressed imagery alone."""
+
+    def __init__(self, app):
+        self.app = app
+        self.gzip = GZipMiddleware(app, minimum_size=1024, compresslevel=6)
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http":
+            await self.app(scope, receive, send)
+            return
+        path = scope.get("path", "")
+        if path.startswith("/api/v1/art/") or path.lower().endswith(
+            (".jpg", ".jpeg", ".png", ".webp", ".gif", ".ico")
+        ):
+            await self.app(scope, receive, send)
+            return
+        await self.gzip(scope, receive, send)
+
+
+app.add_middleware(SelectiveGZipMiddleware)
 CREATURE_PHOTOS = frozenset(
     json.loads((PROJECT / "editorial/creature-media.json").read_text(encoding="utf8"))
 )
@@ -63,7 +87,16 @@ async def guard(req: Request, call_next):
     )
     if peer is not None or req.url.path == "/":
         r.headers["Cache-Control"] = "private, no-store"
-    elif req.url.path.startswith("/api/v1/art/"):
+    elif req.url.path.startswith("/assets/"):
+        # Vite asset names contain content hashes, so they are safe to cache
+        # across launches. index.html remains revalidated so upgrades are
+        # discovered without deleting user data or generated guides.
+        r.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif req.url.path == "/api/v1/art/journal":
+        # Availability changes when local artwork is restored or installed.
+        # Never retain an empty gallery across those changes.
+        r.headers["Cache-Control"] = "no-store"
+    elif req.url.path.startswith("/api/v1/art/") and r.status_code == 200:
         r.headers["Cache-Control"] = "private, max-age=3600"
     elif req.url.path.startswith("/api/"):
         r.headers["Cache-Control"] = "no-store"
@@ -121,6 +154,9 @@ def creature_art(filename: str):
     """
     if filename not in CREATURE_PHOTOS:
         return JSONResponse({"detail": "Invalid creature artwork reference."}, 400)
+    bundled = PROJECT / "starter-media" / "creatures" / filename
+    if bundled.is_file() and not bundled.is_symlink():
+        return FileResponse(bundled)
     url = "https://en.uesp.net/wiki/Special:FilePath/" + quote(filename)
     try:
         request = UrlRequest(url, headers={"User-Agent": "OblivionAtlas/1.0 local artwork"})
@@ -157,9 +193,13 @@ from contextlib import asynccontextmanager
 @asynccontextmanager
 async def lifespan(app):
     init()
+    from .oate_live import telemetry_service
+
+    telemetry_service.start()
     try:
         yield
     finally:
+        telemetry_service.stop()
         sharing.stop()
 
 

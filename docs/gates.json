@@ -136,7 +136,7 @@
     "id": "G19",
     "title": "Creature and summon field guide",
     "status": "passed",
-    "checkpoint": null,
+    "checkpoint": "f6c2ea326423fa9348b89ac859f8089b64285737",
     "evidence": "Private bestiary validated before activation. 125 unique actor entries, 125 linked portraits from 97 checksum-validated original UESP JPEGs, 96 Prima bestiary tables and 18 mention-only references. 542 of 575 per-field comparisons agree, differences retained. 34 player-accessible summon spells/powers link through MGEF targets and leveled lists. Browser tests verify Dread Zombie level/defenses/item links, Scamp scaling/spell links, Skeleton teachers and mobile overflow. Quest browser regressions (2), creature browser tests (3), frontend unit tests (3), TypeScript and Vite build pass. UESP archive is February 2025. Coverage is representative and includes shared portraits, no blanket factual verification."
   },
   {
@@ -264,5 +264,54 @@
     "status": "passed",
     "checkpoint": null,
     "evidence": "Local release package validation. The API now allowlists exact names from editorial/creature-media.json; all 125 local catalog photos are allowed, including nine NPC-named photos. The embedded Python SSL trust file is packaged beside python.exe and the patched trust behavior is retained. A fresh extracted Windows package passed the SSLContext check, loaded real UESP Ancient Ghost and Dark Seducer JPEGs, and returned a connected read-only Classic player position while the supported game executable was running. The paired route and identical position data were exercised with DEMO reader data. Python tests: 57 passed, 5 skipped; frontend: 8 passed; TypeScript and Vite build passed. GitHub release publication, installer upgrade, paired hardware and in-app visual checks are separate validation steps."
+  },
+  {
+    "id": "G38",
+    "title": "V3.2.0 production performance baseline",
+    "status": "in_progress",
+    "checkpoint": "80b782c9180eb5aa85f358035db2ff0d4d1449fd",
+    "evidence": "Read-only audit recorded in docs/PERFORMANCE_BASELINE.md. Installed production and localhost map profiles were measured in Edge at 1280x800, including navigation timing, resource counts, DOM nodes, markers, image layers, frame intervals, long tasks and heap. Production API medians and p95 values were sampled over 20 sequential requests. Both production and sandbox SQLite databases passed integrity_check. The largest measured bottleneck is the 500 ms live telemetry poll: median 514.6 ms and p95 569.2 ms, caused by process enumeration and a full executable Adler-32 checksum on every request. Cold desktop launch timing, physical second-PC validation and before/after optimization measurements remain pending."
+  },
+  {
+    "id": "G39",
+    "title": "Shared telemetry producer optimization",
+    "status": "in_progress",
+    "checkpoint": "3144829d740a6bbb2aec59c19b932d0f5d88e14e",
+    "evidence": "TelemetryService now owns one bounded producer per backend, caches executable validation by process/file identity, serves a shared snapshot to localhost and paired clients, and stops sampling while idle. Isolated port 8771 measured 1.88 ms median and 2.64 ms p95 endpoint latency with 0.27 s snapshot-age p95. Ten simultaneous clients measured 8.78 ms batch median and 28.27 ms batch p95. Corrected 30.01-minute sandbox soak completed with zero errors and +0.46 MB working-set growth."
+  },
+  {
+    "id": "G40",
+    "title": "Map resource audit and safe loading optimization",
+    "status": "in_progress",
+    "checkpoint": "2843c3a28ca4a32be49ae185eece5e1269a95b3f",
+    "evidence": "Resource inventory recorded in docs/MAP_RESOURCE_AUDIT.md. Selective gzip and immutable caching for content-hashed application assets are implemented while existing viewport culling and layer cleanup remain intact. The packaged candidate returned successful map API responses with test mode disabled. Packaged-browser transfer/frame capture and physical second-PC validation remain pending."
+  },
+  {
+    "id": "G41",
+    "title": "Phase 2C production release qualification",
+    "status": "in_progress",
+    "checkpoint": null,
+    "evidence": "Production data was backed up and checksum-verified. SDK 10.0.405 was installed in isolated tooling. A separately versioned 3.3.0-rc.1 portable candidate was built. The earlier port 8774 soak ended without durable output and is not counted as passed. Physical second-PC pairing, real game restart, packaged-browser capture, and installer compilation remain incomplete."
+  },
+  {
+    "id": "G42",
+    "title": "Distinct-version upgrade and rollback",
+    "status": "passed",
+    "checkpoint": "faa90bf544e2be9dbff6c55d96e428f26b057d41",
+    "evidence": "Authentic v3.1.0 installer was checksum-verified, then upgraded to the isolated v3.2.0 candidate and rolled back by uninstall/reinstall. Two character profiles, 106 progress rows and 150 history rows were preserved; SQLite integrity and foreign-key checks passed at each stage."
+  },
+  {
+    "id": "G43",
+    "title": "Production configuration and local-network security",
+    "status": "passed",
+    "checkpoint": "ad045351a79a0064bf2d150bc3f09c90dfc1a92b",
+    "evidence": "Packaged candidate health reported test_mode=false. Default backend binding remains localhost; pairing uses an authenticated peer token and the repository provides an explicit private-network firewall helper. Telemetry source remains read-only and checksum-gated."
+  },
+  {
+    "id": "G44",
+    "title": "RC quest category artwork recovery",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "docs/QUEST_ARTWORK_REPAIR.md: 23 local image endpoints HTTP 200; 3 quest scene tests passed; TypeScript and production frontend build passed. Native isolated Windows RC visibly displayed category pictures after gallery no-store and URL cache-key repair. This narrow check does not approve production promotion."
   }
 ]

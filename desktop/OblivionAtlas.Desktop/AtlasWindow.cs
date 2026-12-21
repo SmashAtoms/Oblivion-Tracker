@@ -181,7 +181,7 @@ internal sealed class AtlasWindow : Form
             response.EnsureSuccessStatusCode();
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(closing.Token));
             var tag = json.RootElement.GetProperty("tag_name").GetString()?.TrimStart('v');
-            if (!Version.TryParse(tag, out var latest) || !Version.TryParse(backend.Version, out var current))
+            if (!TryParseReleaseVersion(tag, out var latest) || !TryParseReleaseVersion(backend.Version, out var current))
                 throw new InvalidOperationException("The release version could not be read.");
             if (latest <= current)
             {
@@ -198,6 +198,20 @@ internal sealed class AtlasWindow : Form
             MessageBox.Show(this, "Could not check for updates. Atlas works offline. " + error.Message,
                 "Oblivion Atlas", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
+    }
+
+    private static bool TryParseReleaseVersion(string? value, out Version version)
+    {
+        version = new Version();
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+        var numeric = value.Split('-', 2)[0];
+        if (Version.TryParse(numeric, out var parsed))
+        {
+            version = parsed;
+            return true;
+        }
+        return false;
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)

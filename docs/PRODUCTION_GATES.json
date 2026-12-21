@@ -1,0 +1,121 @@
+[
+  {
+    "id": "FIRST-LAUNCH",
+    "title": "Published Windows clean install and guided first launch",
+    "status": "blocked",
+    "checkpoint": null,
+    "evidence": "See docs/FIRST_LAUNCH.md. Requires clean Windows UI and v3.2.0 upgrade evidence."
+  },
+  {
+    "id": "PERF-01",
+    "title": "Telemetry source verification",
+    "status": "passed",
+    "checkpoint": "5591f40",
+    "evidence": "Confirmed the prior per-request process enumeration, executable checksum and 500 ms frontend polling path in the v3.2.0 source audit."
+  },
+  {
+    "id": "PERF-02",
+    "title": "Shared telemetry producer",
+    "status": "passed",
+    "checkpoint": "f6c2ea326423fa9348b89ac859f8089b64285737",
+    "evidence": "TelemetryService is one bounded producer per backend, integrated with FastAPI startup and shutdown, and serves a thread-safe latest snapshot to localhost and paired clients."
+  },
+  {
+    "id": "PERF-03",
+    "title": "Cached executable validation",
+    "status": "passed",
+    "checkpoint": "f6c2ea326423fa9348b89ac859f8089b64285737",
+    "evidence": "ExecutableIdentity caches the validated Adler-32 against process and file identity and revalidates after identity changes. Unit tests verify one validation across two unchanged samples and cached rejection of an unsupported executable."
+  },
+  {
+    "id": "PERF-04",
+    "title": "Telemetry benchmark",
+    "status": "passed",
+    "checkpoint": "f6c2ea326423fa9348b89ac859f8089b64285737",
+    "evidence": "Isolated port 8771 benchmark: 1.88 ms median, 2.64 ms p95, snapshot age p95 0.27 s. Full backend suite: 55 passed, 5 skipped."
+  },
+  {
+    "id": "PERF-05",
+    "title": "Telemetry and map soak",
+    "status": "passed",
+    "checkpoint": "2843c3a28ca4a32be49ae185eece5e1269a95b3f",
+    "evidence": "Corrected 30.01-minute sandbox soak completed 15,435 valid requests with zero errors, telemetry-only 3.06 ms median / 6.30 ms p95, snapshot-age p95 0.31 s, +0.46 MB working-set growth, and 241 handles at end. Real game shutdown/restart was not performed."
+  },
+  {
+    "id": "PKG-01",
+    "title": "Packaged candidate without test mode",
+    "status": "passed",
+    "checkpoint": "c2c8933ca2617bbac729f2c68d7a6d66f8bb5b6a",
+    "evidence": "Windows ZIP candidate SHA-256 E7D1CB4F9A27F45142AD6ABD1D9DABDD17F2EAF40BC1F7E2759202F84AB1528A started with ATLAS_TEST_MODE=false and returned HTTP 200 for map manifest, Cyrodiil markers and roads against the sandbox catalog. The desktop shell was built with isolated .NET SDK 10.0.405 tooling."
+  },
+  {
+    "id": "PKG-02",
+    "title": "Release candidate installer and data preservation",
+    "status": "passed",
+    "checkpoint": "ac7c8d941c582446de72a44cfb0143b37eca3f60",
+    "evidence": "SDK 10.0.405 and signed WebView2 bootstrapper were installed in isolated tooling. Installer SHA-256 25D92872762BFAB6E4CFECD4E3B8DFA78D68F7A8E1E817376C2D1B23AE9E4FD6. Clean install, same-version upgrade, uninstall and user-data sentinel preservation passed in an isolated directory."
+  },
+  {
+    "id": "DATA-01",
+    "title": "Production data backup",
+    "status": "passed",
+    "checkpoint": "ac7c8d941c582446de72a44cfb0143b37eca3f60",
+    "evidence": "Full production data backup created outside the repository. The saved progress database checksum matches the live source exactly. Locked WebView2 cache files were not required for journal preservation."
+  },
+  {
+    "id": "SOAK-01",
+    "title": "One-hour telemetry soak",
+    "status": "blocked",
+    "checkpoint": null,
+    "evidence": "The prior port 8774 process is no longer running and did not persist a result file. The duration and aggregate metrics therefore cannot be verified; this gate must be rerun with durable output."
+  },
+  {
+    "id": "PAIR-01",
+    "title": "Physical second-PC pairing",
+    "status": "blocked",
+    "checkpoint": null,
+    "evidence": "Requires the user's physical second PC and pairing action; not performed by this isolated workstation."
+  },
+  {
+    "id": "GAME-01",
+    "title": "Real game shutdown and restart",
+    "status": "blocked",
+    "checkpoint": null,
+    "evidence": "Deterministic shutdown/restart logic is unit-tested, but the running game was not forcibly terminated or restarted without user cooperation."
+  },
+  {
+    "id": "ROLLBACK-01",
+    "title": "Rollback to previous production installer",
+    "status": "passed",
+    "checkpoint": "faa90bf544e2be9dbff6c55d96e428f26b057d41",
+    "evidence": "Authentic v3.1.0 installer located and checksum-verified. Isolated 3.1.0 to 3.2.0 upgrade and uninstall/reinstall rollback preserved two character profiles, 106 progress rows and 150 history rows; integrity_check passed and foreign_key_check returned zero rows."
+  },
+  {
+    "id": "SEC-01",
+    "title": "Production configuration and local-network security",
+    "status": "passed",
+    "checkpoint": "ad045351a79a0064bf2d150bc3f09c90dfc1a92b",
+    "evidence": "Packaged candidate health reported test_mode=false. Default backend binding remains localhost; pairing uses an authenticated peer token and the repository provides an explicit private-network firewall helper. Telemetry source remains read-only and checksum-gated."
+  },
+  {
+    "id": "MAP-01",
+    "title": "Map resource audit and safe loading optimization",
+    "status": "passed",
+    "checkpoint": "1beaaa5c5c3e1fb678c73c41966f1f4e512d872f",
+    "evidence": "Inventory recorded in docs/MAP_RESOURCE_AUDIT.md. Existing viewport culling and overlay cleanup are preserved; selective gzip is applied to text/API responses and content-hashed application assets use immutable caching. Packaged-browser before/after transfer and frame capture is still required for promotion."
+  },
+  {
+    "id": "PROD-06",
+    "title": "Production performance validation",
+    "status": "blocked",
+    "checkpoint": null,
+    "evidence": "Stable promotion remains blocked pending SOAK-01, real game shutdown/restart, physical second-PC pairing and packaged-browser FPS/transfer capture. RC1_PUBLICATION.md records the full-artwork candidate and newly compiled installer. Publishing a prerelease does not satisfy these gates."
+  },
+  {
+    "id": "RC-ART-01",
+    "title": "Full-artwork prerelease package validation",
+    "status": "passed",
+    "checkpoint": "b0c60a58e88b8adfb437614694be163b3a5d46b0",
+    "evidence": "RC1_PUBLICATION.md: production-mode fresh portable startup passed with empty journals, six guide bundles, 23 quest images, nine scenes and 183 creature image routes. Full curated source images were manifest-verified. Inno Setup 7 compilation passed; the new installer was not installed over production. Manual qualification remains blocked."
+  }
+]

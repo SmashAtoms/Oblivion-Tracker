@@ -1,5 +1,6 @@
 {
   "name": "oblivion-atlas",
+  "version": "3.3.0-rc.1",
   "private": true,
   "type": "module",
   "scripts": {

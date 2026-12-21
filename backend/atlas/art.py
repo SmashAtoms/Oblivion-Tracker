@@ -370,21 +370,24 @@ def scenes():
     return local if local.is_dir() else PROJECT / "starter-media/scenes"
 
 
+def scene_path(name):
+    for folder in (scenes(), PROJECT / "starter-media/scenes"):
+        path = folder / (name + ".jpg")
+        if path.is_file() and not path.is_symlink() and path.resolve().parent == folder.resolve():
+            return path
+    return None
+
+
 @router.get("/art/scenes")
 def gallery():
-    return sorted(name for name in SCENES if (scenes() / (name + ".jpg")).is_file())
+    return sorted(name for name in SCENES if scene_path(name))
 
 
 @router.get("/art/scenes/{name}")
 def scene(name: str):
     if name not in SCENES:
         raise HTTPException(404)
-    folder = scenes()
-    path = folder / (name + ".jpg")
-    if (
-        not path.is_file()
-        or path.resolve().parent != folder.resolve()
-        or path.is_symlink()
-    ):
+    path = scene_path(name)
+    if path is None:
         raise HTTPException(404)
     return FileResponse(path, media_type="image/jpeg")

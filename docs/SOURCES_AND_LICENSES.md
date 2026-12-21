@@ -1,5 +1,20 @@
 # Sources and local use
 
+## RC Windows distribution
+
+The owner-requested 3.3.0-rc.1 Windows download bundles the curated community
+guide supplements and selected public screenshots. The earlier local-only
+artwork notes below describe their provenance; the current release contents
+and setup requirements are in RC1_DOWNLOAD.md. Individual wiki/article
+references and checksums remain in each guide. ARTWORK_MANIFEST.json lists
+every bundled starter image and its SHA-256. Game imagery remains copyrighted
+by its respective owners. Source credit does not transfer ownership or grant
+rights beyond the applicable source terms. The app is unofficial and is not
+endorsed by Bethesda, UESP, Steam, or the Elder Scrolls Wiki.
+
+Game archives, extracted catalog databases, private PDF caches, journal data,
+saves, custom user imagery and credentials remain excluded from distribution.
+
 This is an unofficial local companion. The Elder Scrolls IV: Oblivion and its game content belong to their respective rights holders. Your installed classic Steam files are the source for local records and stage text. Never distribute the private database, game text, parity exports, screenshots containing private notes, game files or user imagery with the source.
 
 The format review used [TES4 definitions in xEdit](https://github.com/TES5Edit/TES5Edit/blob/dev-4.1.6/Core/wbDefinitionsTES4.pas). The independent reader uses [Mutagen](https://github.com/Mutagen-Modding/Mutagen) Oblivion 0.55.0 through NuGet. [Remastered path information](https://github.com/Nexus-Mods/game-oblivionremastered) informs detection only. No xEdit executable was run.

@@ -1,11 +1,11 @@
 """Version-checked, read-only Classic player position for local and paired maps."""
 
 import sys
-from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Request
 
 from .config import PROJECT
+from .telemetry_service import TelemetryService
 
 router = APIRouter()
 
@@ -15,26 +15,19 @@ def _reader():
     if str(research) not in sys.path:
         sys.path.insert(0, str(research))
     from discovery.process_reader import process_by_name
-    from telemetry.player_position import as_dict, read_position
+    from telemetry.player_position import (
+        as_dict,
+        read_position,
+        validate_executable,
+    )
 
-    return process_by_name, read_position, as_dict
+    return process_by_name, read_position, as_dict, validate_executable
+
+
+telemetry_service = TelemetryService(_reader)
 
 
 @router.get("/oate/position")
 def oate_position(request: Request):
-    process_by_name, read_position, as_dict = _reader()
-    processes = process_by_name("Oblivion.exe")
-    process = processes[0] if processes else None
-    if process is None or not process.path:
-        return {
-            "schema_version": "0.1.0",
-            "connection": {"status": "disconnected", "executable_version": None, "transport": "paired-http" if request.scope.get("atlas_pairing") else "localhost"},
-            "player": {"position": None, "worldspace": None, "cell": None, "interior": None},
-            "validation": {"position_valid": False, "context_valid": False, "stale": True},
-        }
-    try:
-        result = as_dict(read_position(process.pid, Path(process.path)))
-        result["connection"]["transport"] = "paired-http" if request.scope.get("atlas_pairing") else "localhost"
-        return result
-    except (OSError, RuntimeError, ValueError) as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    transport = "paired-http" if request.scope.get("atlas_pairing") else "localhost"
+    return telemetry_service.snapshot(transport)

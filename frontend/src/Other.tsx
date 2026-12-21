@@ -154,6 +154,8 @@ export function Importer() {
     [job, status] = useState<Row>({}),
     [scope, change] = useState('official')
   const { notify, manifest } = useAtlas()
+  const [folder, setFolder] = useState('')
+  const [selectedFolder, selectFolder] = useState('')
   useEffect(() => {
     if (job.status === 'running') {
       const id = setTimeout(
@@ -170,12 +172,24 @@ export function Importer() {
     }
   }, [job])
   useEffect(() => {
-    load('imports/current').then(status)
+    load('imports/current').then(status).catch(e => notify(e.message))
+    if (!manifest) scanFor('')
   }, [])
   function go(url: string, cb: any) {
     return load(url, 'POST')
       .then(cb)
       .catch((e) => notify(e.message))
+  }
+  function scanFor(directory: string) {
+    setScanning(true)
+    set(null)
+    const route = directory
+      ? 'imports/scan-folder?directory=' + encodeURIComponent(directory)
+      : 'imports/scan'
+    return go(route, (results: Row[]) => {
+      selectFolder(directory)
+      set(results)
+    }).finally(() => setScanning(false))
   }
   return (
     <div className="card padded">
@@ -195,13 +209,21 @@ export function Importer() {
       <button
         className={manifest || scan?.length ? 'soft' : 'primary'}
         disabled={scanning || job.status === 'running'}
-        onClick={() => {
-          setScanning(true)
-          go('imports/scan', set).finally(() => setScanning(false))
-        }}
+        onClick={() => scanFor('')}
       >
         <Search /> {scanning ? 'Scanning…' : 'Scan Steam'}
       </button>
+      <details>
+        <summary>Use a different Classic Oblivion folder</summary>
+        <label>
+          Classic Oblivion installation or Data folder
+          <input value={folder} onChange={event => setFolder(event.target.value)} />
+        </label>
+        <button className="soft" disabled={!folder.trim() || scanning || job.status === 'running'}
+          onClick={() => scanFor(folder.trim())}>
+          Check folder
+        </button>
+      </details>
       {!manifest && !scan && job.status !== 'running' && (
         <p>
           Next, create your own character. Your progress and notes stay on this
@@ -248,7 +270,8 @@ export function Importer() {
                   <button
                     className="primary"
                     disabled={scanning || job.status === 'running'}
-                    onClick={() => go('imports/run?profile=' + scope, status)}
+                    onClick={() => go('imports/run?profile=' + scope +
+                      '&directory=' + encodeURIComponent(selectedFolder), status)}
                   >
                     Build catalog
                   </button>

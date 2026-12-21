@@ -94,7 +94,7 @@ jobs:
           retention-days: 14
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'SmashAtoms/Oblivion-Tracker'
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') && github.repository == 'SmashAtoms/Oblivion-Tracker'
     needs: windows
     runs-on: ubuntu-latest
     permissions:

@@ -1,12 +1,11 @@
-OBLIVION ATLAS  |  V2.0.0  |  Windows x64  |  Classic edition
+OBLIVION ATLAS  |  {{VERSION}}  |  Windows x64  |  Classic edition
 Unofficial personal companion for The Elder Scrolls IV Oblivion
 
 OPEN YOUR JOURNAL
 1. Use Extract All on the ZIP. Keep the App folder beside Start Atlas.cmd.
-2. Double-click Start Atlas.cmd. Atlas opens in your default browser.
-   If a browser does not appear, open http://127.0.0.1:8765/ on this PC.
-3. Keep the Atlas window open. Save any notes and press Ctrl+C in that
-   window to stop the server. Reopening the launcher reuses a running copy.
+2. Double-click OblivionAtlas.exe to open the Windows app.
+3. For the Setup.exe download, install and open Atlas from the Start menu.
+   Close any existing Atlas window before upgrading.
 
 No installation, administrator access, Node or separate Python is needed.
 Atlas starts in local-only mode. It does not run or modify the game.
@@ -18,11 +17,10 @@ matching GOTY Prima PDF. See App/docs/GUIDE.md for details.
 The gaming PC can verify local files, download checksums and delete a
 profile after confirming its name. Atlas verifies a backup before deletion.
 
-After building your catalog, run Build guides.cmd once on the gaming PC.
-It adds the A-Z People pages, Cities, local maps and interior loot.
-Allow about 350 MB of downloads from the UESP archives and 1 GB of disk
-space. The guides work offline afterwards. Refresh both browsers.
-Run it again after changing the catalog, adding the PDF or upgrading.
+People portraits, habits/routines, quest supplements, city guides, creatures,
+loot, quest category pictures and scene backgrounds are bundled locally.
+Guide indexes target the Classic official-plugin catalog. A different catalog
+can require rebuilding matching guides with Build guides.cmd.
 
 YOUR FIRST CHARACTER
 Install the classic Steam version of Oblivion on this PC. Remastered is
@@ -63,18 +61,23 @@ Create a character to access Settings > Backups.
 To transfer progress, first create a JSON backup on your old PC in
 Settings > Backups. Restore it on the new PC. Restoring adds characters.
 
-To get the journal scenes and backdrops, double-click Get artwork.cmd
-while online. This optional step uses the Elder Scrolls Wiki and the Steam
-galleries. You can reuse existing cached images offline. If a source
-changes, the journal still works without the corresponding picture.
+Included pictures require no artwork download. UESP detailed map imagery
+requires internet. Your own installed game supplies catalog data, interface
+textures and terrain. Microsoft WebView2 Runtime is required; Setup includes
+Microsoft's signed bootstrapper if it is missing. Atlas and Setup are unsigned.
 
 For the Prima page reader, keep your own matching 545-page PDF in Downloads
 under its original name:
 The Elder Scrolls IV Oblivion Game of the Year Prima Official Guide.pdf
 
-This download excludes game files, the guide PDF, screenshots, save files,
+This download excludes game files, the guide PDF, save files,
 personal progress and backups. See App\docs for guide notes, credits and
 licenses. The catalog is provisional and can include unreachable entries.
+
+This is a prerelease. Physical two-PC pairing, real-game restart and packaged
+frame-performance qualification remain incomplete. Stable installations may
+not offer this candidate in Check for updates; download it directly from
+https://github.com/SmashAtoms/Oblivion-Tracker/releases
 
 If port 8765 is in use by another program, close that program or run
 App\runtime\python.exe -I -B -m atlas.desktop --port 8766

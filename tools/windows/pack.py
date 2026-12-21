@@ -7,6 +7,7 @@ from PIL import Image
 here = Path(__file__).resolve().parent
 src = here.parents[1]
 sys.path.insert(0, str(src))
+sys.path.insert(0, str(src / "backend"))
 if not __debug__:
     raise RuntimeError(
         "Run packaging without Python optimization so checks are enabled."
@@ -22,7 +23,7 @@ frontend_build = Path(os.environ.get("ATLAS_RELEASE_DIST", src / "frontend/dist"
 out = src / "dist"
 out.mkdir(exist_ok=True)
 version = (src / "VERSION").read_text(encoding="ascii").strip()
-assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", version)
 release = out / f"Oblivion-Atlas-v{version}-Windows-x64.zip"
 desktop_exe = Path(os.environ.get("ATLAS_DESKTOP_EXE", src / ".local/desktop-publish/OblivionAtlas.exe"))
 assert desktop_exe.is_file(), "Build the desktop shell before packaging."
@@ -59,7 +60,7 @@ with zipfile.ZipFile(
     release, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
 ) as z:
 
-    def add(name, data, *, starter_image=False):
+    def add(name, data, *, starter_image=False, public_asset=False):
         assert not Path(name).anchor and ".." not in Path(name).parts
         assert starter_image or not set(name.lower().split("/")).intersection(
             {
@@ -94,7 +95,7 @@ with zipfile.ZipFile(
                 str(Path.home()).lower().replace("\\", "/").encode(),
             )
         ), name
-        assert starter_image or not name.lower().endswith(
+        assert starter_image or public_asset or not name.lower().endswith(
             (
                 ".sqlite",
                 ".sqlite3",
@@ -166,6 +167,7 @@ with zipfile.ZipFile(
         "docs/GUIDE.md",
         "docs/THIRD_PARTY.md",
         "docs/SOURCES_AND_LICENSES.md",
+        "docs/RC1_DOWNLOAD.md",
     ):
         sources = sorted(src.glob(pattern))
         assert sources, pattern
@@ -177,6 +179,28 @@ with zipfile.ZipFile(
         assert files, pattern
         for path in files:
             add("App/frontend/dist/" + path.relative_to(frontend_build).as_posix(), path)
+    # These generated, checksum-addressed guide bundles are required by the
+    # People, quest, creature, loot, and city detail pages.  They are public
+    # release assets (not user journals or game saves), but Vite does not fold
+    # them into the hashed assets directory.  Keep the allowlist explicit so
+    # private/generated data cannot enter a Windows package accidentally.
+    for directory in (
+        "atlas-almanac",
+        "atlas-creatures",
+        "atlas-loot",
+        "atlas-people",
+        "atlas-personality",
+        "atlas-quests",
+    ):
+        files = sorted((frontend_build / directory).rglob("*"))
+        assert files, directory
+        for path in files:
+            if path.is_file():
+                add(
+                    "App/frontend/dist/" + path.relative_to(frontend_build).as_posix(),
+                    path,
+                    public_asset=True,
+                )
     if artwork := os.environ.get("ATLAS_RELEASE_MEDIA"):
         media = Path(artwork).resolve()
         from tools.windows.release_media import artwork_paths
@@ -185,6 +209,35 @@ with zipfile.ZipFile(
             with Image.open(path) as image:
                 image.verify()
             add("App/starter-media/" + path.relative_to(media).as_posix(), path, starter_image=True)
+        records = []
+        from atlas import quest_scenes, scenery
+        for path in artwork_paths(media):
+            relative = path.relative_to(media).as_posix()
+            records.append({"file": relative, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+        add("App/docs/ARTWORK_MANIFEST.json", __import__('json').dumps({
+            "files": records,
+            "portraits_and_cities": "https://archive.org/details/wiki-enuespnet_w",
+            "isles": "https://archive.org/details/wiki-uespnet_w",
+            "quest_sources": {name: quest_scenes.links(name)[0] for name in quest_scenes.FILES},
+            "scene_sources": {str(app): "https://store.steampowered.com/app/" + str(app) for app in scenery.GALLERIES},
+            "rights": "Artwork remains the property of its respective owners; see SOURCES_AND_LICENSES.md."
+        }, indent=2))
+    else:
+        # The guide indexes do not contain the category photographs. Include
+        # their existing local originals even in a build without full media.
+        from backend.atlas import quest_scenes
+        journal = Path(os.environ.get("ATLAS_RELEASE_JOURNAL", src / ".local/release-journal"))
+        for category, filename in quest_scenes.FILES.items():
+            matches = [
+                (journal / Path(filename).stem).with_suffix(ext)
+                for ext in (".webp", ".png")
+                if (journal / Path(filename).stem).with_suffix(ext).is_file()
+            ]
+            assert len(matches) == 1, f"Stage category artwork with ATLAS_RELEASE_JOURNAL: {category}"
+            path = matches[0]
+            assert not path.is_symlink()
+            quest_scenes.inspect(path.read_bytes(), category)
+            add("App/starter-media/scenes/journal/" + path.name, path, starter_image=True)
     for helper in (
         "Allow Atlas on private network.cmd",
         "Remove Atlas firewall rule.cmd",
