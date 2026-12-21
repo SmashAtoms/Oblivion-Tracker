@@ -7,6 +7,7 @@ from PIL import Image
 here = Path(__file__).resolve().parent
 src = here.parents[1]
 sys.path.insert(0, str(src))
+sys.path.insert(0, str(src / "backend"))
 if not __debug__:
     raise RuntimeError(
         "Run packaging without Python optimization so checks are enabled."
