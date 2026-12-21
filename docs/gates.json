@@ -264,5 +264,12 @@
     "status": "passed",
     "checkpoint": null,
     "evidence": "Local release package validation. The API now allowlists exact names from editorial/creature-media.json; all 125 local catalog photos are allowed, including nine NPC-named photos. The embedded Python SSL trust file is packaged beside python.exe and the patched trust behavior is retained. A fresh extracted Windows package passed the SSLContext check, loaded real UESP Ancient Ghost and Dark Seducer JPEGs, and returned a connected read-only Classic player position while the supported game executable was running. The paired route and identical position data were exercised with DEMO reader data. Python tests: 57 passed, 5 skipped; frontend: 8 passed; TypeScript and Vite build passed. GitHub release publication, installer upgrade, paired hardware and in-app visual checks are separate validation steps."
+  },
+  {
+    "id": "G38",
+    "title": "V3.2.0 production performance baseline",
+    "status": "in_progress",
+    "checkpoint": "80b782c9180eb5aa85f358035db2ff0d4d1449fd",
+    "evidence": "Read-only audit recorded in docs/PERFORMANCE_BASELINE.md. Installed production and localhost map profiles were measured in Edge at 1280x800, including navigation timing, resource counts, DOM nodes, markers, image layers, frame intervals, long tasks and heap. Production API medians and p95 values were sampled over 20 sequential requests. Both production and sandbox SQLite databases passed integrity_check. The largest measured bottleneck is the 500 ms live telemetry poll: median 514.6 ms and p95 569.2 ms, caused by process enumeration and a full executable Adler-32 checksum on every request. Cold desktop launch timing, physical second-PC validation and before/after optimization measurements remain pending."
   }
 ]
