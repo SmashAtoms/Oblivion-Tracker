@@ -136,7 +136,7 @@
     "id": "G19",
     "title": "Creature and summon field guide",
     "status": "passed",
-    "checkpoint": null,
+    "checkpoint": "f6c2ea326423fa9348b89ac859f8089b64285737",
     "evidence": "Private bestiary validated before activation. 125 unique actor entries, 125 linked portraits from 97 checksum-validated original UESP JPEGs, 96 Prima bestiary tables and 18 mention-only references. 542 of 575 per-field comparisons agree, differences retained. 34 player-accessible summon spells/powers link through MGEF targets and leveled lists. Browser tests verify Dread Zombie level/defenses/item links, Scamp scaling/spell links, Skeleton teachers and mobile overflow. Quest browser regressions (2), creature browser tests (3), frontend unit tests (3), TypeScript and Vite build pass. UESP archive is February 2025. Coverage is representative and includes shared portraits, no blanket factual verification."
   },
   {
@@ -271,5 +271,12 @@
     "status": "in_progress",
     "checkpoint": "80b782c9180eb5aa85f358035db2ff0d4d1449fd",
     "evidence": "Read-only audit recorded in docs/PERFORMANCE_BASELINE.md. Installed production and localhost map profiles were measured in Edge at 1280x800, including navigation timing, resource counts, DOM nodes, markers, image layers, frame intervals, long tasks and heap. Production API medians and p95 values were sampled over 20 sequential requests. Both production and sandbox SQLite databases passed integrity_check. The largest measured bottleneck is the 500 ms live telemetry poll: median 514.6 ms and p95 569.2 ms, caused by process enumeration and a full executable Adler-32 checksum on every request. Cold desktop launch timing, physical second-PC validation and before/after optimization measurements remain pending."
+  },
+  {
+    "id": "G39",
+    "title": "Shared telemetry producer optimization",
+    "status": "in_progress",
+    "checkpoint": null,
+    "evidence": "TelemetryService now owns one bounded producer per backend, caches executable validation by process/file identity, serves a shared snapshot to localhost and paired clients, and stops sampling while idle. Isolated port 8771 measured 1.88 ms median and 2.64 ms p95 endpoint latency with 0.27 s snapshot-age p95. Ten simultaneous clients measured 8.78 ms batch median and 28.27 ms batch p95. Backend tests: 55 passed, 5 skipped. Packaged-app, 30-minute soak and physical second-PC validation remain pending."
   }
 ]

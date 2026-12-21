@@ -1,0 +1,37 @@
+[
+  {
+    "id": "PERF-01",
+    "title": "Telemetry source verification",
+    "status": "passed",
+    "checkpoint": "5591f40",
+    "evidence": "Confirmed the prior per-request process enumeration, executable checksum and 500 ms frontend polling path in the v3.2.0 source audit."
+  },
+  {
+    "id": "PERF-02",
+    "title": "Shared telemetry producer",
+    "status": "passed",
+    "checkpoint": "f6c2ea326423fa9348b89ac859f8089b64285737",
+    "evidence": "TelemetryService is one bounded producer per backend, integrated with FastAPI startup and shutdown, and serves a thread-safe latest snapshot to localhost and paired clients."
+  },
+  {
+    "id": "PERF-03",
+    "title": "Cached executable validation",
+    "status": "passed",
+    "checkpoint": "f6c2ea326423fa9348b89ac859f8089b64285737",
+    "evidence": "ExecutableIdentity caches the validated Adler-32 against process and file identity and revalidates after identity changes. Unit tests verify one validation across two unchanged samples and cached rejection of an unsupported executable."
+  },
+  {
+    "id": "PERF-04",
+    "title": "Telemetry benchmark",
+    "status": "passed",
+    "checkpoint": "f6c2ea326423fa9348b89ac859f8089b64285737",
+    "evidence": "Isolated port 8771 benchmark: 1.88 ms median, 2.64 ms p95, snapshot age p95 0.27 s. Full backend suite: 55 passed, 5 skipped."
+  },
+  {
+    "id": "PROD-06",
+    "title": "Production performance validation",
+    "status": "blocked",
+    "checkpoint": null,
+    "evidence": "Cold desktop launch, packaged-app regression, 30-minute soak and physical second-PC validation remain pending. No production release was changed."
+  }
+]

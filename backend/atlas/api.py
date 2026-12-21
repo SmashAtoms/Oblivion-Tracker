@@ -157,9 +157,13 @@ from contextlib import asynccontextmanager
 @asynccontextmanager
 async def lifespan(app):
     init()
+    from .oate_live import telemetry_service
+
+    telemetry_service.start()
     try:
         yield
     finally:
+        telemetry_service.stop()
         sharing.stop()
 
 
