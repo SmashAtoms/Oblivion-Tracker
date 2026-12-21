@@ -6,12 +6,15 @@ from .config import PROJECT, sha
 from .sharing import sharing, denied
 from .map_manifest import manifest as map_manifest
 from typing import Literal
-import secrets, os, re
+import secrets, os, re, json
 from urllib.request import Request as UrlRequest, urlopen
 from urllib.parse import quote
 
 app = FastAPI(
     title="Oblivion Atlas", version=__version__, docs_url=None, redoc_url=None
+)
+CREATURE_PHOTOS = frozenset(
+    json.loads((PROJECT / "editorial/creature-media.json").read_text(encoding="utf8"))
 )
 token = secrets.token_urlsafe(32)
 prefix = "/api/v1"
@@ -113,10 +116,10 @@ def creature_art(filename: str):
     """Proxy the catalog's named UESP creature photo through the local API.
 
     The catalog stores only the verified UESP filename. Restricting the route
-    to that filename shape prevents arbitrary URL fetching while making the
+    to the exact media manifest prevents arbitrary URL fetching while making the
     same-origin image work on localhost and the paired HTTP browser.
     """
-    if not re.fullmatch(r"(?:OB|SI)-creature-[A-Za-z0-9 _'()&.-]+\.jpg", filename):
+    if filename not in CREATURE_PHOTOS:
         return JSONResponse({"detail": "Invalid creature artwork reference."}, 400)
     url = "https://en.uesp.net/wiki/Special:FilePath/" + quote(filename)
     try:
@@ -165,10 +168,9 @@ app.include_router(artwork, prefix=prefix)
 app.include_router(fieldbook, prefix=prefix)
 app.include_router(terrain, prefix=prefix)
 app.include_router(steam_sync, prefix=prefix)
-if os.getenv("ATLAS_TEST_MODE") == "1":
-    from .oate_live import router as oate_live
+from .oate_live import router as oate_live
 
-    app.include_router(oate_live, prefix=prefix)
+app.include_router(oate_live, prefix=prefix)
 app.include_router(router, prefix=prefix)
 app.mount(
     "/", StaticFiles(directory=PROJECT / "frontend/dist", html=True, check_dir=False)

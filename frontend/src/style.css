@@ -285,6 +285,12 @@ header {
   font-style: normal;
   color: var(--gold);
 }
+.brandVersion {
+  font: 600 11px/1 "Source Sans 3", sans-serif;
+  letter-spacing: 0;
+  color: var(--gold);
+  opacity: 0.85;
+}
 .global {
   display: flex;
   align-items: center;

@@ -1,4 +1,4 @@
-"""Open an extracted V2 on its own port and check first-run state."""
+"""Open an extracted Windows package on its own port and check first-run state."""
 
 import json
 import os
@@ -13,15 +13,18 @@ import zipfile
 
 
 def verify():
+    version = (Path(__file__).resolve().parents[2] / "VERSION").read_text().strip()
     package = (
         Path(__file__).resolve().parents[2]
         / "dist"
-        / "Oblivion-Atlas-v2.0.0-Windows-x64.zip"
+        / f"Oblivion-Atlas-v{version}-Windows-x64.zip"
     )
     with tempfile.TemporaryDirectory(prefix="Atlas test ") as tmp:
         with zipfile.ZipFile(package) as z:
             z.extractall(tmp)
         app = Path(tmp) / "Oblivion Atlas"
+        assert (app / "OblivionAtlas.exe").is_file()
+        assert (app / "App/VERSION").read_text().strip() == version
         data = Path(tmp) / "new journal"
         python = str(app / "App/runtime/python.exe")
         env = dict(os.environ, ATLAS_DATA=str(data), ATLAS_TEST_MODE="1")
@@ -39,6 +42,10 @@ def verify():
 
         subprocess.run(
             [python, "-I", "-B", "-c", "from tools import community as c; assert c.sha(c.PROJECT / 'editorial/community-media.json') == c.MANIFEST_SHA"],
+            cwd=app, env=env, check=True,
+        )
+        subprocess.run(
+            [python, "-I", "-B", "-c", "import ssl; ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)"],
             cwd=app, env=env, check=True,
         )
         assert (app / "Build guides.cmd").is_file()
@@ -73,9 +80,17 @@ def verify():
             else:
                 raise RuntimeError("Atlas did not serve the browser app.")
             health = api("health")
-            assert health["test_mode"] and health["version"] == "2.0.0"
+            assert health["test_mode"] and health["version"] == version
             assert api("sharing") == {"active": False}
             assert api("catalog/manifest") is None
+            player = api("oate/position")
+            assert player["connection"]["status"] in {"connected", "disconnected"}
+            if player["connection"]["status"] == "connected":
+                assert player["validation"]["position_valid"]
+                assert player["player"]["position"] is not None
+            if os.getenv("ATLAS_TEST_PHOTOS") == "1":
+                assert get("api/v1/art/creature/OB-creature-Ancient%20Ghost.jpg").startswith(b"\xff\xd8")
+                assert get("api/v1/art/creature/SI-npc-Dark%20Seducer%20Summon.jpg").startswith(b"\xff\xd8")
             for route in ("characters", "backups", "wallpapers"):
                 assert api(route) == [], route
             assert (data / "user/progress.sqlite").is_file()

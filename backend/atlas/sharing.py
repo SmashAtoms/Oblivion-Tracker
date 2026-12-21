@@ -91,6 +91,10 @@ def permitted(method, path):
         # never expose host-only backups, imports, exports, or sharing controls.
         if re.search(r"/(?:backups|sharing|wallpapers|imports|report)(?:/|$)", path):
             return False
+        if path == "/api/v1/reference/audit" or re.match(
+            r"^/api/v1/steam/(?:saves|preview)(?:/|$)", path
+        ):
+            return False
         if path.endswith("/export.csv"):
             return False
         return path.startswith("/api/v1/")

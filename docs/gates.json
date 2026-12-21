@@ -256,6 +256,13 @@
     "title": "Localhost and paired creature artwork",
     "status": "passed",
     "checkpoint": null,
-    "evidence": "Development localhost and paired-read path. Creature photo filenames now resolve through the same-origin /api/v1/art/creature/{filename} endpoint, which validates the catalog filename shape and proxies only the named UESP image as JPEG/PNG/WebP. This avoids the previous CSP and broken icon fallback that left all cards on the placeholder. Browser verification loaded high-resolution Ancient Ghost, Auroran, Baliwog, Bay Horse, Black Bear and Black Horse images (natural dimensions 600–1400px); lazy cards load as they enter the viewport. TypeScript, Vite and all 8 frontend tests passed."
+    "evidence": "Development localhost and paired-read path. Creature photo filenames resolve through the same-origin /api/v1/art/creature/{filename} endpoint. The installed V3.1 runtime later revealed an SSL packaging failure and nine NPC-named photos excluded by its filename pattern. Those production defects are addressed in G37."
+  },
+  {
+    "id": "G37",
+    "title": "Windows V3.2 creature photos and paired player feed",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Local release package validation. The API now allowlists exact names from editorial/creature-media.json; all 125 local catalog photos are allowed, including nine NPC-named photos. The embedded Python SSL trust file is packaged beside python.exe and the patched trust behavior is retained. A fresh extracted Windows package passed the SSLContext check, loaded real UESP Ancient Ghost and Dark Seducer JPEGs, and returned a connected read-only Classic player position while the supported game executable was running. The paired route and identical position data were exercised with DEMO reader data. Python tests: 57 passed, 5 skipped; frontend: 8 passed; TypeScript and Vite build passed. GitHub release publication, installer upgrade, paired hardware and in-app visual checks are separate validation steps."
   }
 ]
