@@ -28,6 +28,13 @@
     "evidence": "Isolated port 8771 benchmark: 1.88 ms median, 2.64 ms p95, snapshot age p95 0.27 s. Full backend suite: 55 passed, 5 skipped."
   },
   {
+    "id": "MAP-01",
+    "title": "Map resource audit and safe loading optimization",
+    "status": "passed",
+    "checkpoint": "1beaaa5c5c3e1fb678c73c41966f1f4e512d872f",
+    "evidence": "Inventory recorded in docs/MAP_RESOURCE_AUDIT.md. Existing viewport culling and overlay cleanup are preserved; selective gzip is applied to text/API responses and content-hashed application assets use immutable caching. Packaged-browser before/after transfer and frame capture is still required for promotion."
+  },
+  {
     "id": "PROD-06",
     "title": "Production performance validation",
     "status": "blocked",

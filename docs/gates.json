@@ -276,7 +276,14 @@
     "id": "G39",
     "title": "Shared telemetry producer optimization",
     "status": "in_progress",
-    "checkpoint": null,
+    "checkpoint": "3144829d740a6bbb2aec59c19b932d0f5d88e14e",
     "evidence": "TelemetryService now owns one bounded producer per backend, caches executable validation by process/file identity, serves a shared snapshot to localhost and paired clients, and stops sampling while idle. Isolated port 8771 measured 1.88 ms median and 2.64 ms p95 endpoint latency with 0.27 s snapshot-age p95. Ten simultaneous clients measured 8.78 ms batch median and 28.27 ms batch p95. Backend tests: 55 passed, 5 skipped. Packaged-app, 30-minute soak and physical second-PC validation remain pending."
+  },
+  {
+    "id": "G40",
+    "title": "Map resource audit and safe loading optimization",
+    "status": "in_progress",
+    "checkpoint": "1beaaa5c5c3e1fb678c73c41966f1f4e512d872f",
+    "evidence": "Resource inventory recorded in docs/MAP_RESOURCE_AUDIT.md. Selective gzip and immutable caching for content-hashed application assets are implemented while existing viewport culling and layer cleanup remain intact. Packaged-browser transfer/frame measurements, 30-minute soak, packaged Windows candidate and physical second-PC validation remain pending."
   }
 ]
