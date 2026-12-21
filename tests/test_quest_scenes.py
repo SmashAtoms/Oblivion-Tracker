@@ -2,6 +2,26 @@ from atlas import quest_scenes
 from atlas.reading import ART
 
 
+def test_gallery_rechecks_after_artwork_is_restored(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    from atlas.api import app
+
+    monkeypatch.setenv("ATLAS_SCENES", str(tmp_path))
+    monkeypatch.setenv("ATLAS_DATA", str(tmp_path / "data"))
+    monkeypatch.setattr(quest_scenes, "PROJECT", tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        gallery = client.get("/api/v1/art/journal")
+        assert gallery.json() == []
+        assert gallery.headers["cache-control"] == "no-store"
+        missing = client.get("/api/v1/art/journal/Arena")
+        assert missing.status_code == 404
+        assert "max-age" not in missing.headers["cache-control"]
+        folder = tmp_path / "journal"
+        folder.mkdir()
+        (folder / quest_scenes.FILES["Arena"]).with_suffix(".webp").write_bytes(b"DEMO")
+        assert client.get("/api/v1/art/journal").json() == ["Arena"]
+
+
 def test_journal_covers_each_category_with_a_different_community_file():
     assert set(quest_scenes.FILES) == set(ART)
     assert len(set(quest_scenes.FILES.values())) == len(ART)

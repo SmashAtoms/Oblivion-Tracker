@@ -393,7 +393,7 @@ export function JournalImage({
   name: string
   header?: boolean
 }) {
-  const { data } = query('art/journal')
+  const { data } = query('art/journal?gallery=2')
   const [failed, fail] = useState(false)
   if (failed || !data?.includes(name)) return null
   return (
@@ -401,7 +401,7 @@ export function JournalImage({
       className={header ? 'groupPicture' : 'painting'}
       alt=""
       loading={header || name === 'Main Quest' ? 'eager' : 'lazy'}
-      src={api + 'art/journal/' + encodeURIComponent(name)}
+      src={api + 'art/journal/' + encodeURIComponent(name) + '?gallery=2'}
       style={framing[name]}
       onError={() => fail(true)}
     />

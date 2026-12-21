@@ -78,6 +78,19 @@ def test_creature_photo_allowlist_includes_catalog_npc_artwork():
     assert creature_art("https://example.com/other.jpg").status_code == 400
 
 
+def test_bundled_creature_photo_never_contacts_network(monkeypatch, tmp_path):
+    from atlas import api
+    folder = tmp_path / "starter-media/creatures"
+    folder.mkdir(parents=True)
+    path = folder / "OB-creature-Ancient Ghost.jpg"
+    path.write_bytes(b"DEMO artwork")
+    monkeypatch.setattr(api, "PROJECT", tmp_path)
+    def offline(*args, **kwargs):
+        raise AssertionError("Bundled artwork must not contact the network")
+    monkeypatch.setattr(api, "urlopen", offline)
+    assert api.creature_art(path.name).path == path
+
+
 def test_shared_service_marks_game_shutdown_stale():
     service = TelemetryService(lambda: (
         lambda name: [],

@@ -92,7 +92,11 @@ async def guard(req: Request, call_next):
         # across launches. index.html remains revalidated so upgrades are
         # discovered without deleting user data or generated guides.
         r.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-    elif req.url.path.startswith("/api/v1/art/"):
+    elif req.url.path == "/api/v1/art/journal":
+        # Availability changes when local artwork is restored or installed.
+        # Never retain an empty gallery across those changes.
+        r.headers["Cache-Control"] = "no-store"
+    elif req.url.path.startswith("/api/v1/art/") and r.status_code == 200:
         r.headers["Cache-Control"] = "private, max-age=3600"
     elif req.url.path.startswith("/api/"):
         r.headers["Cache-Control"] = "no-store"
@@ -150,6 +154,9 @@ def creature_art(filename: str):
     """
     if filename not in CREATURE_PHOTOS:
         return JSONResponse({"detail": "Invalid creature artwork reference."}, 400)
+    bundled = PROJECT / "starter-media" / "creatures" / filename
+    if bundled.is_file() and not bundled.is_symlink():
+        return FileResponse(bundled)
     url = "https://en.uesp.net/wiki/Special:FilePath/" + quote(filename)
     try:
         request = UrlRequest(url, headers={"User-Agent": "OblivionAtlas/1.0 local artwork"})

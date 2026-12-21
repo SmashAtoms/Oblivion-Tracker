@@ -306,5 +306,12 @@
     "status": "passed",
     "checkpoint": "ad045351a79a0064bf2d150bc3f09c90dfc1a92b",
     "evidence": "Packaged candidate health reported test_mode=false. Default backend binding remains localhost; pairing uses an authenticated peer token and the repository provides an explicit private-network firewall helper. Telemetry source remains read-only and checksum-gated."
+  },
+  {
+    "id": "G44",
+    "title": "RC quest category artwork recovery",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "docs/QUEST_ARTWORK_REPAIR.md: 23 local image endpoints HTTP 200; 3 quest scene tests passed; TypeScript and production frontend build passed. Native isolated Windows RC visibly displayed category pictures after gallery no-store and URL cache-key repair. This narrow check does not approve production promotion."
   }
 ]
