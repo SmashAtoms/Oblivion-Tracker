@@ -42,6 +42,48 @@
     "evidence": "Windows ZIP candidate SHA-256 ca9653e91851156f99e26cd21d0a7fa3961a36e9e8589f95939758ff2e6b7b37 started with ATLAS_TEST_MODE=false and returned HTTP 200 for map manifest, Cyrodiil markers and roads against the sandbox catalog. The existing desktop shell was reused because the .NET SDK is unavailable locally."
   },
   {
+    "id": "PKG-02",
+    "title": "Release candidate installer and data preservation",
+    "status": "passed",
+    "checkpoint": "ac7c8d941c582446de72a44cfb0143b37eca3f60",
+    "evidence": "SDK 10.0.405 and signed WebView2 bootstrapper were installed in isolated tooling. Installer SHA-256 25D92872762BFAB6E4CFECD4E3B8DFA78D68F7A8E1E817376C2D1B23AE9E4FD6. Clean install, same-version upgrade, uninstall and user-data sentinel preservation passed in an isolated directory."
+  },
+  {
+    "id": "DATA-01",
+    "title": "Production data backup",
+    "status": "passed",
+    "checkpoint": "ac7c8d941c582446de72a44cfb0143b37eca3f60",
+    "evidence": "Full production data backup created outside the repository. The saved progress database checksum matches the live source exactly. Locked WebView2 cache files were not required for journal preservation."
+  },
+  {
+    "id": "SOAK-01",
+    "title": "One-hour telemetry soak",
+    "status": "in_progress",
+    "checkpoint": "ac7c8d941c582446de72a44cfb0143b37eca3f60",
+    "evidence": "An isolated one-hour sandbox soak is running on port 8774. No result is marked until the process completes."
+  },
+  {
+    "id": "PAIR-01",
+    "title": "Physical second-PC pairing",
+    "status": "blocked",
+    "checkpoint": null,
+    "evidence": "Requires the user's physical second PC and pairing action; not performed by this isolated workstation."
+  },
+  {
+    "id": "GAME-01",
+    "title": "Real game shutdown and restart",
+    "status": "blocked",
+    "checkpoint": null,
+    "evidence": "Deterministic shutdown/restart logic is unit-tested, but the running game was not forcibly terminated or restarted without user cooperation."
+  },
+  {
+    "id": "ROLLBACK-01",
+    "title": "Rollback to previous production installer",
+    "status": "blocked",
+    "checkpoint": null,
+    "evidence": "No distinct previous-version installer is available in the preserved artifacts; the available packages are all version 3.2.0."
+  },
+  {
     "id": "MAP-01",
     "title": "Map resource audit and safe loading optimization",
     "status": "passed",
@@ -53,6 +95,6 @@
     "title": "Production performance validation",
     "status": "blocked",
     "checkpoint": null,
-    "evidence": "Soak and packaged candidate smoke passed. Production promotion remains blocked pending real game shutdown/restart evidence, physical second-PC pairing, and packaged-browser FPS/transfer capture. No production release was changed."
+    "evidence": "Production promotion remains blocked pending completion of SOAK-01, real game shutdown/restart evidence, physical second-PC pairing, packaged-browser FPS/transfer capture and a distinct rollback installer. No production release was changed."
   }
 ]

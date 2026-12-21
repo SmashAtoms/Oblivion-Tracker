@@ -67,3 +67,6 @@ The soak and packaged candidate smoke test passed, but this remains short of a
 production gate pass because a real game restart, physical second-PC pairing,
 and a fresh browser frame/transfer capture are still required.
 
+Phase 2C has started a separate one-hour sandbox soak on port 8774. Its result
+is intentionally not included until the run exits successfully.
+
