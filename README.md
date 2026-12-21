@@ -2,11 +2,11 @@
 
 A personal quest journal, item guide and interactive map for **The Elder Scrolls IV: Oblivion**. Play on your gaming PC and use a second browser on your home network to check off quests and write notes. You can also run everything on one PC.
 
-## V3.1 desktop development
+## Windows downloads
 
-This repository contains the V3 source for expanded quest and place guides, a creature and summon guide, and a preview-and-merge flow for Classic Steam saves. The V3.1 branch adds a dedicated Windows desktop window and installer infrastructure. See [desktop build and update path](docs/WINDOWS_DESKTOP.md). The public Windows download linked below is still V2.0.0.
+The latest stable Windows release is **v3.2.0**. **v3.3.0-rc.2** is a prerelease with guided first launch and is still awaiting clean-machine qualification. The prerelease source is on the `release/v3.3.0-rc.2` branch; this default branch remains the stable source. See [desktop build and update path](docs/WINDOWS_DESKTOP.md).
 
-**[Download V2.0.0 for Windows x64](https://github.com/SmashAtoms/Oblivion-Tracker/releases/download/v2.0.0/Oblivion-Atlas-v2.0.0-Windows-x64.zip)** · [Release notes](https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/v2.0.0) · [Connection help](docs/RUNBOOK.md#second-pc)
+**[Stable v3.2.0 installer and ZIP](https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/v3.2.0)** · [v3.3.0-rc.2 prerelease installer and ZIP](https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/v3.3.0-rc.2) · [Connection help](docs/RUNBOOK.md#second-pc)
 
 ## What's new in V2
 
@@ -16,11 +16,11 @@ Browse full People profiles and City guides. The map adds roads, routes, interio
 
 Use a 64-bit Windows PC with the **classic Steam edition** installed. Atlas detects Remastered but cannot build a catalog from it. Only the gaming PC needs the game and the download.
 
-1. Extract the entire Windows ZIP. Double-click **Start Atlas.cmd** and keep its window open. If your browser doesn’t open, go to [your local Atlas](http://127.0.0.1:8765/).
-2. Choose **Scan Steam**, review the detected game and select **Build catalog**. This can take several minutes. Atlas reads the installed game files without editing them.
+1. Run the Windows installer and open **OblivionAtlas.exe**, or extract the entire portable ZIP and open the EXE there.
+2. Choose **Scan Steam**, review the detected game and select **Build catalog**. This can take several minutes. Atlas reads the installed game files without editing them. RC2 scans Steam automatically and offers a manual Classic folder entry when needed.
 3. Select **Create character**. Enter a name and level. Each new character starts with empty checklists, favorites and notes.
 
-No separate Python or Node installation is needed for the Windows download. Press **Ctrl+C** in the Atlas window when you’re finished. Use **Start Atlas.cmd** to return to the same journal.
+No separate Python or Node installation is needed for the Windows download. Reopen **OblivionAtlas.exe** to return to the same journal.
 
 ## Use another PC while playing
 
