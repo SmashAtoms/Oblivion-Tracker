@@ -1,5 +1,11 @@
 # Full-artwork Windows RC download
 
+Published: https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/v3.3.0-rc.1
+Public API verification confirmed `draft=false`, `prerelease=true`, eight
+uploaded assets, and tag source `dec22e0a1824bedf277ddc305199fbbdfa786822`.
+GitHub's SHA-256 digests matched the local installer and ZIP. `/releases/latest`
+still returned v3.2.0. The release is not a stable promotion.
+
 Application/packaging source: `b0c60a58e88b8adfb437614694be163b3a5d46b0`.
 Version: `3.3.0-rc.1`. Channel: prerelease. Stable promotion remains blocked.
 
