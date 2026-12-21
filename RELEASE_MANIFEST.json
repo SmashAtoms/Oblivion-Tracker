@@ -3,7 +3,7 @@
   "version": "3.3.0-rc.1",
   "release_name": "Telemetry & Performance Update",
   "channel": "prerelease",
-  "source_commit": "PENDING_COMMIT",
+  "source_commit": "571f4f1",
   "artifacts": [
     {
       "file": "dist/Oblivion-Atlas-v3.3.0-rc.1-Windows-x64.zip",
