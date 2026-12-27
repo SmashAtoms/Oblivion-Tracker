@@ -56,3 +56,5 @@ atlas-*.json
 Thumbs.db
 
 /frontend/public/atlas-personality/
+
+/frontend/public/location-art/

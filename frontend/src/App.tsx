@@ -236,6 +236,7 @@ function AppBody({
     'characters/' + cid + '/summary',
     !!cid && !!manifest,
   )
+  const [trip,setTrip]=useState<Row|null>(null)
   const [route, routeTo] = useState(location.hash),
     [search, showSearch] = useState(false),
     [target, setTarget] = useState<Row | null>(null),
@@ -270,6 +271,7 @@ function AppBody({
     } else setTarget(r)
   }
   const switchTo = (id: string) => {
+    setTrip(null)
     localStorage.setItem('character', id)
     select(id)
     open(null)
@@ -279,6 +281,7 @@ function AppBody({
   useEffect(() => {
     const onChange = () => {
       sessionStorage.setItem('y:' + route, String(window.scrollY))
+      if(!location.hash.startsWith('#locations')) setTrip(null)
       routeTo(location.hash)
       message(null)
       toggle(false)
@@ -394,7 +397,14 @@ function AppBody({
     }
   }
   const c = summary?.character
+  const health=client.getQueryData<Row>(['health'])
   const ctx = {
+    trip:trip?.cid===cid ? trip : null,
+    finishTrip:()=>setTrip(null),
+    startTrip:(r:Row)=>{
+      setTrip({id:r.id,world:r.world,cid})
+      if(page!=='locations') choose('locations')
+    },
     directory,
     directoryError,
     remote: !!client.getQueryData<Row>(['health'])?.remote,
@@ -612,7 +622,9 @@ function AppBody({
         ) : page === 'skills' ? (
           <SkillPage name={group} />
         ) : page === 'settings' ? (
-          <SettingsPage tab={group} />
+          <>
+            <SettingsPage tab={group} />
+          </>
         ) : (
           <Overview />
         )}

@@ -1,3 +1,5 @@
+> v3.4.0 is being qualified on the release branch. Existing stable downloads below remain current. See [candidate notes](docs/RELEASE_340.md).
+
 # Oblivion Atlas
 
 A personal quest journal, item guide and interactive map for **The Elder Scrolls IV: Oblivion**. Play on your gaming PC and use a second browser on your home network to check off quests and write notes. You can also run everything on one PC.

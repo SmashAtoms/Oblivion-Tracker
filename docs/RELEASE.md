@@ -1,19 +1,13 @@
-# Oblivion Atlas v3.3.0-rc.2
+# v3.4.0 candidate
 
-This prerelease adds guided first launch to the Windows app. Atlas scans Steam,
-accepts a Classic game folder when needed, builds a catalog with consent, and
-checks six bundled guide indexes against the resulting snapshot. If the guide
-snapshot differs, the app offers an in-app rebuild into the writable Atlas data
-directory. The build reports progress and can be retried after an interruption.
+Includes guided first launch from RC2, map follow and navigation, interior transitions, building and door links, location banners and photographs, skill grouping, and an Oblivion-themed desktop loading screen showing v3.4.0.
 
-The installer and portable ZIP contain the desktop shell, bundled Python,
-guides and curated artwork. A new Windows user does not need Python, Node, or a
-development checkout. WebView2 installation may need internet when the runtime
-is absent. The optional guide rebuild needs internet for its checked UESP
-source archive. Locally bundled art, guides, and catalogs work offline; external
-map tiles and update checks need internet.
+Phase 3 AI remains in the independent development preview and is excluded from this branch and package. No model or inference service is required.
 
-Qualification: A fresh physical Windows install, a v3.2.0 to RC2 upgrade,
-second-PC pairing, real-game lifecycle, and packaged frame measurements are
-still required before any stable production promotion. Keep v3.2.0 installed
-until you have backed up your journal and chosen to test this prerelease.
+The user explicitly authorized a local production installation despite the open FIRST-LAUNCH, SOAK-01, PAIR-01, GAME-01 and PROD-06 gates. These gates remain open. This authorization is not evidence that those tests passed.
+
+Automated candidate checks passed 60 Python tests and 21 frontend tests. TypeScript and Vite builds and locked .NET restore/publish succeeded. Portable startup passed with test mode disabled, an empty journal, guide bundles and curated media. Windows executable ProductVersion is 3.4.0.
+
+The installer is unsigned. Its Microsoft WebView2 prerequisite has a valid Microsoft signature. Full media packaging is performed locally with verified inputs. CI runs source checks. Package jobs require the ATLAS_FULL_MEDIA_READY repository variable and correctly provisioned inputs. Automatic tag publication is disabled pending full release qualification.
+
+No stable public release or verified public download is claimed. Preserve the existing stable download links until publication and download verification are complete.

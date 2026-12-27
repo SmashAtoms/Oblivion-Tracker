@@ -186,6 +186,7 @@ with zipfile.ZipFile(
     # them into the hashed assets directory.  Keep the allowlist explicit so
     # private/generated data cannot enter a Windows package accidentally.
     for directory in (
+        "location-art",
         "atlas-almanac",
         "atlas-creatures",
         "atlas-loot",

@@ -1,3 +1,8 @@
+import {BookOpen,Route,Home} from 'lucide-react'
+import {VisitTimes} from './PersonLife'
+import {buildings} from './BuildingIndex'
+import {sites} from './BuildingRoutes'
+import {Interior} from './Interior'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight,
@@ -455,16 +460,26 @@ function AllPlaces({
   )
 }
 
-function PlaceDetail({
+export function PlaceDetail({
+  close,
   city,
   place,
   data,
 }: {
+  close?:()=>void
   city: Row
   place: Row
   data: Row
 }) {
-  const { directory } = useAtlas()
+  const { directory,startTrip,manifest } = useAtlas()
+  const record=sites[place.id]
+  const site=record && record.placeHash===place.checksum && buildings.snapshot===manifest?.snapshot_id ? record : null
+  const file=place.art && data.images[place.art]
+  const example=site?.wikiCell && site?.wiki && (place.id==='place:leyawiin:rajahirrshouse'
+    ? "Ra'Jahirr keeps his wine on the ground floor. The chest there holds three bottles of skooma. Look beside the entrance for Gods and Worship. Ra'Jhan also carries a key to this house."
+    : place.id==='place:imperialcity:mysticemporium'
+    ? "Calindil trades in enchanted equipment and books. Look for the Hands of the Atronach, Feather Shoes and Fortify Fatigue Pants. With Wizard’s Tower installed, Aurelinwae also recharges enchanted items and sells tower upgrades."
+    : '')
   const ref = query('reference/index').data
   const hall = city.name + ' ' + place.name
   const halls = useQuestIndex().data?.halls
@@ -489,7 +504,7 @@ function PlaceDetail({
             p.district === place.name + ' (settlement)'))),
   )
   return (
-    <article className="placeDetailPage">
+    <article className="placeDetailPage interiorPage">
       <div className="line split wrap">
         <a className="back" href={cityHref(city.name)}>
           <ChevronLeft size={16} />
@@ -499,22 +514,27 @@ function PlaceDetail({
           All locations <ChevronRight size={15} />
         </a>
       </div>
-      <div
-        className={
-          'placeDetailHero' +
-          (place.art || overviewArt(data, place, city) ? '' : ' plainHero')
-        }
-      >
-        <Photo data={data} city={city} place={place} hero />
-        <div className="placeDetailIntro">
-          <div className="eyebrow">
-            {outside ? place.realm : city.name}
-            {place.district ? ' · ' + place.district : ''}
-          </div>
+      <div className={'locationBanner'+(file?' hasPhoto':'')}>
+        {file&&<img className="locationPhoto" src={'/atlas-almanac/'+file} alt={place.name}/>}
+        <div className="locationHeading">
+          <div className="bannerKind"><Home size={20}/>{place.group}<i/></div>
           <h1>{halls?.[hall] ? hall : place.name}</h1>
+          {site?<div className="locationActions">
+            <button onClick={()=>{close?.();startTrip(site)}}><Route size={21}/>Route</button>
+            <a href={'#locations/'+encodeURIComponent(place.id)} onClick={()=>{close?.();window.dispatchEvent(new CustomEvent('atlas:show-place',{detail:place.id}))}}><MapPin size={19}/>Show on map</a>
+          </div>:<small>Entrance unavailable for this catalog.</small>}
+          <div className="locationWorld"><MapPin size={16}/>{[outside?place.realm:city.name,place.district,site?.approach?'Approach via '+site.approach:site?.gate?'District gate':''].filter(Boolean).join(' · ')}</div>
+        </div>
+        {file&&<a className="locationCredit" href={wikiUrl(place.title)} target="_blank" rel="noreferrer">UESP ↗</a>}
+      </div>
+      <div>
+        <div className="placeDetailIntro">
+          <h2><BookOpen size={20}/>Overview</h2>
           <p>
             <Names text={place.lore} />
           </p>
+          {example&&<p>{example} <a className="link" href={'https://en.uesp.net/w/index.php?oldid='+site.revision} target="_blank" rel="noreferrer">UESP revision {site.revision}</a></p>}
+          {!!site?.mentions?.length && <p><strong>Items mentioned by UESP</strong> · {site.mentions.slice(0,5).join(', ')}{site.mentions.length>5?' and '+(site.mentions.length-5)+' more':''}. Matched by name to room records.</p>}
           <div className="placeDetailFacts">
             {place.room && <span>{place.room}</span>}
             {place.tradeGold && (
@@ -551,7 +571,7 @@ function PlaceDetail({
                 Local map · {place.markers.join(', ')}
               </a>
             )}
-            {['locations', 'context'].includes(pin?.type) && (
+            {!site && ['locations', 'context'].includes(pin?.type) && (
               <a
                 className="mapNumber"
                 href={'#locations/' + encodeURIComponent(pin.id)}
@@ -580,6 +600,10 @@ function PlaceDetail({
           </div>
         </div>
       </div>
+      {!!site?.zones.length && <details className="roomToggle" key={place.id}>
+        <summary>Interior maps &amp; loot by room · {site.zones.length} {site.zones.length===1?'zone':'zones'}</summary>
+        <DeferredRoom site={site}/>
+      </details>}
       <div className="placeDetailColumns">
         <section className="placeDetailPanel">
           <h2>People &amp; services</h2>
@@ -596,6 +620,7 @@ function PlaceDetail({
                         {r.services.join(' · ') ||
                           (r.name === place.proprietor ? 'Proprietor' : p?.job)}
                       </small>
+                      <VisitTimes p={p||r}/>
                     </div>
                   </div>
                 )
@@ -662,7 +687,7 @@ function PlaceDetail({
           Cross-checks &amp; checksums ·{' '}
           {checks.length
             ? checks.length + ' comparisons'
-            : 'No comparable fields'}
+            : site?.pair?'Door pair matched':'No comparable fields'}
         </summary>
         <p>
           {place.sources.uesp.revision
@@ -680,6 +705,12 @@ function PlaceDetail({
           numbered Prima entry. A shared name alone cannot verify a schedule or
           a service.
         </p>
+        {site&&<>
+          <p>{site.approach?'Approach only · '+site.approach:site.pair?'Reciprocal doors · '+site.pair.join(' ↔ '):'World pin · '+site.pin} · X {site.x} · Y {site.y}</p>
+          <p>{site.wiki?'Archived UESP revision hash matched':'No verified article match'}{site.wikiCell?' · Interior code matched · '+site.code:''}</p>
+          {example&&<p>{place.id.includes('rajahirr')?'Skooma × 3 and Gods and Worship':'Hands of the Atronach, Feather Shoes and Fortify Fatigue Pants'} · Game records and UESP agree.</p>}
+          <div className="hashLine">Route and rooms SHA-256 <code>{site.hash}</code></div>
+        </>}
         {checks.map((c) => (
           <div className="checkLine" key={c.field}>
             <span>{c.field}</span>
@@ -1261,4 +1292,18 @@ export function Cities({ slug, place }: { slug: string; place?: string }) {
   ) : (
     <CityEntry c={location} data={data} />
   )
+}
+
+function DeferredRoom({site}:{site:Row}){
+ const [shown,set]=useState(false)
+ const ref=useRef<HTMLDivElement>(null)
+ useEffect(()=>{
+   const panel=ref.current?.closest('details')
+   if(!panel)return
+   const update=()=>set(panel.open)
+   update()
+   panel.addEventListener('toggle',update)
+   return ()=>panel.removeEventListener('toggle',update)
+ },[])
+ return <div ref={ref}>{shown&&<Interior site={site}/>}</div>
 }

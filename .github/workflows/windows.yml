@@ -46,11 +46,13 @@ jobs:
           dotnet restore desktop/OblivionAtlas.Desktop/OblivionAtlas.Desktop.csproj --locked-mode
           dotnet publish desktop/OblivionAtlas.Desktop/OblivionAtlas.Desktop.csproj -c Release -r win-x64 --self-contained true --no-restore -o .local/desktop-publish
       - name: Package and smoke test portable Windows app
+        if: vars.ATLAS_FULL_MEDIA_READY == 'true'
         run: |
           python tools/windows/pack.py
           python tools/windows/test_download.py
           python tools/windows/stage_installer.py
       - name: Prepare signed Microsoft WebView2 prerequisite
+        if: vars.ATLAS_FULL_MEDIA_READY == 'true'
         shell: pwsh
         run: |
           Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile '.local/MicrosoftEdgeWebview2Setup.exe'
@@ -59,6 +61,7 @@ jobs:
             throw 'WebView2 bootstrapper signature is invalid.'
           }
       - name: Install Inno Setup and compile installer
+        if: vars.ATLAS_FULL_MEDIA_READY == 'true'
         shell: pwsh
         run: |
           winget install --id JRSoftware.InnoSetup.7 -e --source winget --scope user --silent --accept-package-agreements --accept-source-agreements
@@ -72,6 +75,7 @@ jobs:
           $hash=(Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
           Set-Content -Path "$setup.sha256" -Value "$hash  $(Split-Path $setup -Leaf)" -Encoding ascii
       - name: Test installation and removal without touching journals
+        if: vars.ATLAS_FULL_MEDIA_READY == 'true'
         shell: pwsh
         run: |
           $version=(Get-Content VERSION -Raw).Trim()
@@ -83,6 +87,7 @@ jobs:
           $expected='v' + (Get-Content VERSION -Raw).Trim()
           if($env:GITHUB_REF_NAME -ne $expected){throw "Tag must be $expected."}
       - uses: actions/upload-artifact@v4
+        if: vars.ATLAS_FULL_MEDIA_READY == 'true'
         with:
           name: oblivion-atlas-windows
           path: |
@@ -94,7 +99,7 @@ jobs:
           retention-days: 14
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'SmashAtoms/Oblivion-Tracker'
+    if: false # Stable publication disabled pending v3.4.0 qualification
     needs: windows
     runs-on: ubuntu-latest
     permissions:

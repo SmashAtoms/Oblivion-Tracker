@@ -65,7 +65,7 @@
   {
     "id": "G09",
     "status": "passed",
-    "evidence": "173 matching classic EditorIDs in six equipment sections from Prima pp. 57–59. 5,391 total reference entries. Tested filtering, stat sorting, selecting a tier, comparison at desktop and phone widths and removal of inventory controls.",
+    "evidence": "173 matching classic EditorIDs in six equipment sections from Prima pp. 57\u00e2\u20ac\u201c59. 5,391 total reference entries. Tested filtering, stat sorting, selecting a tier, comparison at desktop and phone widths and removal of inventory controls.",
     "title": "Interactive item guide",
     "checkpoint": null
   },
@@ -107,7 +107,7 @@
   {
     "id": "G15",
     "status": "passed",
-    "evidence": "16 backend tests and two frontend tests passed with a local classic catalog. Two separate PCs confirmed updates in both directions on a home network. The optional firewall rule remains untested. V1.1 passed 23 backend tests, 3 frontend tests and two Edge workflows. The host-only checks cover profile deletion, local verification and audit download. A physical second PC has not been retested for this update. The story and loot update passed 37 Python tests, 3 frontend unit tests and all 7 Edge scenarios on a disposable journal. A first-run global search timeout did not recur on the full rerun. Independently verified the downloaded report’s 1,571 summary hashes and 1,166 status hashes.",
+    "evidence": "16 backend tests and two frontend tests passed with a local classic catalog. Two separate PCs confirmed updates in both directions on a home network. The optional firewall rule remains untested. V1.1 passed 23 backend tests, 3 frontend tests and two Edge workflows. The host-only checks cover profile deletion, local verification and audit download. A physical second PC has not been retested for this update. The story and loot update passed 37 Python tests, 3 frontend unit tests and all 7 Edge scenarios on a disposable journal. A first-run global search timeout did not recur on the full rerun. Independently verified the downloaded report\u00e2\u20ac\u2122s 1,571 summary hashes and 1,166 status hashes.",
     "title": "Reliability and local security",
     "checkpoint": null
   },
@@ -165,7 +165,7 @@
     "title": "Localhost Classic weapon damage calculator",
     "status": "passed",
     "checkpoint": null,
-    "evidence": "Development localhost only. Weapon detail dialogs use synced Strength and Blade, Blunt or Marksman skill values with the full-condition Classic rating formula: base damage × (0.075 + Strength × 0.0005) × (1 + skill × 0.075). Raw weapon Damage is labeled Base damage, and Weapon Health is omitted from visible weapon stats. Weapon merchants link to People profiles whose almanac buying category contains Weapons. Steam snapshots now accept Strength while older snapshots remain valid and prompt for a fresh sync. Iron Dagger browser check passed with no page errors. Full Python suite 50 passed and 5 skipped, frontend unit tests now 4 passed, TypeScript and Vite build passed. Source audit rechecked catalog evidence, 1,166 profiles, 1,143 portraits and 545 Prima pages. See docs/WEAPON_DAMAGE.md and .local/people-life-audit.json."
+    "evidence": "Development localhost only. Weapon detail dialogs use synced Strength and Blade, Blunt or Marksman skill values with the full-condition Classic rating formula: base damage \u00c3\u2014 (0.075 + Strength \u00c3\u2014 0.0005) \u00c3\u2014 (1 + skill \u00c3\u2014 0.075). Raw weapon Damage is labeled Base damage, and Weapon Health is omitted from visible weapon stats. Weapon merchants link to People profiles whose almanac buying category contains Weapons. Steam snapshots now accept Strength while older snapshots remain valid and prompt for a fresh sync. Iron Dagger browser check passed with no page errors. Full Python suite 50 passed and 5 skipped, frontend unit tests now 4 passed, TypeScript and Vite build passed. Source audit rechecked catalog evidence, 1,166 profiles, 1,143 portraits and 545 Prima pages. See docs/WEAPON_DAMAGE.md and .local/people-life-audit.json."
   },
   {
     "id": "G24",
@@ -320,5 +320,10 @@
     "status": "blocked",
     "checkpoint": null,
     "evidence": "See docs/FIRST_LAUNCH.md. RC2 portable empty-journal startup, packaged guide mismatch rebuild, isolated native EXE launch, and isolated upgrade from the published v3.2.0 installer passed on a shared host. Clean Windows UI, WebView2 prerequisite, and full guided setup remain unverified."
+  },
+  {
+    "id": "REL-340",
+    "status": "partial",
+    "evidence": "60 Python and 21 frontend tests passed. Production-style portable startup and desktop build passed. Phase 3 excluded. User authorized local installation while manual qualification gates remain open. See RELEASE_340.md."
   }
 ]

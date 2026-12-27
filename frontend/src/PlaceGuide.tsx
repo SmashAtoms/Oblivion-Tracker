@@ -1,4 +1,7 @@
-import { useRef, useState } from 'react'
+import {sharedIds} from './SharedMarkers'
+import { currentPlayer, matchingZone, usePosition } from './LiveCell'
+import { LocationBanner, LocationChecks, LocationCoverage, useLocations } from './LocationBanner'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import { api, load, query, Row, useAtlas } from './data'
 import { BookButton } from './Guide'
 import { StoryCoverage, StoryEvidence } from './GuideChecks'
@@ -6,7 +9,7 @@ import { wikiUrl, useAlmanac } from './Almanac'
 import { Names, PersonLink, foldName } from './Directory'
 import { LocationLoot, useLoot, useLootRooms } from './Loot'
 import {
-  Download,
+  BookOpen, KeyRound, Download,
   ChevronRight,
   Map as MapIcon,
   PackageOpen,
@@ -33,7 +36,7 @@ function name(p: Row) {
   if (p.letter === 'T') return 'Cave-in'
   return p.name || p.kind
 }
-function floorPoints(
+export function floorPoints(
   zone: Row,
   points: Row[],
   original: boolean,
@@ -83,15 +86,17 @@ function floorPoints(
     used.push([u, v])
     return { x, y, u, v }
   })
-  return { lines, marks }
+  return { lines, marks, project }
 }
 function Plan({
+  position,
   zone,
   r,
   image,
   tomb,
   showLoot,
 }: {
+  position?:Row
   zone: Row
   r: Row
   image: boolean
@@ -115,11 +120,20 @@ function Plan({
     (p) => (p.kind !== 'Container' || p.contents) && (!tomb || !!p.letter),
   )
   const points = showAll || !focus.length ? ordered : focus
-  const { lines, marks } = floorPoints(zone, points, original, tomb)
+  const {lines,marks,project}=useMemo(()=>floorPoints(zone,points,original,tomb),[zone,showAll,original,tomb])
+  const here=position && project([position.y,position.x])
+  const visible=here && here[0]>=0 && here[0]<=690 && here[1]>=0 && here[1]<=644
+  const [follow,setFollow]=useState(true)
+  useEffect(()=>{
+    const el=frame.current
+    if(!follow || !el || zoom<=1 || !visible || !here) return
+    el.scrollTo({left:here[0]*el.scrollWidth/690-el.clientWidth/2,top:here[1]*el.scrollHeight/644-el.clientHeight/2})
+  },[follow,zoom,visible,here?.[0],here?.[1]])
   const isDone = (p: Row) => !!r.state?.stages?.['find:' + p.id]
   const current = points.find((p) => p.id === selected) || points[0]
   function center(i: number) {
     const p = points[i]
+    setFollow(false)
     pick(p.id)
     const el = frame.current
     if (el && zoom > 1) {
@@ -132,6 +146,11 @@ function Plan({
   }
   return (
     <>
+      {position && <div className="cellReading">
+        <strong>{visible?'Live · '+zone.name:'Position outside the mapped area'}</strong>
+        <span>X {Math.round(position.x)} · Y {Math.round(position.y)} · Z {Math.round(position.z)}</span>
+        {visible && <button className="link" onClick={()=>setFollow(!follow)}>{follow?'Following inside':'Follow inside'}</button>}
+      </div>}
       <div className="planTools line split wrap">
         <div className="line wrap">
           <b>
@@ -285,6 +304,12 @@ function Plan({
                   </g>
                 )
               })}
+              {visible && here && <g aria-label="Live interior position" role="img" pointerEvents="none"
+                transform={'translate('+here.join(' ')+') scale('+1/zoom+')'}>
+                <circle r="14" fill="#8a1f13" stroke="#fff1bc" strokeWidth="3"/>
+                <circle r="6" fill="#ffdc75"/>
+                <path d="M0 -19V-11M0 11V19M-19 0H-11M11 0H19" stroke="#481107" strokeWidth="2"/>
+              </g>}
             </svg>
           </div>
           <small className="mapCaption">
@@ -295,7 +320,7 @@ function Plan({
         </div>
         <div className="placeKey">
           <div className="line split">
-            <h3>Map key</h3>
+            <h3><KeyRound size={19}/> Map key</h3>
             <small>
               {ordered.filter(isDone).length} / {ordered.length} checked
             </small>
@@ -363,12 +388,17 @@ export function PlaceGuide({ r }: { r: Row }) {
     [
       ...(atlas.settlements || []),
       ...atlas.cities.flatMap((c: Row) => c.places),
-    ].find((p: Row) => p.href && p.name === r.name)
+    ].find((p: Row) => p.href && (sharedIds[r.id] ? p.id === sharedIds[r.id] : p.name === r.name))
   const people: Row[] = directory?.places[foldName(r.name)] || []
   const { data: d, error } = query('reference/places/' + r.id)
   const { loot, rooms, error: lootError } = useLootRooms(d?.zones || [])
   const guide = useRef<HTMLDivElement>(null)
   const [index, set] = useState(0)
+  const live=usePosition()
+  const player=currentPlayer(live.isError?undefined:live.data)
+  const indexEntry=useLocations().data?.entries?.[r.id]
+  const active=matchingZone(player,indexEntry,d)
+  useEffect(()=>{if(active) set(d.zones.indexOf(active))},[active,d])
   if (!d)
     return <p>{error?.message || 'Indexing game maps and guide pages…'}</p>
   const tomb = r.id.endsWith(':0158BC')
@@ -402,49 +432,8 @@ export function PlaceGuide({ r }: { r: Row }) {
           People &amp; services at {place.name} →
         </a>
       )}
-      {zones.length > 0 && (
-        <div className="siteFacts interiorNav">
-          {!!rooms.length && (
-            <button
-              className="jumpLoot"
-              onClick={() => jumpTo('.lootTitle h3')}
-            >
-              <PackageOpen />
-              <span>
-                <strong>Loot by room</strong>
-                <small>
-                  {[
-                    finds
-                      ? finds +
-                        (finds === 1 ? ' notable find' : ' notable finds')
-                      : '',
-                    bosses
-                      ? bosses +
-                        (bosses === 1 ? ' boss container' : ' boss containers')
-                      : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </small>
-              </span>
-              <ChevronDown />
-            </button>
-          )}
-          <button onClick={() => goMap(index)}>
-            <MapIcon />
-            <span>
-              <strong>Interior maps</strong>
-              <small>
-                {zones.length} {zones.length === 1 ? 'zone' : 'zones'}
-                {danger
-                  ? ' · ' + danger + (danger === 1 ? ' hazard' : ' hazards')
-                  : ''}
-              </small>
-            </span>
-            <ChevronDown />
-          </button>
-        </div>
-      )}
+      <div className="overviewBlock">
+      <h3 className="sectionGold"><BookOpen size={19}/>Overview</h3>
       <div className="siteBrief">
         <div>
           <div className="eyebrow">
@@ -516,6 +505,50 @@ export function PlaceGuide({ r }: { r: Row }) {
           )}
         </div>
       </div>
+      </div>
+      {zones.length > 0 && (!!rooms.length || danger>0 || zones.length>1) && (
+        <div className="siteFacts interiorNav">
+          {!!rooms.length && (
+            <button
+              className="jumpLoot"
+              onClick={() => jumpTo('.lootTitle h3')}
+            >
+              <PackageOpen />
+              <span>
+                <strong>Loot by room</strong>
+                <small>
+                  {[
+                    finds
+                      ? finds +
+                        (finds === 1 ? ' notable find' : ' notable finds')
+                      : '',
+                    bosses
+                      ? bosses +
+                        (bosses === 1 ? ' boss container' : ' boss containers')
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </small>
+              </span>
+              <ChevronDown />
+            </button>
+          )}
+          <button onClick={() => goMap(index)}>
+            <MapIcon />
+            <span>
+              <strong>Interior maps</strong>
+              <small>
+                {zones.length} {zones.length === 1 ? 'zone' : 'zones'}
+                {danger
+                  ? ' · ' + danger + (danger === 1 ? ' hazard' : ' hazards')
+                  : ''}
+              </small>
+            </span>
+            <ChevronDown />
+          </button>
+        </div>
+      )}
       {people.length > 0 && (
         <details className="locals">
           <summary>People linked to this place ({people.length})</summary>
@@ -535,6 +568,7 @@ export function PlaceGuide({ r }: { r: Row }) {
       )}
       {zones.length > 0 && (
         <>
+          <h3 className="sectionGold"><MapIcon size={19}/>Interior map <small>{zones.length} {zones.length===1?'zone':'zones'}</small></h3>
           <div className="zoneTabs">
             {zones.map((z: Row, i: number) => (
               <button
@@ -550,6 +584,7 @@ export function PlaceGuide({ r }: { r: Row }) {
           <Plan
             key={zone.id}
             zone={zone}
+            position={active===zone ? player.position : undefined}
             r={r}
             image={d.image && index === 0}
             tomb={tomb}
@@ -578,6 +613,7 @@ export function PlaceGuide({ r }: { r: Row }) {
               ' for review'
             : ''}
         </summary>
+        <LocationChecks r={r} mapHash={d.mapHash} loot={loot}/>
         <StoryEvidence note={story} />
         <p>
           Interior link · {d.zones.length ? d.via : 'No mapped interior'}.
@@ -734,6 +770,7 @@ export function Directory({ guideId }: { guideId?: string }) {
         {info.zones} interior zones · {info.wiki} UESP matches · {info.prima}{' '}
         Prima entries · {info.both} in both
       </p>
+      <LocationCoverage/>
       {message && <p role="status">{message}</p>}
       {directory?.coverage && (
         <details className="checks">
@@ -824,12 +861,36 @@ export function Directory({ guideId }: { guideId?: string }) {
       </div>
       {target && (
         <Modal label={target.name} close={() => select(null)}>
-          <h2>
-            <Names text={target.name} />
-          </h2>
+          <LocationBanner r={target} close={()=>select(null)}/>
           <PlaceGuide r={target} />
         </Modal>
       )}
     </div>
   )
+}
+
+export function LiveInterior({player,leave}:{player:Row;leave:()=>void}){
+  const {cid}=useAtlas()
+  const index=useLocations()
+  const id=useMemo(()=>Object.keys(index.data?.entries || {}).find(k=>index.data!.entries[k].zoneHashes[player.cell]),[index.data,player.cell])
+  const entry=id && index.data?.entries[id]
+  const detail=query('reference/places/'+id,!!id)
+  const tracked=!!id && id.startsWith('classic:')
+  const location=query('locations/'+id+'?character_id='+cid,tracked)
+  const zone=matchingZone(player,entry,detail.data)
+  const place=tracked?location.data:{id,name:entry?.name}
+  const {loot,rooms}=useLootRooms(zone?[zone]:[])
+  const pane=useRef<HTMLDivElement>(null)
+  useEffect(()=>{if(pane.current) pane.current.scrollTop=0},[player.cell])
+  return <div className="liveInterior expedition" ref={pane}>
+    <div className="line split wrap"><strong>{entry?.name || 'Interior'} · {player.cell.split(':').at(-1)}</strong>
+      <button className="soft" onClick={leave}>View world map</button>
+    </div>
+    {zone && place ? <Plan key={zone.id} zone={zone} r={place} image={false}
+      tomb={!!id?.endsWith(':0158BC')} position={player.position}
+      showLoot={rooms.length?()=>pane.current?.querySelector<HTMLElement>('.lootTitle h3')?.focus():undefined}/> :
+      <p>{index.isLoading || detail.isLoading || location.isLoading ? 'Checking interior map…':
+        'No matching checked floor plan. Outdoor tracking is paused.'}</p>}
+    {zone && place && loot && rooms.length>0 && <LocationLoot key={zone.id} rooms={rooms} loot={loot} choose={()=>{if(pane.current) pane.current.scrollTop=0}}/>}
+  </div>
 }

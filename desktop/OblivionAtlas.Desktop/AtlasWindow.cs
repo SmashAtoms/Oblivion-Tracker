@@ -10,13 +10,13 @@ internal sealed class AtlasWindow : Form
     private readonly BackendHost backend;
     private readonly CancellationTokenSource closing = new();
     private readonly WebView2 browser = new() { Dock = DockStyle.Fill, Visible = false };
-    private readonly Panel loading = new() { Dock = DockStyle.Fill };
+    private readonly Panel loading = new GateLoadingPanel() { Dock = DockStyle.Fill };
     private readonly Label status = new()
     {
         AutoSize = true,
         Font = new Font("Segoe UI", 14),
         ForeColor = Color.FromArgb(218, 197, 151),
-        Text = "Starting Oblivion Atlas…"
+        Text = "Starting Oblivion Atlasâ€¦"
     };
     private readonly MenuStrip menu = new();
     private readonly System.Windows.Forms.Timer monitor = new() { Interval = 2000 };
@@ -51,22 +51,14 @@ internal sealed class AtlasWindow : Form
         menu.Dock = DockStyle.Top;
         MainMenuStrip = menu;
 
-        loading.BackColor = BackColor;
-        var center = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            BackColor = BackColor,
-        };
-        center.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        center.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        center.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        var upper = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown };
-        upper.Controls.Add(status);
-        upper.Controls.Add(new ProgressBar { Style = ProgressBarStyle.Marquee, Width = 280, MarqueeAnimationSpeed = 25 });
-        center.Controls.Add(upper, 0, 1);
-        loading.Controls.Add(center);
+        loading.BackColor = Color.FromArgb(16, 10, 8);
+        status.Text = $"Opening the gates · v{backend.Version}";
+        status.AutoSize = false;
+        status.Dock = DockStyle.Bottom;
+        status.Height = 100;
+        status.TextAlign = ContentAlignment.TopCenter;
+        status.BackColor = Color.Transparent;
+        loading.Controls.Add(status);
         Controls.Add(browser);
         Controls.Add(loading);
         Controls.Add(menu);
@@ -94,7 +86,7 @@ internal sealed class AtlasWindow : Form
         try
         {
             await backend.StartAsync(closing.Token);
-            status.Text = "Opening your journal…";
+            status.Text = "Opening your journalâ€¦";
             _ = CoreWebView2Environment.GetAvailableBrowserVersionString();
             var profile = Path.Combine(backend.DataDirectory, "cache", "webview2");
             Directory.CreateDirectory(profile);

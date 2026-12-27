@@ -175,3 +175,22 @@ export function LifeEvidence({ p }: { p: Row }) {
       value ? <div className="hashLine" key={label}>{label} SHA-256<code>{String(value)}</code></div> : null)}
   </details>
 }
+
+export function VisitTimes({p}:{p:Row}){
+ const [open,toggle]=useState(false)
+ return <details className="visitTimes" onToggle={e=>toggle(e.currentTarget.open)}>
+  <summary>Daily routine{p.hours?' · '+p.hours:''}</summary>
+  {open&&<VisitProfile p={p}/>}
+ </details>
+}
+function VisitProfile({p}:{p:Row}){
+ const {data,error}=useLife(p)
+ if(!data)return <small>{error?'Routine unavailable.':'Reading schedule…'}</small>
+ const list:Row[]=[...data.profile.routine].sort((a,b)=>(a.schedule?.hour>=0?a.schedule.hour:24)-(b.schedule?.hour>=0?b.schedule.hour:24))
+ const note=data.profile.observations?.[0]
+ return <>
+  {note&&<p><Names text={note.text} skip={p.id}/> <a className="link" href={articleLink(data.profile.article)} target="_blank" rel="noreferrer">UESP</a></p>}
+  <small>In-game time · Quests and other activities can change these plans.</small>
+  {!list.length&&<small>No scheduled activities recorded.</small>}
+  <ol className="routineList">{list.map(r=><RoutineRow key={r.id} row={r} names={data.names||{}} places={[]}/>)}</ol>
+ </>}
