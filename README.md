@@ -1,19 +1,12 @@
-# Oblivion Atlas v3.3.0-rc.2
+# Oblivion Atlas
 
 A personal quest journal, item guide and interactive map for **The Elder Scrolls IV: Oblivion**. Play on your gaming PC and use a second browser on your home network to check off quests and write notes. You can also run everything on one PC.
 
-## v3.3.0-rc.2 release candidate
-
-This prerelease contains the validated telemetry producer and map loading
-optimizations. It is for isolated testing only; production promotion remains
-blocked until the documented physical pairing, real-game lifecycle, and
-packaged-browser performance gates are complete.
-
 ## Windows downloads
 
-Use the installer for a normal Windows installation, or extract the complete portable ZIP. Both include the desktop shell, bundled Python, guides, and artwork. See [desktop build and update path](docs/WINDOWS_DESKTOP.md).
+The latest stable Windows release is **v3.2.0**. **v3.3.0-rc.2** is a prerelease with guided first launch and is still awaiting clean-machine qualification. The prerelease source is on the `release/v3.3.0-rc.2` branch; this default branch remains the stable source. See [desktop build and update path](docs/WINDOWS_DESKTOP.md).
 
-**[Stable v3.2.0 Windows downloads](https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/v3.2.0)** · [Windows v3.3.0-rc.2 prerelease](https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/v3.3.0-rc.2) · [Connection help](docs/RUNBOOK.md#second-pc)
+**[Stable v3.2.0 installer and ZIP](https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/v3.2.0)** · [v3.3.0-rc.2 prerelease installer and ZIP](https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/v3.3.0-rc.2) · [Connection help](docs/RUNBOOK.md#second-pc)
 
 ## What's new in V2
 
@@ -24,11 +17,10 @@ Browse full People profiles and City guides. The map adds roads, routes, interio
 Use a 64-bit Windows PC with the **classic Steam edition** installed. Atlas detects Remastered but cannot build a catalog from it. Only the gaming PC needs the game and the download.
 
 1. Run the Windows installer and open **OblivionAtlas.exe**, or extract the entire portable ZIP and open the EXE there.
-2. Atlas scans Steam automatically. If needed, choose your Classic Oblivion folder, review the detected game, and select **Build catalog**. This can take several minutes. Atlas reads the installed game files without editing them.
-3. Atlas checks bundled guides against your catalog. If they differ, choose **Build matching guides** in the app. This step requires internet for a checked UESP archive.
-4. Select **Create character**. Enter a name and level. Each new character starts with empty checklists, favorites and notes.
+2. Choose **Scan Steam**, review the detected game and select **Build catalog**. This can take several minutes. Atlas reads the installed game files without editing them. RC2 scans Steam automatically and offers a manual Classic folder entry when needed.
+3. Select **Create character**. Enter a name and level. Each new character starts with empty checklists, favorites and notes.
 
-No separate Python or Node installation is needed for the Windows download. Reopen OblivionAtlas.exe to return to the same journal.
+No separate Python or Node installation is needed for the Windows download. Reopen **OblivionAtlas.exe** to return to the same journal.
 
 ## Use another PC while playing
 
@@ -55,7 +47,7 @@ To share Atlas, send the download link. Keep your data directory and backup file
 
 ## Artwork on a fresh machine
 
-The Windows release includes shared quest scenes, profile backgrounds, People portraits, city views and city maps. Atlas checks bundled guides during setup and offers an in-app build if your Classic catalog differs. The guide build downloads the checked UESP text archive. The matching Prima GOTY PDF is optional and stays on your PC.
+The Windows release includes shared quest scenes, profile backgrounds, People portraits, city views and city maps. After building the Classic catalog, run **Build guides.cmd** to link the bundled pictures to your installation and build the extra guides. That first guide import downloads the UESP text archive. The matching Prima GOTY PDF is optional and stays on your PC.
 
 ## Build from source
 
