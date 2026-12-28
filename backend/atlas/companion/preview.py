@@ -83,7 +83,9 @@ def observed():
     data=live()
     player=data.get("player") or {}
     if player.get("cell") and data.get("validation",{}).get("context_valid") and not data["validation"].get("stale"):
-        data["cell_name"]=cell_name(routes.snap(),player["cell"])
+        snapshot=routes.current()
+        if snapshot:
+            data["cell_name"]=cell_name(snapshot,player["cell"])
     return data
 
 
