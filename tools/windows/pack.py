@@ -188,10 +188,17 @@ with zipfile.ZipFile(
         "assets/index-*.css",
         "assets/Companion-*.js",
         "assets/Companion-*.css",
+        "assets/rooms-*.json",
         "assets/*.woff*",
     ):
         files = sorted(frontend_build.glob(pattern))
         assert files, pattern
+        if pattern == "assets/rooms-*.json":
+            match = re.search(r'"file":"([0-9a-f]{64})"',
+                              (src / "frontend/src/BuildingIndex.ts").read_text(encoding="utf8"))
+            assert match and len(files) == 1, "Expected one checked room index"
+            assert files[0].name == f"rooms-{match.group(1)}.json"
+            assert hashlib.sha256(files[0].read_bytes()).hexdigest() == match.group(1)
         for path in files:
             add("App/frontend/dist/" + path.relative_to(frontend_build).as_posix(), path)
     # These generated, checksum-addressed guide bundles are required by the

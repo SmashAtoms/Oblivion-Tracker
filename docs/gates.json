@@ -516,5 +516,12 @@
     "status": "partial",
     "checkpoint": null,
     "evidence": "Isolated 3.4.0 ZIP SHA-256 16fd86702621f38483ee945d618fae97d660cfd8e9ad88fdda68ead7e3d39628 passed fresh-data test_download.py: main JavaScript and CSS, startup script, 393-photo catalog and one photo, companion route, empty journal and sharing off. The running local package was missing skill_groups.py and both summaries returned 500; restoring that module returned 200 and the desktop journal reopened. The new package smoke test imports the module. Python: 272 passed, 5 skipped; frontend: 22 passed; TypeScript, Vite and desktop publish passed. Clean Windows first launch, installer upgrade, gameplay performance and independent AI accuracy remain unverified."
+  },
+  {
+    "id": "PKG-341",
+    "title": "Windows 3.4.1 city following and building interiors",
+    "status": "partial",
+    "checkpoint": null,
+    "evidence": "Live Classic Leyawiin street cell 00615C, world 01C31B, position 86300,-144848 was rejected as context_invalid even though it lies near the Mages Guild door 85429,-145724. The canonical catalog identifies 01C31B as LeyawiinWorld. The installed test package lacked rooms-9b3b7b19...json; after restoring the SHA-256 checked file and fully reopening the app, the user confirmed the room map appears. A DEMO UI test checks that the building map scrolls the red live marker into view. New reader and packaging checks added. Full post-install in-game traversal is pending."
   }
 ]

@@ -14,6 +14,7 @@
 .roomKey .roomDoor[aria-pressed=true] b{box-shadow:0 0 0 2px #ffd387}
 .roomDoor svg{flex:none}
 .roomCanvas svg g:hover circle{stroke:#953520}
+.roomPlayerMarker{filter:drop-shadow(0 0 8px #fff4c0)}
 .homeRooms{container-type:inline-size}
 @container (max-width:690px){.homeRooms .roomColumns{grid-template-columns:minmax(0,1fr)}}
 .roomColumns select{max-width:230px}.roomCanvas{overflow:auto;max-height:490px;background:radial-gradient(ellipse,#fff0cd,#e1c596);border:2px solid #987044;border-radius:6px}

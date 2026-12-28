@@ -68,6 +68,16 @@ jobs:
           }
           if(!(Test-Path '.local/release-input/starter/scenes')){throw 'Missing starter media.'}
           Add-Content -Path $env:GITHUB_ENV -Value 'ATLAS_RELEASE_MEDIA=.local/release-input/starter'
+      - name: Restore checked interior room index
+        shell: pwsh
+        run: |
+          $hash='9b3b7b193ca277cd386932434a60fe91efdddf4383d4055d81f558744f7d274b'
+          $name="rooms-$hash.json"
+          $path="frontend/dist/assets/$name"
+          Invoke-WebRequest -Uri "https://github.com/SmashAtoms/Oblivion-Tracker/releases/download/assets-3.4.0/$name" -OutFile $path
+          if((Get-FileHash $path -Algorithm SHA256).Hash.ToLowerInvariant() -ne $hash) {
+            throw 'Interior room index checksum mismatch.'
+          }
       - run: python -m pytest tests -q
       - name: Publish the desktop shell
         run: |

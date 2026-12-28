@@ -41,7 +41,8 @@ def test_demo_exterior():
     struct.pack_into("<I",mock.cell,0x50,0x20000)
     assert live._context(mock,live.IMAGE_BASE,0x10000)==(None,None,None)
     mock.cell[0x24]=0
-    for ref,name in [(60,'Cyrodiil'),(0x9f18,'Shivering Isles'),(0x11f7b,'The Fringe'),(123,None)]:
+    for ref,name in [(60,'Cyrodiil'),(0x01C31B,'Cyrodiil'),(0x02C108,'Cyrodiil'),
+                     (0x9f18,'Shivering Isles'),(0x11f7b,'The Fringe'),(123,None)]:
         struct.pack_into("<I",mock.world,12,ref)
         assert live._context(mock,live.IMAGE_BASE,0x10000)[2]==name
 
