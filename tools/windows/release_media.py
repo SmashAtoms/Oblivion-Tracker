@@ -1,12 +1,19 @@
 """Stage public community media for the Windows release."""
 import os
+import json
 from pathlib import Path
+from PIL import Image
 
 from atlas import quest_scenes, scenery
 from tools import community
 
 
 def artwork_paths(root):
+    for name in json.loads((community.PROJECT / "editorial/creature-media.json").read_bytes()):
+        path = root / "creatures" / name
+        with Image.open(path) as picture:
+            picture.verify()
+        yield path
     for group, entries in community.media_manifest().items():
         for name, entry in entries.items():
             path = root / group / name

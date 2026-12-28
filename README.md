@@ -1,12 +1,19 @@
-# Oblivion Atlas
+# Oblivion Atlas v3.4.0
 
 A personal quest journal, item guide and interactive map for **The Elder Scrolls IV: Oblivion**. Play on your gaming PC and use a second browser on your home network to check off quests and write notes. You can also run everything on one PC.
 
+## v3.4.0 Windows app
+
+The desktop app opens with a themed loading screen and guided Classic setup.
+Location headers include 393 checked photos. Atlas AI is available as an
+opt-in local assistant; the optional model is a separate download. See the
+[release notes](docs/RELEASE.md) for tested scope and open qualifications.
+
 ## Windows downloads
 
-The latest stable Windows release is **v3.2.0**. **v3.3.0-rc.2** is a prerelease with guided first launch and is still awaiting clean-machine qualification. The prerelease source is on the `release/v3.3.0-rc.2` branch; this default branch remains the stable source. See [desktop build and update path](docs/WINDOWS_DESKTOP.md).
+Use the installer for a normal Windows installation, or extract the complete portable ZIP. Both include the desktop shell, bundled Python, guides, and artwork. See [desktop build and update path](docs/WINDOWS_DESKTOP.md).
 
-**[Stable v3.2.0 installer and ZIP](https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/v3.2.0)** · [v3.3.0-rc.2 prerelease installer and ZIP](https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/v3.3.0-rc.2) · [Connection help](docs/RUNBOOK.md#second-pc)
+**[v3.4.0 Windows downloads](https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/v3.4.0)** · [Previous v3.2.0 release](https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/v3.2.0) · [Connection help](docs/RUNBOOK.md#second-pc)
 
 ## What's new in V2
 
@@ -17,10 +24,15 @@ Browse full People profiles and City guides. The map adds roads, routes, interio
 Use a 64-bit Windows PC with the **classic Steam edition** installed. Atlas detects Remastered but cannot build a catalog from it. Only the gaming PC needs the game and the download.
 
 1. Run the Windows installer and open **OblivionAtlas.exe**, or extract the entire portable ZIP and open the EXE there.
-2. Choose **Scan Steam**, review the detected game and select **Build catalog**. This can take several minutes. Atlas reads the installed game files without editing them. RC2 scans Steam automatically and offers a manual Classic folder entry when needed.
-3. Select **Create character**. Enter a name and level. Each new character starts with empty checklists, favorites and notes.
+2. Atlas scans Steam automatically. If needed, choose your Classic Oblivion folder, review the detected game, and select **Build catalog**. This can take several minutes. Atlas reads the installed game files without editing them.
+3. Atlas checks bundled guides against your catalog. If they differ, choose **Build matching guides** in the app. This step requires internet for a checked UESP archive.
+4. Select **Create character**. Enter a name and level. Each new character starts with empty checklists, favorites and notes.
 
-No separate Python or Node installation is needed for the Windows download. Reopen **OblivionAtlas.exe** to return to the same journal.
+No separate Python or Node installation is needed for the Windows download. Reopen OblivionAtlas.exe to return to the same journal.
+
+In **Settings**, enable Atlas AI to use the local checked assistant. It works
+without a model; optional local model setup is described in the
+[AI model guide](docs/companion/MODELS.md). The paired browser does not run AI.
 
 ## Use another PC while playing
 
@@ -47,7 +59,7 @@ To share Atlas, send the download link. Keep your data directory and backup file
 
 ## Artwork on a fresh machine
 
-The Windows release includes shared quest scenes, profile backgrounds, People portraits, city views and city maps. After building the Classic catalog, run **Build guides.cmd** to link the bundled pictures to your installation and build the extra guides. That first guide import downloads the UESP text archive. The matching Prima GOTY PDF is optional and stays on your PC.
+The Windows release includes shared quest scenes, profile backgrounds, People portraits, city views, city maps and 393 location photos. Twelve catalog locations have no dedicated photo. Atlas checks bundled guides during setup and offers an in-app build if your Classic catalog differs. The guide build downloads the checked UESP text archive. The matching Prima GOTY PDF is optional and stays on your PC.
 
 ## Build from source
 
@@ -58,7 +70,11 @@ Use Python 3.12 x64 and Node 24 on Windows. In PowerShell, run the following fro
 .\scripts\start.ps1 -Open
 ```
 
-To package a clean Windows ZIP from the production build and test it with an empty journal, run the following.
+The Windows workflow restores the checksum-pinned location photo build input
+before packaging. To build locally, download that input from the
+[photo build-input release](https://github.com/SmashAtoms/Oblivion-Tracker/releases/tag/assets-3.4.0),
+verify its SHA-256 against `.github/workflows/windows.yml`, and extract it into
+`frontend/dist` after the Vite build. Then package and test with an empty journal.
 
 ```powershell
 .\.venv\Scripts\python.exe tools\windows\pack.py

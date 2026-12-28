@@ -1,8 +1,10 @@
 from fastapi import FastAPI, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from . import __version__
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse, FileResponse, Response
 from .config import PROJECT, sha
+from .guide_setup import SECTIONS, guide_dir
 from .sharing import sharing, denied
 from .map_manifest import manifest as map_manifest
 from typing import Literal
@@ -13,6 +15,29 @@ from urllib.parse import quote
 app = FastAPI(
     title="Oblivion Atlas", version=__version__, docs_url=None, redoc_url=None
 )
+
+
+class SelectiveGZipMiddleware:
+    """Compress text/API responses while leaving already-compressed imagery alone."""
+
+    def __init__(self, app):
+        self.app = app
+        self.gzip = GZipMiddleware(app, minimum_size=1024, compresslevel=6)
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http":
+            await self.app(scope, receive, send)
+            return
+        path = scope.get("path", "")
+        if path.startswith("/api/v1/art/") or path.lower().endswith(
+            (".jpg", ".jpeg", ".png", ".webp", ".gif", ".ico")
+        ):
+            await self.app(scope, receive, send)
+            return
+        await self.gzip(scope, receive, send)
+
+
+app.add_middleware(SelectiveGZipMiddleware)
 CREATURE_PHOTOS = frozenset(
     json.loads((PROJECT / "editorial/creature-media.json").read_text(encoding="utf8"))
 )
@@ -63,7 +88,16 @@ async def guard(req: Request, call_next):
     )
     if peer is not None or req.url.path == "/":
         r.headers["Cache-Control"] = "private, no-store"
-    elif req.url.path.startswith("/api/v1/art/"):
+    elif req.url.path.startswith("/assets/"):
+        # Vite asset names contain content hashes, so they are safe to cache
+        # across launches. index.html remains revalidated so upgrades are
+        # discovered without deleting user data or generated guides.
+        r.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif req.url.path == "/api/v1/art/journal":
+        # Availability changes when local artwork is restored or installed.
+        # Never retain an empty gallery across those changes.
+        r.headers["Cache-Control"] = "no-store"
+    elif req.url.path.startswith("/api/v1/art/") and r.status_code == 200:
         r.headers["Cache-Control"] = "private, max-age=3600"
     elif req.url.path.startswith("/api/"):
         r.headers["Cache-Control"] = "no-store"
@@ -79,6 +113,7 @@ def health(request: Request):
         token=getattr(request.state, "peer_token", token),
         remote="atlas_pairing" in request.scope,
         revision=revision,
+        companion=os.getenv("ATLAS_COMPANION_PRODUCTION")=="1",
         test_mode=os.getenv("ATLAS_TEST_MODE") == "1" and bool(os.getenv("ATLAS_DATA")),
     )
 
@@ -102,7 +137,7 @@ def personality_profile(filename: str):
     """
     if not re.fullmatch(r"[a-f0-9]{64}\.json", filename):
         return JSONResponse({"detail": "Invalid routine profile reference."}, 400)
-    path = PROJECT / "frontend" / "dist" / "atlas-personality" / filename
+    path = guide_dir("personality") / filename
     try:
         if not path.is_file() or sha(path) != filename[:-5]:
             return JSONResponse({"detail": "Routine profile checksum mismatch."}, 404)
@@ -121,6 +156,9 @@ def creature_art(filename: str):
     """
     if filename not in CREATURE_PHOTOS:
         return JSONResponse({"detail": "Invalid creature artwork reference."}, 400)
+    bundled = PROJECT / "starter-media" / "creatures" / filename
+    if bundled.is_file() and not bundled.is_symlink():
+        return FileResponse(bundled)
     url = "https://en.uesp.net/wiki/Special:FilePath/" + quote(filename)
     try:
         request = UrlRequest(url, headers={"User-Agent": "OblivionAtlas/1.0 local artwork"})
@@ -157,9 +195,13 @@ from contextlib import asynccontextmanager
 @asynccontextmanager
 async def lifespan(app):
     init()
+    from .oate_live import telemetry_service
+
+    telemetry_service.start()
     try:
         yield
     finally:
+        telemetry_service.stop()
         sharing.stop()
 
 
@@ -172,6 +214,18 @@ from .oate_live import router as oate_live
 
 app.include_router(oate_live, prefix=prefix)
 app.include_router(router, prefix=prefix)
+
+
+@app.get("/atlas-{section}/{filename}")
+def generated_guide(section: str, filename: str):
+    if section not in SECTIONS or not re.fullmatch(r"[A-Za-z0-9._-]+", filename):
+        return JSONResponse({"detail": "Unknown guide resource."}, 404)
+    target = guide_dir(section) / filename
+    if not target.is_file() or target.is_symlink() or target.resolve().parent != guide_dir(section).resolve():
+        return JSONResponse({"detail": "Guide resource unavailable."}, 404)
+    return FileResponse(target, headers={"Cache-Control": "no-store"})
+
+
 app.mount(
     "/", StaticFiles(directory=PROJECT / "frontend/dist", html=True, check_dir=False)
 )

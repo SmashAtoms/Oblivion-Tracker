@@ -18,6 +18,7 @@ import './almanac.css'
 import './quests.css'
 import './creatures.css'
 import './dashboard.css'
+(window as Window & { atlasScriptLoaded?: boolean }).atlasScriptLoaded = true
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={client}>
     <App />

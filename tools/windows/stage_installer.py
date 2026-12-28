@@ -10,7 +10,7 @@ from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[2]
 VERSION = (PROJECT / "VERSION").read_text(encoding="ascii").strip()
-assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", VERSION)
+assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", VERSION)
 DIST = PROJECT / "dist"
 PACKAGE = DIST / f"Oblivion-Atlas-v{VERSION}-Windows-x64.zip"
 STAGE = DIST / "stage"

@@ -1,31 +1,29 @@
+import {buildings as buildingIndex} from './BuildingIndex'
+import {destinations,sites,siteForCell} from './BuildingRoutes'
+import {Interior} from './Interior'
+import {sharedIds,markerIcon} from './SharedMarkers'
+import { shrineSymbol, usePreference, validPoint } from './MapPlan'
+import './mapNavigation.css'
+import {CitySheet} from './CityPlans'
+import {cityDoors} from './CityDoors'
+import {cities} from './Almanac'
+import {useAlmanac} from './Almanac'
 import { RoadControls, terrain } from './Roads'
 import { uespDetailLayer } from './UespTiles'
 import { playerMotion, type PlayerMotion } from './PlayerHeading'
 import { installMapPanes } from './MapLayers'
-import { Directory } from './PlaceGuide'
+import { Directory, LiveInterior } from './PlaceGuide'
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Search, LocateFixed, Eye, EyeOff, Expand, Shrink, LockKeyhole, UnlockKeyhole, SlidersHorizontal } from 'lucide-react'
+import { currentPlayer, usePosition } from './LiveCell'
+import { Search, LocateFixed, Route, Layers, Expand, Shrink, LockKeyhole, UnlockKeyhole, X } from 'lucide-react'
 import L from 'leaflet'
 import { useAtlas, query, api, Row, param } from './data'
 import { Chips, Result } from './Journal'
 
+type Panel='Categories'|'Route'|'Layers'
+const entrances=Object.values(cityDoors)
 const areas = ['Cyrodiil', 'Shivering Isles', 'The Fringe']
-const symbol = (s: string) => api + 'art/symbol/' + encodeURIComponent(s)
-// Local, editorial city plans. These are our bundled almanac images, positioned
-// in the same world coordinate system as the map markers. They intentionally
-// appear only at close zoom so the regional map stays fast and readable.
-const cityPlans = [
-  { name: 'Imperial City', image: '5d380c7b8c5738d3cb23776276abbf3d8b4519df83b46893147e9fdca58dfa28.png', x: 24705.65, y: 63425.30, width: 30000, aspect: 1458 / 1167 },
-  { name: 'Skingrad', image: '5ef728c9469cfae18acfc6ffb1ea4c8d669d5b2a5d9162a33103edc3dff051f3.jpg', x: -71907.47, y: 3150.90, width: 17000, aspect: 1804 / 1518 },
-  { name: 'Chorrol', image: 'b6b05f40a2f68aa61c1f1788b34bdefce5c7ec5ea9a5dd423e005f4ae7909f16.jpg', x: -64640.68, y: 92030.66, width: 20000, aspect: 1280 / 2000 },
-  { name: 'Bravil', image: '2b331f0ea574a3fbaf61ebfea57a782dfd46ffc003dc10480c2574325542be68.jpg', x: 66239.26, y: -31943.38, width: 17000, aspect: 1 },
-  { name: 'Anvil', image: '36a656701ec835d555ecf541532351249f014bad6e9c62419a4be930791f42c1.jpg', x: -189809.27, y: -28046.87, width: 18000, aspect: 1 },
-  { name: 'Kvatch', image: '9ccbdcace8eac930b504c1332030f11218c0b650e8105d9c96e1ad4af7c6799c.jpg', x: -146937.61, y: -27082.47, width: 18000, aspect: 1 },
-  { name: 'Leyawiin', image: 'afff203cce143085b6a80a4177a7a52d239feab8006afb7595333449fad5a3d8.jpg', x: 85246.16, y: -139374.70, width: 18000, aspect: 1 },
-  { name: 'Cheydinhal', image: '7ea9a577ad4ff9dbb5846a3d3ceca833096c9a71a14f816585166b0332bcaa2a.jpg', x: 114751.51, y: 91989.45, width: 18000, aspect: 1 },
-  { name: 'Bruma', image: 'f139948cdb65c267c3f483b2782134b48c842b9bbc81d0b3a3bd1b51f37420a6.jpg', x: 27685.68, y: 146673.25, width: 18000, aspect: 1 },
-]
+const symbol = (s: string) => s === 'Daedric shrine' ? shrineSymbol : api + 'art/symbol/' + encodeURIComponent(s)
 function projection(world: string) {
   const unit = 4096
   // TES4 worldspace MNAM extents and the usable portion of the square texture.
@@ -85,30 +83,61 @@ export function MapPage({
   focus: string
   guideId?: string
 }) {
-  const { cid, open, summary } = useAtlas()
-  const [world, select] = useState(
-    focus ? areas[0] : sessionStorage.getItem('world') || areas[0],
+  const { cid } = useAtlas()
+  return <CharacterMap key={cid} focus={focus} guideId={guideId} />
+}
+function CharacterMap({focus,guideId}:{focus:string;guideId?:string}) {
+  const { cid, open, summary, trip, finishTrip, manifest } = useAtlas()
+  const snapshot=manifest?.snapshot_id
+  const checked=snapshot===buildingIndex.snapshot
+  const site=checked?sites[focus]:undefined
+  const [destination,setDestination]=useState<Row|null>(null)
+  const prefix = 'atlas:map:v2:' + cid + ':'
+  const [storedFollow, saveFollow] = usePreference<boolean>(prefix+'follow',true)
+  const [followLive, setFollow] = useState(!focus && storedFollow)
+  function lockLive(value:boolean) {
+    setFollow(value)
+    saveFollow(value)
+  }
+  const pauseFollow = () => lockLive(false)
+  useEffect(()=>{ if (focus) pauseFollow() },[focus])
+  const fresh = useRef(true)
+  const [world, select] = useState<string>(
+    focus ? site?.world||areas[0] : sessionStorage.getItem(prefix+'world') || areas[0],
   )
+  const [citySheet,showCity]=useState<{city:Row;place?:Row}|null>(null)
+
   const [category, setCategory] = useState(''),
     [status, setStatus] = useState('all')
   const [search, find] = useState(''),
     [list, view] = useState(false),
     [hide, hidePins] = useState(false),
     [wide, expand] = useState(false),
-    [showGrid, setShowGrid] = useState(true),
+    [showGrid, setShowGrid] = usePreference<boolean>(prefix+'grid',false),
     [showCityPlans, setShowCityPlans] = useState(true),
-    [filtersOpen, setFiltersOpen] = useState(true),
-    [followLive, lockLive] = useState(true)
+    [showRoads,setShowRoads]=useState(true),
+    [hasRoute,setHasRoute]=useState(false),
+    [panel,setPanel]=useState<Panel|null>(()=>!focus && window.innerWidth>960?'Categories':null)
+  const panelTrigger=useRef<HTMLButtonElement|null>(null)
+  const [zoomLevel,setZoomLevel]=useState<number>()
   const [directory, browse] = useState(guideId !== undefined)
   useEffect(() => {
     if (guideId?.startsWith('classic:'))
       open({ id: guideId, type: 'locations' })
   }, [guideId])
-  const [mode, setMode] = useState('Detailed')
-  useEffect(() => {
-    if (world !== 'Cyrodiil' && mode === 'Detailed') setMode('Terrain')
-  }, [world, mode])
-  const [resetCount, resetRoutes] = useState(0)
+  const {data:book}=useAlmanac(world===areas[0])
+  const buildings=useMemo(()=>{
+    const index=new Map<string,{city:Row,place:Row}>()
+    for(const city of book?.cities||[]) for(const place of city.places||[]){
+      if(place.href && cityDoors[place.id]?.[0]===city.name) index.set(place.id,{city,place})
+    }
+    return index
+  },[book])
+  const [cyroLayer,setCyroLayer]=usePreference<string>(prefix+'layer','Detailed',['Detailed','Terrain','Parchment'])
+  const [isleLayer,setIsleLayer]=usePreference<string>(prefix+'isles','Terrain',['Terrain','Parchment'])
+  const [mode,setMode]=world===areas[0] ? [cyroLayer,setCyroLayer] as const : [isleLayer,setIsleLayer] as const
+  useEffect(()=>{ sessionStorage.setItem(prefix+'world',world) },[world])
+  useEffect(()=>{fail(false)},[world,mode])
   const [ready, setReady] = useState<{ world: string; instance: L.Map } | null>(
     null,
   )
@@ -122,13 +151,15 @@ export function MapPage({
   const selected = useRef(focus)
   const ref = query('reference/index').data
   const mapMeta = query('maps/manifest').data
-  const live = useQuery({
-    queryKey: ['oate-position'],
-    queryFn: () => fetch('/api/v1/oate/position').then((r) => r.json()),
-    enabled: !list && !directory,
-    refetchInterval: 500,
-    retry: false,
-  }).data
+  const positionQuery=usePosition(!list && !directory)
+  const live=positionQuery.isError?null:positionQuery.data
+  const player=currentPlayer(live)
+  const inside=player?.interior===true
+  useEffect(()=>{
+    if(followLive && player?.worldspace && !inside && areas.includes(player.worldspace) && !selected.current && !trip && !destination){
+      select(player.worldspace)
+    }
+  },[followLive,player?.worldspace,inside,world])
   const { data, error } = query(
     'maps/' +
       encodeURIComponent(world) +
@@ -136,16 +167,60 @@ export function MapPage({
       param({ character_id: cid, status }),
   )
   const livePoint =
-    live?.validation?.position_valid === true && live?.player?.position
+    player && player.interior===false && player.worldspace===world && validPoint([live?.player?.position?.y,live?.player?.position?.x])
       ? ([live.player.position.y, live.player.position.x] as [number, number])
       : null
   const target = query(
     'locations/' + focus + '?character_id=' + cid,
-    !!focus && !!ref && !ref.landmarks.some((x: Row) => x.id === focus),
+    !!focus && !focus.startsWith('place:') && !!ref && !ref.landmarks.some((x: Row) => x.id === focus),
   ).data
   useEffect(() => {
-    if (target?.world) select(target.world)
+    if (target?.world && !trip && !destination) select(target.world)
   }, [target])
+  const unfiltered = query('maps/'+encodeURIComponent(world)+'/markers?'+param({character_id:cid,status:'all'}), !directory)
+  const routeRows = useMemo(()=>destinations(world,[...(unfiltered.data||[]),...(world===areas[0] ? ref?.landmarks||[] : [])],snapshot),[unfiltered.data,ref,world,snapshot])
+  const indoors=checked && inside ?siteForCell(player.cell):undefined
+  useEffect(()=>{
+    if(!site||!selected.current||trip||destination)return
+    if(world!==site.world){select(site.world);return}
+    if(ready?.world!==world)return
+    selected.current=''
+    fresh.current=false
+    ready.instance.setView([site.y,site.x],-3,{animate:false})
+    ready.instance.openPopup(Object.assign(document.createElement('span'),{textContent:site.name}),[site.y,site.x],{autoPan:false})
+  },[ready,site,world,trip,destination])
+  useEffect(()=>{
+    // A second click on the same hash does not fire hashchange.
+    const refocus=(event:Event)=>{
+      if ((event as CustomEvent).detail!==focus || !focus) return
+      pauseFollow()
+      find(''); setCategory(''); setStatus('all'); hidePins(false); view(false); browse(false)
+      const place=site||routeRows.find(r=>r.id===focus)
+      setPanel(null)
+      selected.current=focus
+      if(site) select(site.world)
+      else if(target?.world) select(target.world)
+      else if(ref?.landmarks?.some((r:Row)=>r.id===focus)) select(areas[0])
+      if(place && map.current && (!site||world===site.world)) {
+        map.current.setView([place.y,place.x],site?-3:-5,{animate:false})
+        selected.current=''
+      }
+    }
+    window.addEventListener('atlas:show-place',refocus)
+    return ()=>window.removeEventListener('atlas:show-place',refocus)
+  },[focus,routeRows,target,ref,site,world])
+  useEffect(()=>{
+    if(!trip) return
+    pauseFollow()
+    selected.current=''
+    select(trip.world)
+    view(false)
+    browse(false)
+    resetFilters()
+    setPanel('Route')
+    setDestination(trip)
+    finishTrip()
+  },[trip])
   const all = useMemo(() => {
     const context =
       world === areas[0] && status === 'all' ? ref?.landmarks || [] : []
@@ -160,7 +235,14 @@ export function MapPage({
     () => (category ? all.filter((r) => r.category === category) : all),
     [category, all],
   )
+  function zoomTo(zoom:number) {
+    const m=map.current
+    if (!m) return
+    fresh.current=false
+    m.setView(followLive && livePoint ? livePoint : m.getCenter(),zoom,{animate:false})
+  }
   const fit = () => {
+    pauseFollow()
     const m = map.current
     if (!m) return
     m.fitBounds(rows.length ? extent(rows) : projection(world), {
@@ -179,6 +261,9 @@ export function MapPage({
       fadeAnimation: false,
       markerZoomAnimation: false,
       wheelDebounceTime: 40,
+      scrollWheelZoom: followLive ? 'center' : true,
+      doubleClickZoom: followLive ? 'center' : true,
+      touchZoom: followLive ? 'center' : true,
       minZoom: -12,
       maxZoom: 3.5,
       zoomSnap: 0.125,
@@ -195,21 +280,28 @@ export function MapPage({
     })
       .on('error', () => fail(true))
       .addTo(m)
-    m.fitBounds(bounds)
-    const cameraKey = `map-camera:${world}`
+    if (world===areas[0]) m.setView([63425,24706],-7.75)
+    else m.fitBounds(bounds)
+    fresh.current=true
+    const cameraKey = prefix+'camera:'+world
     const savedCamera = sessionStorage.getItem(cameraKey)
     if (savedCamera) {
       try {
         const saved = JSON.parse(savedCamera)
         if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y) && Number.isFinite(saved?.zoom))
-          m.setView([saved.y, saved.x], saved.zoom)
+          {m.setView([saved.y, saved.x], saved.zoom); fresh.current=false}
       } catch { /* Ignore an invalid local preference. */ }
     }
     const persistCamera = () => {
+      fresh.current=false
       const center = m.getCenter()
       sessionStorage.setItem(cameraKey, JSON.stringify({ x: center.lng, y: center.lat, zoom: m.getZoom() }))
     }
     m.on('moveend', persistCamera)
+    m.on('dragstart', pauseFollow)
+    const trackZoom=()=>setZoomLevel(m.getZoom())
+    trackZoom()
+    m.on('zoomend',trackZoom)
     setReady({ world, instance: m })
     const resize = new ResizeObserver(() => {
       if (map.current === m) m.invalidateSize()
@@ -222,10 +314,19 @@ export function MapPage({
       m.off('moveend', persistCamera)
       setReady(null)
       map.current = null
-      m.stop()
+      // remove() stops motion internally. stop() would first reset the view
+      // and queue another canvas redraw while the old world is being removed.
       m.remove()
     }
   }, [world, list, directory])
+  useEffect(()=>{
+    if (!ready) return
+    const opts=ready.instance.options
+    const center=followLive && livePoint ? 'center' : true
+    opts.scrollWheelZoom=center
+    opts.doubleClickZoom=center
+    opts.touchZoom=center
+  },[ready,followLive,!!livePoint])
   useEffect(() => {
     const m = ready?.instance
     if (!m || ready.world !== 'Cyrodiil' || mode !== 'Detailed' || list || directory) return
@@ -237,37 +338,42 @@ export function MapPage({
   }, [ready, showGrid, list, directory])
   useEffect(() => {
     const m = ready?.instance
-    if (!m || world !== areas[0] || list || directory || !showCityPlans || mode === 'Detailed') return
-    const group = L.layerGroup().addTo(m)
-    const draw = () => {
-      group.clearLayers()
-      // At regional zoom, keep the terrain and pins unobstructed. Plans become
-      // useful once a city is close enough to inspect its walls and districts.
-      if (m.getZoom() < -6.5) return
-      for (const plan of cityPlans) {
-        const height = plan.width * plan.aspect
-        const bounds = L.latLngBounds(
-          [plan.y - height / 2, plan.x - plan.width / 2],
-          [plan.y + height / 2, plan.x + plan.width / 2],
-        )
-        if (!m.getBounds().intersects(bounds)) continue
-        L.imageOverlay('/atlas-almanac/' + plan.image, bounds, {
-          className: 'cityPlanOverlay',
-          opacity: 0.84,
-          interactive: false,
-          pane: 'geographyPane',
-          alt: plan.name + ' city plan',
-        }).addTo(group)
-        L.marker([plan.y + height / 2, plan.x], {
-          interactive: false,
-          pane: 'labelsPane',
-          icon: L.divIcon({
-            className: 'cityPlanLabel',
-            html: `<span>${plan.name}</span>`,
-            iconSize: undefined,
-          }),
-        }).addTo(group)
+    if (!m || ready.world !== world || world !== areas[0] || list || directory || !showCityPlans || !book) return
+    // Paper plan labels are local to each illustration. Only game doors belong on the world map.
+    const group=L.layerGroup().addTo(m)
+    const pins=new Map<string,L.Marker>()
+    const represented=new Set(hide || !data ? [] : rows.map(r=>sharedIds[r.id]).filter(Boolean))
+    const doors=book.cities.flatMap((city:Row)=>city.places.flatMap((place:Row)=>{
+      const door=cityDoors[place.id]
+      if(represented.has(place.id) || !door || !place.href || door[0]!==city.name) return []
+      return [{city,place,pos:L.latLng(door[2],door[1])}]
+    }))
+    const icon=L.divIcon({className:'cityDoor',iconSize:[22,22],html:
+      '<svg viewBox="0 0 20 22" aria-hidden="true"><path d="M2 20V10a8 8 0 0 1 16 0v10Z" fill="#321b0c" stroke="#ffe2a3" stroke-width="1.6"/><path d="M6 19v-9a4 4 0 0 1 8 0v9" fill="#a56732" stroke="#f8cf85"/><circle cx="12" cy="14" r="1.3" fill="#fff4c0"/></svg>'})
+    const draw=()=>{
+      const visible=new Set<string>(),points:L.Point[]=[]
+      const bounds=m.getBounds().pad(.1)
+      if(m.getZoom()>=-5) for(const {city,place,pos} of doors){
+        if(!bounds.contains(pos)) continue
+        const point=m.project(pos)
+        if(points.some(p=>p.distanceTo(point)<22)) continue
+        points.push(point)
+        visible.add(place.id)
+        if(pins.has(place.id)) continue
+        const name=document.createElement('span')
+        name.textContent=place.name
+        const pin=L.marker(pos,{icon,pane:'selectionPane',keyboard:true,bubblingMouseEvents:false})
+          .bindTooltip(name,{direction:'top',offset:[0,-9],pane:'popupsPane'})
+          .on('click',()=>{
+            if(m.getContainer().classList.contains('routePicking')){
+              const row=checked?sites[place.id]:undefined
+              m.fire('atlas:routepoint',{latlng:pos,placeId:row?.id})
+            }else showCity({city,place})
+          }).addTo(group)
+        pin.getElement()?.setAttribute('aria-label',place.name)
+        pins.set(place.id,pin)
       }
+      for(const [id,pin] of pins) if(!visible.has(id)){group.removeLayer(pin);pins.delete(id)}
     }
     draw()
     m.on('zoomend moveend', draw)
@@ -275,7 +381,7 @@ export function MapPage({
       m.off('zoomend moveend', draw)
       group.remove()
     }
-  }, [ready, world, list, directory, showCityPlans, mode])
+  }, [ready, world, list, directory, showCityPlans, mode, book, hide, data, rows, checked])
   useEffect(() => {
     const m = map.current
     if (!m || world === areas[2]) return
@@ -287,10 +393,11 @@ export function MapPage({
   }, [mode, world, ready])
   useEffect(() => {
     const m = map.current
-    if (!m || !data || !rows.length || hide) return
+    if (!m || !data || !rows.length || hide || list || directory) return
     const chosen = rows.find((x) => x.id === selected.current)
     if (chosen) {
-      m.setView([chosen.y, chosen.x], mode === 'Detailed' ? -5 : -7)
+      pauseFollow()
+      m.setView([chosen.y, chosen.x], -5, {animate:false})
       selected.current = ''
     }
     const group = L.layerGroup().addTo(m)
@@ -332,7 +439,8 @@ export function MapPage({
         const pos = extent(places).getCenter()
         const key = places.map((place) => place.id).sort().join('|')
         needed.add(key)
-        const signature = `${key}:${m!.getZoom() > -6}:${r.id === focus}`
+        const nearDoors=showCityPlans && world===areas[0] && m!.getZoom()>=-5 && entrances.some(([,x,y])=>Math.abs(x-pos.lng)<2400 && Math.abs(y-pos.lat)<2400)
+        const signature = `${key}:${nearDoors}:${m!.getZoom() > -6}:${r.id === focus}`
         const prior = liveMarkers.get(key)
         if (prior && prior.signature === signature) {
           prior.marker.setLatLng(pos)
@@ -342,7 +450,7 @@ export function MapPage({
         const title = n > 1 ? n + ' locations' : r.name
         const picture = document.createElement('img')
         picture.alt = ''
-        picture.src = symbol(r.category)
+        picture.src = markerIcon(r.id) ?? symbol(r.category)
         const marker = L.marker(pos, {
           title,
           alt: title,
@@ -350,6 +458,7 @@ export function MapPage({
             className:
               'pin ' +
               (n > 1 ? 'cluster ' : 'single ') +
+              (n === 1 && r.category === 'Daedric shrine' ? 'shrinePin ' : '') +
               (r.type === 'context' && n === 1 ? 'waypoint ' : '') +
               (places.every((x) => x.state.done) ? 'visited ' : '') +
               (r.id === focus ? 'selectedPlace' : ''),
@@ -359,8 +468,15 @@ export function MapPage({
           pane: n > 1 ? 'clustersPane' : 'locationMarkersPane',
         }).addTo(group)
         marker.on('click', () => {
-          if (n > 1) m!.setView(pos, m!.getZoom() + 1.5)
+          if (n > 1) {
+            pauseFollow()
+            m!.setView(pos, m!.getZoom() + 1.5)
+          } else if (m!.getContainer().classList.contains('routePicking')) {
+            m!.fire('atlas:routepoint',{latlng:pos,placeId:r.id})
+          }
           else if (r.type === 'context') {
+            const building=buildings.get(sharedIds[r.id])
+            if(building) return showCity(building)
             const box = document.createElement('div')
             box.textContent = r.name + ' · Reference waypoint'
             marker.bindPopup(box).openPopup()
@@ -377,7 +493,7 @@ export function MapPage({
         marker.bindTooltip(label, {
           permanent:
             n === 1 &&
-            (m!.getZoom() > -6 || r.id === focus || rows.length === 1),
+            (!nearDoors && m!.getZoom() > -6 || r.id === focus || rows.length === 1),
           direction: 'bottom',
           offset: [0, 13],
         })
@@ -398,11 +514,11 @@ export function MapPage({
       liveMarkers.clear()
       group.remove()
     }
-  }, [rows, hide, data, list, world, directory, mode])
+  }, [rows, hide, data, list, world, directory, mode, showCityPlans, buildings])
   useEffect(() => {
     const m = map.current
     const point = live?.player?.position
-    if (!m || !point || live?.validation?.position_valid !== true || world !== 'Cyrodiil') {
+    if (!m || ready?.instance!==m || !livePoint || !point) {
       liveMarker.current?.remove()
       liveMarker.current = null
       motion.current = null
@@ -437,7 +553,12 @@ export function MapPage({
       needle.style.transform = `rotate(${bearing ?? 0}deg)`
       needle.classList.toggle('headingUnknown', bearing === null)
     }
-    if (followLive) m.setView([point.y, point.x], Math.max(m.getZoom(), -6), { animate: false })
+    if (followLive && !selected.current) {
+      const zoom=fresh.current ? -5.25 : m.getZoom()
+      fresh.current=false
+      if(zoom!==m.getZoom() || m.project(m.getCenter()).distanceTo(m.project(livePoint))>0.75)
+        m.setView(livePoint,zoom,{animate:false})
+    }
     marker.unbindPopup().bindPopup(
       `<strong>Live player</strong><br>X ${point.x.toFixed(2)} · Y ${point.y.toFixed(2)} · Z ${point.z.toFixed(2)}<br>${
         bearing === null ? 'Direction appears after you move.' : `Travel direction ${Math.round(bearing)}° from north.`
@@ -457,8 +578,10 @@ export function MapPage({
   }, [world, list, directory, ready])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('dialog[open]'))
-        expand(false)
+      if (e.key!=='Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return
+      if (map.current?.getContainer().classList.contains('routePicking')) return
+      if (panel && !list) closePanel()
+      else if (!document.fullscreenElement) expand(false)
     }
     const syncFullscreen = () => {
       if (!document.fullscreenElement) expand(false)
@@ -469,7 +592,7 @@ export function MapPage({
       window.removeEventListener('keydown', key)
       document.removeEventListener('fullscreenchange', syncFullscreen)
     }
-  }, [])
+  }, [panel,list])
   async function toggleFullscreen() {
     const next = !wide
     expand(next)
@@ -479,215 +602,225 @@ export function MapPage({
       try { await document.exitFullscreen() } catch { /* already exited */ }
     }
   }
-  function reset() {
+  function changeWorld(next:string) {
+    if (next===world) {browse(false);return}
+    pauseFollow()
+    select(next)
+    setDestination(null)
+    browse(false)
+    setHasRoute(false)
+    resetFilters()
+    selected.current=''
+  }
+  function resetFilters() {
     find('')
     setCategory('')
     setStatus('all')
-
     hidePins(false)
-    resetRoutes((i) => i + 1)
-    map.current?.fitBounds(projection(world))
   }
+  function showPanel(next:Panel) {
+    map.current?.closePopup()
+    setPanel(panel===next ? null : next)
+  }
+  function closePanel() {
+    setPanel(null)
+    panelTrigger.current?.focus({preventScroll:true})
+  }
+  function centerPlace(r:Row) {
+    selected.current=''
+    pauseFollow()
+    hidePins(false)
+    map.current?.setView([r.y,r.x],-5,{animate:false})
+    closePanel()
+  }
+  const currentPanel=list ? 'Categories' : panel
+  const filtered=!!(category || search || status!=='all')
+  const results=error?.message || (!data ? 'Opening map…' : rows.length ? rows.length+' results' : 'No matches')
+  const tools=[
+    {label:'Categories',icon:Search,active:filtered},
+    {label:'Route',icon:Route,active:hasRoute},
+    {label:'Layers',icon:Layers,active:false},
+  ] as const
+  const filters=<div className="atlasFilters">
+    <div className="searchbox">
+      <Search />
+      <input type="search" aria-label="Find a location" placeholder="Find a location…"
+        value={search} onChange={e=>{find(e.target.value);setCategory('')}} />
+    </div>
+    <select aria-label="Discovery status" value={status}
+      onChange={e=>{setStatus(e.target.value);setCategory('')}}>
+      <option value="all">All locations</option>
+      <option value="remaining">Undiscovered</option>
+      <option value="completed">Discovered</option>
+      <option value="cleared">Cleared</option>
+      <option value="favorite">Favorites</option>
+    </select>
+    <div className="atlasSection">
+      <span>{results}</span>
+      <button className="link" onClick={resetFilters}>Reset filters</button>
+    </div>
+    {!list && search.trim() && rows.length>0 && (
+      <div className="atlasMatches" aria-label="Matching locations">
+        {rows.map(r=><button key={r.id} onClick={()=>centerPlace(r)} title={'Show '+r.name+' on map'}>
+          <img alt="" src={markerIcon(r.id) ?? symbol(r.category)} /><span>{r.name}</span><LocateFixed size={16}/>
+        </button>)}
+      </div>
+    )}
+    <div className="placeTypes">
+      {['', ...types].map(t=>(
+        <button key={t} aria-pressed={t===category}
+          onClick={()=>{setCategory(t===category?'':t);hidePins(false)}}>
+          {t ? <img alt="" src={symbol(t)}/> : <Layers size={21}/>}
+          <span>{t || 'Show all'}</span>
+          <b>{t ? all.filter(x=>x.category===t).length : all.length}</b>
+        </button>
+      ))}
+    </div>
+    {!list && <button className="atlasPrimary" onClick={()=>{fit();closePanel()}} disabled={!rows.length}>
+      <LocateFixed size={17}/> Fit results on map
+    </button>}
+  </div>
   return (
     <div ref={viewRef} className={'worldView ' + (wide ? 'enlarged' : '')}>
+      {citySheet && book && <CitySheet city={citySheet.city} initial={citySheet.place} data={book} close={()=>showCity(null)}/>}
       <div className="pagehead">
         <h1>World map</h1>
-        <Chips
-          options={areas}
-          active={world}
-          set={(v) => {
-            select(v)
-            browse(false)
-            sessionStorage.setItem('world', v)
-            reset()
-          }}
-        />
-        <div className="line">
-          <Chips
-            options={['Map', 'List', 'Guide']}
-            active={directory ? 'Guide' : list ? 'List' : 'Map'}
-            set={(v) => {
-              view(v === 'List')
-              browse(v === 'Guide')
-              hidePins(false)
-            }}
-          />
-          <button
-            className="icon"
-            onClick={toggleFullscreen}
-            aria-label={wide ? 'Exit fullscreen' : 'Fullscreen map'}
-          >
-            {wide ? <Shrink /> : <Expand />}
-          </button>
-          <button className="icon" onClick={() => setFiltersOpen(!filtersOpen)} aria-label={filtersOpen ? 'Hide map filters' : 'Show map filters'}>
-            <SlidersHorizontal />
-          </button>
-        </div>
+        <Chips options={areas} active={world} set={changeWorld}/>
+        <Chips options={['Map','List','Guide']}
+          active={directory ? 'Guide' : list ? 'List' : 'Map'}
+          set={v=>{view(v==='List');browse(v==='Guide');hidePins(false)}}/>
       </div>
       {directory ? (
         <Directory guideId={guideId} />
       ) : (
-        <div className={'mapDesk ' + (!filtersOpen ? 'filtersClosed' : '')}>
-          <div className="mapFilters card">
-            {ready?.world === world && !list && world !== areas[2] && (
-              <RoadControls
-                key={world}
-                map={ready.instance}
-                world={world}
-                rows={[
-                  ...(data || []),
-                  ...(world === areas[0] ? ref?.landmarks || [] : []),
-                ]}
-                mode={mode}
-                setMode={setMode}
-                hide={hidePins}
-                reset={resetCount}
-                player={livePoint}
-              />
-            )}
-            <div className="searchbox">
-              <Search />
-              <input
-                type="search"
-                aria-label="Find a location"
-                placeholder="Find a location…"
-                value={search}
-                onChange={(e) => {
-                  find(e.target.value)
-                  setCategory('')
-                }}
-              />
-            </div>
-            <select
-              aria-label="Discovery status"
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value)
-                setCategory('')
-              }}
-            >
-              {Object.entries({
-                all: 'All locations',
-                remaining: 'Undiscovered',
-                completed: 'Discovered',
-                cleared: 'Cleared',
-                favorite: 'Favorites',
-              }).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-
-            <div className="line split">
-              <h3>Categories</h3>
-              <button className="link" onClick={reset}>
-                Reset
-              </button>
-            </div>
-            <div className="placeTypes">
-              {['', ...types].map((t) => (
-                <button
-                  key={t}
-                  aria-pressed={t === category}
-                  onClick={() => setCategory(t === category ? '' : t)}
-                >
-                  {t && <img alt="" src={symbol(t)} />}
-                  <span>{t || 'Show all'}</span>
-                  <b>
-                    {t
-                      ? all.filter((x) => x.category === t).length
-                      : all.length}
-                  </b>
+        <div className={'mapDesk atlasDesk'+(list?' atlasListMode':'')}>
+          {!list && <div className="atlasBar" role="group" aria-label="Map navigation">
+            <div className="atlasTabs">
+              {tools.map(({label,icon:Icon,active})=>(
+                <button key={label} aria-expanded={panel===label} aria-controls="atlas-drawer"
+                  onClick={e=>{panelTrigger.current=e.currentTarget;showPanel(label)}}>
+                  <Icon size={18}/>{label}{active && <i aria-label={label==='Route'?'Route saved':'Filters active'}/>}
                 </button>
               ))}
             </div>
-          </div>
-          <div className="mapBoard">
-            <div className="line split wrap mapTools">
-              <span>
-                {error?.message ||
-                  (!data
-                    ? 'Opening map…'
-                    : rows.length
-                      ? rows.length + ' results'
-                      : 'No matches')}
+            {inside && !followLive && <button onClick={()=>{setPanel(null);lockLive(true)}}>Live interior</button>}
+            {!inside && !livePoint && player?.worldspace && <button onClick={()=>lockLive(true)}>Follow in {player.worldspace}</button>}
+            {live?.validation?.position_valid && !player && <span className="atlasCount">Waiting for cell identity</span>}
+            <span className="atlasCount" title={results}>{category || world} · {results}</span>
+            {live?.connection?.status==='connected' && livePoint && (
+              <span className="livePosition" title={live.connection?.transport==='paired-http'?'Paired mirror':'Local reader'}>
+                Live · X {live.player.position.x.toFixed(1)} · Y {live.player.position.y.toFixed(1)} · Z {live.player.position.z.toFixed(1)}
               </span>
-              {live?.connection?.status === 'connected' && live.player?.position && (
-                <span className="livePosition" title="Read-only external process telemetry">
-                  Live · X {live.player.position.x.toFixed(1)} · Y {live.player.position.y.toFixed(1)} · Z {live.player.position.z.toFixed(1)}
-                  {' · ' + (live.connection?.transport === 'paired-http' ? 'paired mirror' : 'local reader')}
-                </span>
+            )}
+            <div className="atlasActions">
+              {(livePoint || inside) && (
+                <button aria-pressed={followLive} title={followLive?'Pause following':'Follow player'}
+                  aria-label={followLive?'Following player':'Follow player'} onClick={()=>{if(inside && !followLive) setPanel(null); lockLive(!followLive)}}>
+                  {followLive ? <LockKeyhole size={17}/> : <UnlockKeyhole size={17}/>}
+                  <span>{followLive?'Following player':'Follow player'}</span>
+                </button>
               )}
-              {!list && (
-                <div className="line">
-                  {livePoint && world === 'Cyrodiil' && (
-                    <button className={'link ' + (followLive ? 'activeTool' : '')} onClick={() => lockLive(!followLive)}>
-                      {followLive ? <LockKeyhole /> : <UnlockKeyhole />}
-                      {followLive ? 'Following player' : 'Follow player'}
-                    </button>
+              <button onClick={fit} aria-label="Fit markers" title="Fit markers">
+                <LocateFixed size={18}/><span>Fit markers</span>
+              </button>
+              <button onClick={toggleFullscreen} aria-label={wide?'Exit fullscreen':'Fullscreen map'}
+                title={wide?'Exit fullscreen':'Fullscreen map'}>
+                {wide ? <Shrink size={19}/> : <Expand size={19}/>}
+              </button>
+            </div>
+          </div>}
+          <div className="atlasWorkspace">
+            <div id="atlas-drawer" className="atlasDrawer" role="region"
+              aria-label={currentPanel || 'Map tools'} hidden={!currentPanel}>
+              <div className="atlasDrawerHead">
+                <h3>{currentPanel==='Route'?'Plan route':currentPanel}</h3>
+                {!list && <button className="icon" aria-label="Close map tools" onClick={closePanel}><X size={19}/></button>}
+              </div>
+              {currentPanel==='Categories' && filters}
+              {currentPanel==='Layers' && <div className="atlasLayers">
+                <label>World
+                  <select aria-label="World" value={world} onChange={e=>changeWorld(e.target.value)}>
+                    {areas.map(area=><option key={area}>{area}</option>)}
+                  </select>
+                </label>
+                {world!==areas[2] && <label>Map layer
+                  <select aria-label="Map layer" value={mode} onChange={e=>setMode(e.target.value)}>
+                    {world===areas[0] && <option value="Detailed">Detailed · UESP</option>}
+                    <option>Terrain</option><option>Parchment</option>
+                  </select>
+                </label>}
+                <div className="atlasSection">Overlays</div>
+                <label className="tick"><input type="checkbox" checked={!hide} onChange={()=>hidePins(!hide)}/>Location pins</label>
+                <label className="tick"><input type="checkbox" checked={showGrid} onChange={()=>setShowGrid(!showGrid)}/>Coordinate grid</label>
+                {world!==areas[2] && mode!=='Detailed' && <>
+                  <label className="tick"><input type="checkbox" checked={showRoads} onChange={()=>setShowRoads(!showRoads)}/>Road network</label>
+                </>}
+                {world===areas[0] && <>
+                  <label className="tick">
+                    <input type="checkbox" checked={showCityPlans} onChange={()=>setShowCityPlans(!showCityPlans)}/>Building entrances at close zoom
+                  </label>
+                  {book && <select aria-label="Open city plan" value="" onChange={e=>{
+                    const city=book.cities.find((c:Row)=>c.name===e.target.value)
+                    if(city) showCity({city})
+                  }}><option value="">Open city plan...</option>{cities.filter(n=>n!=='New Sheoth').map(n=><option key={n}>{n}</option>)}</select>}
+                </>}
+                {world===areas[2] && <small>The Fringe has no mapped road network.</small>}
+              </div>}
+              {/* Keep the road graph, live updates and map clicks active with the drawer closed. */}
+              {ready?.world===world && !list && (
+                <RoadControls key={cid+':'+world} cid={cid} pauseFollow={pauseFollow}
+                  map={ready.instance} world={world} rows={routeRows} mode={mode} player={livePoint || (indoors?.world===world?[indoors.y,indoors.x]:null)} origin={indoors?.world===world?indoors.name:undefined} checked={checked}
+                  visible={showRoads} panel={panel} dismiss={closePanel}
+                  request={destination?.world===world ? destination : null}
+                  onConsumed={()=>setDestination(null)}
+                  onRouteChange={setHasRoute} />
+              )}
+            </div>
+            <div className="mapBoard">
+              {list ? (
+                <div className="card list">
+                  {rows.map((r) =>
+                    r.type === 'context' ? (
+                      <a
+                        key={r.id}
+                        className="related"
+                        href={'#locations/' + r.id}
+                        onClick={() => {
+                          selected.current = r.id
+                          view(false)
+                        }}
+                      >
+                        {r.name} · Reference waypoint
+                      </a>
+                    ) : (
+                      <Result key={r.id} r={r} />
+                    ),
                   )}
-                  <button className={'link ' + (showGrid ? 'activeTool' : '')} onClick={() => setShowGrid(!showGrid)}>
-                    {showGrid ? 'Hide grid' : 'Show grid'}
-                  </button>
-                  {world === 'Cyrodiil' && mode !== 'Detailed' && (
-                    <button className={'link ' + (showCityPlans ? 'activeTool' : '')} onClick={() => setShowCityPlans(!showCityPlans)}>
-                      {showCityPlans ? 'Hide city plans' : 'Show city plans'}
-                    </button>
+                </div>
+              ) : (
+                <div className="mapwrap">
+                  <div className="map" ref={mapRef} />
+                  {inside && followLive && (indoors?<div className="liveInterior expedition">
+                    <div className="line split wrap"><a className="link" href={indoors.href}>{indoors.name}</a>
+                    <button className="soft" onClick={pauseFollow}>View world map</button></div>
+                    <Interior key={player.cell} site={indoors} live={player}/>
+                  </div>:<LiveInterior player={player} leave={pauseFollow}/>)}
+                  <div className="atlasZoom" role="group" aria-label="Map zoom presets">
+                    {([['Region',-8],['Local',-5.5],['Close',-4]] as const).map(([label,z])=>
+                      <button key={label} aria-pressed={zoomLevel===z} onClick={()=>zoomTo(z)}>{label}</button>)}
+                  </div>
+                  <span className="north">↑ N</span>
+                  {world === 'Cyrodiil' && mode === 'Detailed' && (
+                    <a className="mapSource" href="https://gamemap.uesp.net/ob/?world=oblivion" target="_blank" rel="noreferrer">
+                      Detailed imagery © UESP ↗
+                    </a>
                   )}
-                  <button className="link" onClick={() => hidePins(!hide)}>
-                    {hide ? <Eye /> : <EyeOff />}
-                    {hide ? 'Show pins' : 'Hide pins'}
-                  </button>
-                  <button className="link" onClick={fit}>
-                    <LocateFixed />
-                    Fit markers
-                  </button>
                 </div>
               )}
             </div>
-            {list ? (
-              <div className="card list">
-                {rows.map((r) =>
-                  r.type === 'context' ? (
-                    <a
-                      key={r.id}
-                      className="related"
-                      href={'#locations/' + r.id}
-                      onClick={() => {
-                        selected.current = r.id
-                        view(false)
-                      }}
-                    >
-                      {r.name} · Reference waypoint
-                    </a>
-                  ) : (
-                    <Result key={r.id} r={r} />
-                  ),
-                )}
-              </div>
-            ) : (
-              <div className="mapwrap">
-                <div className="map" ref={mapRef} />
-                <span className="north">↑ N</span>
-                {world === 'Cyrodiil' && mode === 'Detailed' && (
-                  <a className="mapSource" href="https://gamemap.uesp.net/ob/?world=oblivion" target="_blank" rel="noreferrer">
-                    Detailed imagery © UESP ↗
-                  </a>
-                )}
-                {wide && (
-                  <button className="mapOnlyExit" onClick={toggleFullscreen} aria-label="Exit map-only mode">
-                    <Shrink />
-                  </button>
-                )}
-              </div>
-            )}
-            {failed && !list && (
-              <p>
-                Part of the map could not load. Try another map layer.
-              </p>
-            )}
-            <small className="legend">
+          </div>
+          {failed && !list && <p className="atlasLoadError" role="status">Part of the map could not load. Try another layer.</p>}
+          <small className="legend">
               Green marks discovered places. Blue waypoints are for reference.{' '}
               {summary.cleared} cleared.{' '}
               {world === 'Cyrodiil' && (
@@ -703,8 +836,7 @@ export function MapPage({
               {mapMeta && (
                 <> · Map {mapMeta.map_version} · SHA-256 {mapMeta.checksum.slice(0, 12)}…</>
               )}
-            </small>
-          </div>
+          </small>
         </div>
       )}
     </div>

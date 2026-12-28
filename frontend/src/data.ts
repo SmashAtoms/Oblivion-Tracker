@@ -21,14 +21,26 @@ export const client = new QueryClient({
 })
 let token = ''
 export async function load(url: string, method = 'GET', body?: any) {
-  const res = await fetch(api + url, {
-    method,
-    headers: {
-      'X-Atlas-Token': token,
-      'Content-Type': body instanceof File ? body.type : 'application/json',
-    },
-    body: body instanceof File ? body : JSON.stringify(body),
-  })
+  const startup = method === 'GET' && ['health', 'catalog/manifest', 'characters'].includes(url)
+  const controller = startup ? new AbortController() : undefined
+  const timer = controller ? setTimeout(() => controller.abort(), 20000) : undefined
+  let res: Response
+  try {
+    res = await fetch(api + url, {
+      method,
+      signal: controller?.signal,
+      headers: {
+        'X-Atlas-Token': token,
+        'Content-Type': body instanceof File ? body.type : 'application/json',
+      },
+      body: body instanceof File ? body : JSON.stringify(body),
+    })
+  } catch (error) {
+    if (controller?.signal.aborted) throw Error('Atlas took too long to open. Reconnect to the gaming PC and try again.')
+    throw error
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
   if (
     res.status === 401 &&
     location.hostname !== '127.0.0.1' &&
@@ -102,4 +114,26 @@ export const param = (vals: Row) =>
 export const tabs = ['all', 'remaining', 'completed']
 export function normalize(r: Row) {
   return { ...r, state: r.state || {}, revision: r.revision || 0 }
+}
+
+// Preview-only, same-origin streaming with the existing Atlas session token.
+export async function chat(body: Row, update: (packet: Row)=>void) {
+  const res=await fetch(api+'companion/chat',{method:'POST',headers:{'X-Atlas-Token':token,'Content-Type':'application/json'},body:JSON.stringify(body)})
+  if(!res.ok || !res.body) throw Error('Conversation unavailable. Refresh Atlas and try again.')
+  const reader=res.body.pipeThrough(new TextDecoderStream()).getReader()
+  let pending=''
+  try {
+    while(true){
+      const {value,done}=await reader.read()
+      if(done)throw Error('Interrupted response.')
+      const lines=(pending+value).split('\n')
+      pending=lines.pop()!
+      for(const line of lines){
+        const packet=JSON.parse(line)
+        if(packet.error)throw Error(packet.error)
+        if(packet.result)return packet.result
+        update(packet)
+      }
+    }
+  }finally{reader.releaseLock()}
 }

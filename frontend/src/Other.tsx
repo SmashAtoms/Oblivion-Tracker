@@ -154,6 +154,8 @@ export function Importer() {
     [job, status] = useState<Row>({}),
     [scope, change] = useState('official')
   const { notify, manifest } = useAtlas()
+  const [folder, setFolder] = useState('')
+  const [selectedFolder, selectFolder] = useState('')
   useEffect(() => {
     if (job.status === 'running') {
       const id = setTimeout(
@@ -170,12 +172,24 @@ export function Importer() {
     }
   }, [job])
   useEffect(() => {
-    load('imports/current').then(status)
+    load('imports/current').then(status).catch(e => notify(e.message))
+    if (!manifest) scanFor('')
   }, [])
   function go(url: string, cb: any) {
     return load(url, 'POST')
       .then(cb)
       .catch((e) => notify(e.message))
+  }
+  function scanFor(directory: string) {
+    setScanning(true)
+    set(null)
+    const route = directory
+      ? 'imports/scan-folder?directory=' + encodeURIComponent(directory)
+      : 'imports/scan'
+    return go(route, (results: Row[]) => {
+      selectFolder(directory)
+      set(results)
+    }).finally(() => setScanning(false))
   }
   return (
     <div className="card padded">
@@ -195,13 +209,21 @@ export function Importer() {
       <button
         className={manifest || scan?.length ? 'soft' : 'primary'}
         disabled={scanning || job.status === 'running'}
-        onClick={() => {
-          setScanning(true)
-          go('imports/scan', set).finally(() => setScanning(false))
-        }}
+        onClick={() => scanFor('')}
       >
         <Search /> {scanning ? 'Scanning…' : 'Scan Steam'}
       </button>
+      <details>
+        <summary>Use a different Classic Oblivion folder</summary>
+        <label>
+          Classic Oblivion installation or Data folder
+          <input value={folder} onChange={event => setFolder(event.target.value)} />
+        </label>
+        <button className="soft" disabled={!folder.trim() || scanning || job.status === 'running'}
+          onClick={() => scanFor(folder.trim())}>
+          Check folder
+        </button>
+      </details>
       {!manifest && !scan && job.status !== 'running' && (
         <p>
           Next, create your own character. Your progress and notes stay on this
@@ -248,7 +270,8 @@ export function Importer() {
                   <button
                     className="primary"
                     disabled={scanning || job.status === 'running'}
-                    onClick={() => go('imports/run?profile=' + scope, status)}
+                    onClick={() => go('imports/run?profile=' + scope +
+                      '&directory=' + encodeURIComponent(selectedFolder), status)}
                   >
                     Build catalog
                   </button>
@@ -269,6 +292,38 @@ export function Importer() {
       )}
     </div>
   )
+}
+export function GuideSetup({ next }: { next?: () => void }) {
+  const { notify } = useAtlas()
+  const [state, setState] = useState<Row | null>(null)
+  useEffect(() => {
+    let active = true
+    load('guides/status').then((value) => {
+      if (active) setState(value)
+    }).catch((error) => { if (active) notify(error.message) })
+    return () => { active = false }
+  }, [])
+  useEffect(() => {
+    if (state?.job?.status !== 'running') return
+    const id = setInterval(() => load('guides/status').then(setState).catch((error) => notify(error.message)), 1500)
+    return () => clearInterval(id)
+  }, [state?.job?.status])
+  return <div className="card padded">
+    {next && <div className="eyebrow">Classic edition · Step 2 of 3</div>}
+    <h1>Prepare your local guides</h1>
+    {!state ? <p>Checking bundled guide checksums…</p> : state.status === 'ready' ? <>
+      <p>People, daily routines, quests, creatures, cities and loot guides match your catalog.</p>
+      {next && <button className="primary" onClick={next}>Continue to journal</button>}
+    </> : <>
+      <p>The bundled guides do not match this game catalog. Build matching guides here so walkthroughs and people details are accurate. This downloads a checked UESP archive and can take several minutes. Your journal and preferences stay intact.</p>
+      <p>{Object.entries(state.sections || {}).map(([name, value]) => `${name}: ${value}`).join(' · ')}</p>
+      {state.job?.step && <p>{state.job.status} · {state.job.step}</p>}
+      <button className="primary" disabled={state.job?.status === 'running'} onClick={() =>
+        load('guides/build', 'POST').then((value) => setState({ ...state, job: value })).catch((error) => notify(error.message))
+      }>Build matching guides (internet required)</button>
+      {next && <button className="soft" onClick={next}>Continue with basic catalog; guides unavailable</button>}
+    </>}
+  </div>
 }
 function Backups() {
   const { cid, notify } = useAtlas(),
@@ -547,6 +602,7 @@ function Audit() {
         </details>
       </div>
       <Importer />
+      <GuideSetup />
     </>
   )
 }

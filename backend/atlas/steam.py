@@ -210,10 +210,24 @@ def scan(edition, d, build=None, base_only=False):
 def locate(edition="classic", directory=None):
     if directory:
         return Path(directory).resolve(), None
+    selection = root() / "classic-data-path"
+    if edition == "classic" and selection.is_file():
+        return classic_directory(selection.read_text(encoding="utf8")), None
     matches = [(d, b) for e, d, b in discover() if e == edition]
     if len(matches) != 1:
         raise ValueError("Select one installed Data directory with --data-dir.")
     return matches[0]
+
+
+def classic_directory(directory):
+    if not directory.strip():
+        raise ValueError("Enter the folder where Classic Oblivion is installed.")
+    path = Path(directory).expanduser().resolve()
+    if (path / "Data").is_dir():
+        path = path / "Data"
+    if not (path / "Oblivion.esm").is_file() or not (path.parent / "Oblivion.exe").is_file():
+        raise ValueError("Select the Classic Oblivion installation folder or its Data folder.")
+    return path
 
 
 def check_sources(d, m):

@@ -33,7 +33,7 @@ export function uespDetailLayer(map: L.Map, failed: () => void): () => void {
   const visible = new Map<string, L.ImageOverlay>()
   const draw = () => {
     const { west, east, north, south, maxTileZoom } = UESP_CYRODIIL
-    const z = Math.max(0, Math.min(maxTileZoom, Math.round(map.getZoom() + 11)))
+    const z = Math.max(0, Math.min(maxTileZoom, Math.ceil(map.getZoom() + 11)))
     const n = 2 ** z
     const width = (east - west) / n
     const height = (north - south) / n

@@ -136,7 +136,7 @@
     "id": "G19",
     "title": "Creature and summon field guide",
     "status": "passed",
-    "checkpoint": null,
+    "checkpoint": "f6c2ea326423fa9348b89ac859f8089b64285737",
     "evidence": "Private bestiary validated before activation. 125 unique actor entries, 125 linked portraits from 97 checksum-validated original UESP JPEGs, 96 Prima bestiary tables and 18 mention-only references. 542 of 575 per-field comparisons agree, differences retained. 34 player-accessible summon spells/powers link through MGEF targets and leveled lists. Browser tests verify Dread Zombie level/defenses/item links, Scamp scaling/spell links, Skeleton teachers and mobile overflow. Quest browser regressions (2), creature browser tests (3), frontend unit tests (3), TypeScript and Vite build pass. UESP archive is February 2025. Coverage is representative and includes shared portraits, no blanket factual verification."
   },
   {
@@ -264,5 +264,257 @@
     "status": "passed",
     "checkpoint": null,
     "evidence": "Local release package validation. The API now allowlists exact names from editorial/creature-media.json; all 125 local catalog photos are allowed, including nine NPC-named photos. The embedded Python SSL trust file is packaged beside python.exe and the patched trust behavior is retained. A fresh extracted Windows package passed the SSLContext check, loaded real UESP Ancient Ghost and Dark Seducer JPEGs, and returned a connected read-only Classic player position while the supported game executable was running. The paired route and identical position data were exercised with DEMO reader data. Python tests: 57 passed, 5 skipped; frontend: 8 passed; TypeScript and Vite build passed. GitHub release publication, installer upgrade, paired hardware and in-app visual checks are separate validation steps."
+  },
+  {
+    "id": "G38",
+    "title": "V3.2.0 production performance baseline",
+    "status": "in_progress",
+    "checkpoint": "80b782c9180eb5aa85f358035db2ff0d4d1449fd",
+    "evidence": "Read-only audit recorded in docs/PERFORMANCE_BASELINE.md. Installed production and localhost map profiles were measured in Edge at 1280x800, including navigation timing, resource counts, DOM nodes, markers, image layers, frame intervals, long tasks and heap. Production API medians and p95 values were sampled over 20 sequential requests. Both production and sandbox SQLite databases passed integrity_check. The largest measured bottleneck is the 500 ms live telemetry poll: median 514.6 ms and p95 569.2 ms, caused by process enumeration and a full executable Adler-32 checksum on every request. Cold desktop launch timing, physical second-PC validation and before/after optimization measurements remain pending."
+  },
+  {
+    "id": "G39",
+    "title": "Shared telemetry producer optimization",
+    "status": "in_progress",
+    "checkpoint": "3144829d740a6bbb2aec59c19b932d0f5d88e14e",
+    "evidence": "TelemetryService now owns one bounded producer per backend, caches executable validation by process/file identity, serves a shared snapshot to localhost and paired clients, and stops sampling while idle. Isolated port 8771 measured 1.88 ms median and 2.64 ms p95 endpoint latency with 0.27 s snapshot-age p95. Ten simultaneous clients measured 8.78 ms batch median and 28.27 ms batch p95. Corrected 30.01-minute sandbox soak completed with zero errors and +0.46 MB working-set growth."
+  },
+  {
+    "id": "G40",
+    "title": "Map resource audit and safe loading optimization",
+    "status": "in_progress",
+    "checkpoint": "2843c3a28ca4a32be49ae185eece5e1269a95b3f",
+    "evidence": "Resource inventory recorded in docs/MAP_RESOURCE_AUDIT.md. Selective gzip and immutable caching for content-hashed application assets are implemented while existing viewport culling and layer cleanup remain intact. The packaged candidate returned successful map API responses with test mode disabled. Packaged-browser transfer/frame capture and physical second-PC validation remain pending."
+  },
+  {
+    "id": "G41",
+    "title": "Phase 2C production release qualification",
+    "status": "in_progress",
+    "checkpoint": null,
+    "evidence": "Production data was backed up and checksum-verified. SDK 10.0.405 was installed in isolated tooling. A separately versioned 3.3.0-rc.1 portable candidate was built. The earlier port 8774 soak ended without durable output and is not counted as passed. Physical second-PC pairing, real game restart, packaged-browser capture, and installer compilation remain incomplete."
+  },
+  {
+    "id": "G42",
+    "title": "Distinct-version upgrade and rollback",
+    "status": "passed",
+    "checkpoint": "faa90bf544e2be9dbff6c55d96e428f26b057d41",
+    "evidence": "Authentic v3.1.0 installer was checksum-verified, then upgraded to the isolated v3.2.0 candidate and rolled back by uninstall/reinstall. Two character profiles, 106 progress rows and 150 history rows were preserved; SQLite integrity and foreign-key checks passed at each stage."
+  },
+  {
+    "id": "G43",
+    "title": "Production configuration and local-network security",
+    "status": "passed",
+    "checkpoint": "ad045351a79a0064bf2d150bc3f09c90dfc1a92b",
+    "evidence": "Packaged candidate health reported test_mode=false. Default backend binding remains localhost; pairing uses an authenticated peer token and the repository provides an explicit private-network firewall helper. Telemetry source remains read-only and checksum-gated."
+  },
+  {
+    "id": "G44",
+    "title": "RC quest category artwork recovery",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "docs/QUEST_ARTWORK_REPAIR.md: 23 local image endpoints HTTP 200; 3 quest scene tests passed; TypeScript and production frontend build passed. Native isolated Windows RC visibly displayed category pictures after gallery no-store and URL cache-key repair. This narrow check does not approve production promotion."
+  },
+  {
+    "id": "FIRST-LAUNCH",
+    "title": "RC2 guided setup and clean Windows use",
+    "status": "blocked",
+    "checkpoint": null,
+    "evidence": "See docs/FIRST_LAUNCH.md. RC2 portable empty-journal startup, packaged guide mismatch rebuild, isolated native EXE launch, and isolated upgrade from the published v3.2.0 installer passed on a shared host. Clean Windows UI, WebView2 prerequisite, and full guided setup remain unverified."
+  },
+  {
+    "id": "AI0",
+    "title": "Development isolation",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Confirmed DEV RC2 8a8ed52, prior dirty list, original 5173 asset index-BfO2TMbh.js and shared 8767 producer. Isolated loopback 5183 uses a separate static output and sandbox. Baseline 54 Python passed, 5 skipped and 21 frontend passed."
+  },
+  {
+    "id": "AI1",
+    "title": "Removable companion and Classic calculation",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Dedicated DEV flag, settings, read-only Atlas preview, typed contracts, separate SQLite state, tested DEMO +5/+4 calculation and follow-ups. See docs/companion/README.md."
+  },
+  {
+    "id": "AI2",
+    "title": "Three companion themes",
+    "status": "partial",
+    "checkpoint": null,
+    "evidence": "All three voices, serious mode, minimization, keyboard, pinning and profile preference checks exercised. Original Library sheet unavailable. Local guide portrait and two SVG substitutes. See .local/ai-home.png and ai-{0,1,2}-{open,mini}.png."
+  },
+  {
+    "id": "AI3",
+    "title": "Player and world context",
+    "status": "partial",
+    "checkpoint": null,
+    "evidence": "Bound Classic save, level, inventory, active quests, NPC guide and entrance lookup. Synthetic stale and null identity tested. Full relationship, quest dependency, interior and live game coverage pending."
+  },
+  {
+    "id": "AI4",
+    "title": "Offline knowledge and mechanics",
+    "status": "partial",
+    "checkpoint": null,
+    "evidence": "Indexed 7643 local entries across six categories. FTS5, fallback, interrupted rebuild, exact shrine IDs and local rule tests. See docs/companion/EXTENSIONS.md for coverage. Full rebuild on changed fingerprints."
+  },
+  {
+    "id": "AI5",
+    "title": "Offline neural inference",
+    "status": "blocked",
+    "checkpoint": null,
+    "evidence": "No compatible local GGUF or llama-cpp-python installed. Offline search & calculations verified. CPU ID ranking adapter unverified. See docs/companion/MODELS.md."
+  },
+  {
+    "id": "AI6",
+    "title": "Trainer and extension paths",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Registered trainer provider and tested omission. Pack preview, rollback and data-only DEMO with command python -m atlas.companion.packs docs/companion/demo.json validated. Four extension paths in docs/companion/EXTENSIONS.md."
+  },
+  {
+    "id": "AI7",
+    "title": "Accuracy, offline and performance",
+    "status": "partial",
+    "checkpoint": null,
+    "evidence": "Python 3.12.16 python -m pytest -q --tb=short 101 passed, 5 skipped. Node 24.24.0 vitest run 22 passed, tsc --noEmit and Vite build passed. 36 evaluation cases, Edge 1280x800 and 150% passed. Python socket audit saw zero external or DNS attempts. Frame p95 stable. Position p95 above 10% threshold. Later 30/30 connected cells agreed with the producer, 0.263 s age p95. No gameplay frame or neural test. Exact commands and metrics in docs/companion/VALIDATION.md."
+  },
+  {
+    "id": "AI8",
+    "title": "Preview handoff",
+    "status": "passed",
+    "checkpoint": null,
+    "evidence": "Served 5183 index-PVublM9I.js and Companion-rAY_unS3.js. Normal DEV retained index-BfO2TMbh.js. Preview stop and restart, disable, screenshots, coverage, rollback and remaining work recorded in docs/companion/README.md."
+  },
+  {
+    "id": "AI9",
+    "title": "Neural readiness",
+    "status": "passed",
+    "checkpoint": "ai-before-phase2-20261226-160430",
+    "evidence": "Installed approved Qwen3 4B Q4_K_M and llama.cpp b13724 only. Actual CPU and Vulkan generation returned grounded answers. See MODELS.md and PERFORMANCE.md."
+  },
+  {
+    "id": "AI10",
+    "title": "Conversational memory",
+    "status": "passed",
+    "checkpoint": "ai-before-phase2-20261226-160430",
+    "evidence": "Seven-turn DEMO, A Stranger pronouns, character/save and disclosure boundaries, session reopening, regeneration, theme switch and explicit deletion tested. Bounded to 40 turns per session."
+  },
+  {
+    "id": "AI11",
+    "title": "Hybrid retrieval",
+    "status": "partial",
+    "checkpoint": "ai-before-phase2-20261226-160430",
+    "evidence": "Real Vulkan synthesis grounded in People guide and map. Neural inventory paraphrase retrieved the correct journal. Indexed and structured retrieval tested. Two trainer drafts rejected. No dense vector comparison or comprehensive semantic accuracy audit."
+  },
+  {
+    "id": "AI12",
+    "title": "Character intelligence",
+    "status": "partial",
+    "checkpoint": "ai-before-phase2-20261226-160430",
+    "evidence": "Two sandbox profiles read without profile edits. Seven-turn Khajiit build and training flow tested. Equipment, guild rank, complete attributes and live identity remain unavailable."
+  },
+  {
+    "id": "AI13",
+    "title": "Application integration",
+    "status": "partial",
+    "checkpoint": "ai-before-phase2-20261226-160430",
+    "evidence": "Edge opened the focused Anvil entrance on the existing map. Automated tests cover read-only quest, NPC, marker, seller, trainer and weapon records. Required-NPC and quest failure coverage is incomplete. Edge also verified Jauffre, two quests, Iron Longsword and Bound Boots."
+  },
+  {
+    "id": "AI14",
+    "title": "Chat experience",
+    "status": "passed",
+    "checkpoint": "ai-before-phase2-20261226-160430",
+    "evidence": "Edge verified Hybrid streaming workflow, reloadable history, stop, regenerate, sources, narrow layout, map focus, three switchable companions and retained widget controls. Hardware test exercised all three personalities. Validated sentences stream, raw tokens remain private."
+  },
+  {
+    "id": "AI15",
+    "title": "Performance qualification",
+    "status": "partial",
+    "checkpoint": "ai-before-phase2-20261226-160430",
+    "evidence": "Measured 11 Vulkan synthesis calls at 78.58 tokens/s median and CPU at 8.68 tokens/s on an NPC answer. Map interval p95 16.8 ms. Oblivion nearly idle. Active gameplay frame impact remains unmeasured."
+  },
+  {
+    "id": "AI16",
+    "title": "Validation and rollback",
+    "status": "partial",
+    "checkpoint": "ai-before-phase2-20261226-160430",
+    "evidence": "231 Python passed, 5 skipped. 22 frontend passed. TypeScript and Vite passed. 130 added checks, 14 hardware turns, browser and ASGI offline checks. 4,242 checkpoint hashes and SQLite integrity verified. Disabled-flag rollback verified. No destructive restore, air-gap or active gameplay qualification."
+  },
+  {
+    "id": "AI17",
+    "title": "Knowledge audit and expansion",
+    "status": "passed",
+    "checkpoint": "phase3-20261226-01",
+    "evidence": "Prior source audit and 14 digests retained. 7,643 original docs, 8,174 sidecar nodes, 2,297 edges. Exact IDs and SQLite integrity checked. Vilverin counts remain source-specific. See PHASE3.md and restore.json."
+  },
+  {
+    "id": "AI18",
+    "title": "Terminology and conversation",
+    "status": "partial",
+    "checkpoint": "phase3-20261226-01",
+    "evidence": "Six ambiguity regressions passed with no destinations. Both corrected lookups, the shopkeeper quest, Azura return and A Stranger follow-up passed. Broader ambiguity and unavailable equipment or live identity remain open."
+  },
+  {
+    "id": "AI19",
+    "title": "Retrieval experiment",
+    "status": "passed",
+    "checkpoint": "phase3-20261226-01",
+    "evidence": "Lexical pilot improved from 12/30 to 30/30 top five with 18 gains and zero losses. All 8,174 full-scope IDs ranked first. Provisional only. No approved dense encoder. See qual.log and lexical.json."
+  },
+  {
+    "id": "AI20",
+    "title": "Conditional knowledge graph",
+    "status": "partial",
+    "checkpoint": "phase3-20261226-01",
+    "evidence": "Seven graph paths tested, including missing conditions and disabled plugin. 90 scripted cases. Limited hand-curated paths, no exhaustive branch or save-state proof. See test_phase3.py and matrix.json."
+  },
+  {
+    "id": "AI21",
+    "title": "Structured response contracts",
+    "status": "passed",
+    "checkpoint": "phase3-20261226-01",
+    "evidence": "Bounds, mutation, click scope, rejection, cancellation and stream checks passed. Qwen chose a nonexistent card in one follow-up. Explicit indexes corrected it and test_followup_indexes_and_bounds guards rejection. Seller fallback preserved controls. See chat2.log and hybrid-final.log."
+  },
+  {
+    "id": "AI22",
+    "title": "Interactive response components",
+    "status": "partial",
+    "checkpoint": "phase3-20261226-01",
+    "evidence": "Edge covered three widths, feedback, keyboard, history, map return, disclosure, three themes and five detail routes. 168 host destination checks. Independent readability and full route review outstanding."
+  },
+  {
+    "id": "AI23",
+    "title": "Feedback and learning",
+    "status": "passed",
+    "checkpoint": "phase3-20261226-01",
+    "evidence": "HTTP body binding corrected. DEMO consent, scope, export, withdrawal and deletion passed. Pending review only. No training or automatic fact changes. See offline3.log and access-final.log."
+  },
+  {
+    "id": "AI24",
+    "title": "Conversational quality",
+    "status": "partial",
+    "checkpoint": "phase3-20261226-01",
+    "evidence": "120 visible prompts exercised. 90/90 scripted combinations and provisional 100/100 quest checks. No independent blind set, factual-clause or readability sign-off."
+  },
+  {
+    "id": "AI25",
+    "title": "Performance and regression qualification",
+    "status": "partial",
+    "checkpoint": "phase3-20261226-01",
+    "evidence": "277 Python and 22 frontend passed. 139/139 soak checks. Warm first-sentence p95 improved on CPU and Vulkan in a small paired sample. Telemetry age unusable. Gameplay, broad fallback and accuracy thresholds remain unverified."
+  },
+  {
+    "id": "AI26",
+    "title": "Recovery and handoff",
+    "status": "passed",
+    "checkpoint": "phase3-20261226-01",
+    "evidence": "4,272 copies verified in disposable storage, journal and preferences compared read-only. Both engine flag settings exercised with DEMO. No live restore. See restore.json, offline2.log, offline3.log and docs/companion/PHASE3_VALIDATION.md."
+  },
+  {
+    "id": "PKG-340",
+    "title": "Windows 3.4.0 package, startup and location photos",
+    "status": "partial",
+    "checkpoint": null,
+    "evidence": "Isolated 3.4.0 ZIP SHA-256 16fd86702621f38483ee945d618fae97d660cfd8e9ad88fdda68ead7e3d39628 passed fresh-data test_download.py: main JavaScript and CSS, startup script, 393-photo catalog and one photo, companion route, empty journal and sharing off. The running local package was missing skill_groups.py and both summaries returned 500; restoring that module returned 200 and the desktop journal reopened. The new package smoke test imports the module. Python: 272 passed, 5 skipped; frontend: 22 passed; TypeScript, Vite and desktop publish passed. Clean Windows first launch, installer upgrade, gameplay performance and independent AI accuracy remain unverified."
   }
 ]

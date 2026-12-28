@@ -34,8 +34,8 @@ export function cityHref(name: string) {
 export function useAlmanac(enabled = true) {
   const { manifest, directory } = useAtlas()
   return useQuery<Row>({
-    queryKey: ['reference/almanac', manifest.snapshot_id],
-    enabled,
+    queryKey: ['reference/almanac', manifest?.snapshot_id],
+    enabled: enabled && !!manifest?.snapshot_id,
     staleTime: Infinity,
     queryFn: () => supplement('almanac', manifest.snapshot_id),
     select: (almanac) => {

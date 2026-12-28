@@ -283,4 +283,10 @@ def parse(data):
         raise ValueError("Invalid world table")
     info.update(stats, **player_stats(actor, forms, info["name"]))
     info["magic"] = magic_snapshot(*player_record, forms, mods)
+    from .skill_groups import read_class
+    skills = info["magic"].get("skills") if info["magic"] else None
+    if skills:
+        binding = read_class(actor, forms, info["name"], hashlib.sha256(data).hexdigest(), skills)
+        if binding:
+            info["skillClass"] = binding
     return info, quests, markers, cells, chests

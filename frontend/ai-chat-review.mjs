@@ -1,0 +1,63 @@
+// Dedicated ephemeral browser. No changes to saved preferences or journal.
+import {chromium,expect} from '@playwright/test'
+const browser=await chromium.launch({channel:'msedge'})
+const page=await browser.newPage({viewport:{width:1280,height:800}})
+const root='http://127.0.0.1:5183'
+const errors=[],outside=[]
+page.setDefaultTimeout(30000)
+page.on('pageerror',e=>errors.push(e.message))
+await page.route('**/*',async route=>{
+ const req=route.request(),u=new URL(req.url())
+ if(u.origin!==root){outside.push(u.hostname);return route.abort()}
+ if(u.pathname.endsWith('/companion/state')){
+   if(req.postDataJSON().prefs)throw Error("Unexpected write")
+   const response=await route.fetch(),data=await response.json()
+   if(data.prefs.remember)throw Error("Persistent chat enabled. Use a DEMO profile.")
+   return route.fulfill({response,json:data})
+ }
+ return route.continue()
+})
+const send=async q=>{let box=page.getByLabel('Ask your companion');await box.fill(q);await box.press('Enter')}
+const latest=page.locator('article').last()
+const ready=async()=>expect(latest.getByText('Regenerate',{exact:true})).toBeVisible({timeout:30000})
+try{
+ await page.goto(root+'/#atlas-ai')
+ await expect(page.getByLabel('Operating mode')).toHaveValue('hybrid')
+ await send('Who is A Stranger?')
+ await ready()
+ await expect(latest).toContainText('Anvil')
+ await send('Where can I find him?')
+ await ready()
+ await expect(latest).toContainText('Hybrid · Vulkan')
+ await expect(latest).toContainText('Abandoned House')
+ await expect(latest.getByText('Show on map',{exact:false}).first()).toHaveAttribute('href',/^#locations\//)
+ await latest.locator('summary').first().click()
+ await expect(latest).toContainText('Local People guide')
+ await page.getByText('New chat',{exact:true}).click()
+ await expect(page.locator('.ai-log article')).toHaveCount(0)
+ await page.getByText('History',{exact:true}).click()
+ await page.locator('.ai-thread').first().click()
+ await expect(page.locator('.ai-log article')).toHaveCount(2)
+ await page.getByText('Regenerate',{exact:true}).click()
+ await expect(page.getByText('Stop',{exact:true})).toBeVisible()
+ await page.waitForTimeout(750)
+ await page.getByText('Stop',{exact:true}).click()
+ await expect(page.locator('.ai-panel [role=alert]')).toContainText('Canceled')
+ await page.waitForTimeout(1200)
+ await expect(page.locator('.ai-log article')).toHaveCount(2)
+ await page.getByText('Regenerate',{exact:true}).click()
+ await expect(page.getByText('Stop',{exact:true})).toBeHidden({timeout:30000})
+ await expect(page.locator('.ai-log article')).toHaveCount(2)
+ await expect(latest).toContainText('Hybrid · Vulkan')
+ await page.setViewportSize({width:390,height:844})
+ await expect(page.getByLabel('Ask your companion')).toBeInViewport()
+ expect(errors).toEqual([])
+ expect(outside).toEqual([])
+ await page.setViewportSize({width:1280,height:800})
+ await latest.getByText('Show on map',{exact:false}).first().click()
+ await page.locator('.leaflet-container').first().waitFor()
+ await expect(page).toHaveURL(/#locations\/place(%3A|:)anvil(%3A|:)abandonedhouse/i)
+ await expect(page.getByText('Abandoned House',{exact:false}).first()).toBeVisible({timeout:10000})
+ expect(errors).toEqual([])
+ console.log('PASS · Hybrid, pronouns, grounding, sources, map link, history, Stop, regenerate, mobile, zero external requests')
+}finally{await browser.close()}

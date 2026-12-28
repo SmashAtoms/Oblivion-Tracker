@@ -2,7 +2,8 @@ from .progress import *
 from .reading import GUIDE, item_facts, supplement
 from .equipment import EQUIPMENT
 from .catalog import verify, rebuild, fold
-from .steam import locate, scan, discover
+from .steam import classic_directory, locate, scan, discover
+from .guide_setup import status as guide_status
 from fastapi import APIRouter, Query, Request, Body
 from fastapi.responses import FileResponse, Response
 from contextlib import closing
@@ -137,6 +138,7 @@ CARD = "e.id,e.name,e.type,e.category,e.editor,e.origin,e.ord,json_extract(e.pay
 
 @router.get("/characters/{cid}/summary")
 def summary(cid: str):
+    from .skill_groups import grouping
     with catalog() as db:
         char = profile(db, cid)
         groups = {}
@@ -214,6 +216,7 @@ def summary(cid: str):
         ).fetchone()[0]
         return dict(
             character=char,
+            skillGroups=grouping(char),
             groups=groups,
             totals=totals,
             grand=[
@@ -528,7 +531,22 @@ def load_backup(b: Bundle, confirm: bool = False):
 
 @router.post("/imports/scan")
 def inspect():
-    return [scan(e, d, b) for e, d, b in discover()]
+    results = [scan(e, d, b) for e, d, b in discover()]
+    if not any(result["edition"] == "classic" for result in results):
+        try:
+            directory, build = locate()
+            results.append(scan("classic", directory, build))
+        except (OSError, ValueError):
+            pass
+    return results
+
+
+@router.post("/imports/scan-folder")
+def inspect_folder(directory: str):
+    try:
+        return [scan("classic", classic_directory(directory))]
+    except (ValueError, OSError) as error:
+        raise HTTPException(400, str(error)) from error
 
 
 job = {"status": "idle", "step": ""}
@@ -537,7 +555,11 @@ cancel = threading.Event()
 
 
 @router.post("/imports/run")
-def run(profile: Literal["official", "base"] = "official"):
+def run(profile: Literal["official", "base"] = "official", directory: str = ""):
+    try:
+        selected = classic_directory(directory) if directory else None
+    except (ValueError, OSError) as error:
+        raise HTTPException(400, str(error)) from error
     if not joblock.acquire(False):
         raise HTTPException(409, "An import is already running.")
     cancel.clear()
@@ -550,7 +572,12 @@ def run(profile: Literal["official", "base"] = "official"):
 
     def work():
         try:
-            tag = rebuild(step, profile)
+            tag = rebuild(step, profile, directory=selected)
+            if selected:
+                setting = root() / "classic-data-path"
+                pending = setting.with_suffix(".tmp")
+                pending.write_text(str(selected), encoding="utf8")
+                pending.replace(setting)
             job.update(status="ready", step=tag)
         except InterruptedError:
             job.update(status="cancelled", step="No catalog changes.")
@@ -572,6 +599,45 @@ def run(profile: Literal["official", "base"] = "official"):
 @router.get("/imports/current")
 def getjob():
     return job
+
+
+guide_job = {"status": "idle", "step": ""}
+guide_lock = threading.Lock()
+
+
+@router.get("/guides/status")
+def guides_status():
+    return {**guide_status(), "job": dict(guide_job)}
+
+
+@router.post("/guides/build")
+def build_guides(request: Request):
+    if "atlas_pairing" in request.scope:
+        raise HTTPException(403, "Build guides on the gaming PC.")
+    if not current():
+        raise HTTPException(409, "Build the Classic catalog first.")
+    if guide_status()["status"] == "ready":
+        return {"status": "ready", "step": "All guides are current."}
+    if not guide_lock.acquire(False):
+        raise HTTPException(409, "Guide build is already running.")
+    guide_job.update(status="running", step="Preparing guide sources")
+
+    def work():
+        try:
+            from tools.community import main
+
+            main(lambda message: guide_job.update(step=message))
+            result = guide_status()
+            if result["status"] != "ready":
+                raise ValueError("One or more guide indexes did not match the catalog")
+            guide_job.update(status="ready", step="All six guides are ready.")
+        except Exception as error:
+            guide_job.update(status="failed", step=f"{type(error).__name__}: {error}")
+        finally:
+            guide_lock.release()
+
+    threading.Thread(target=work, daemon=True).start()
+    return dict(guide_job)
 
 
 @router.post("/imports/cancel")

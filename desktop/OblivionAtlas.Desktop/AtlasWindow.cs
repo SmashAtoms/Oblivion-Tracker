@@ -10,7 +10,7 @@ internal sealed class AtlasWindow : Form
     private readonly BackendHost backend;
     private readonly CancellationTokenSource closing = new();
     private readonly WebView2 browser = new() { Dock = DockStyle.Fill, Visible = false };
-    private readonly Panel loading = new() { Dock = DockStyle.Fill };
+    private readonly Panel loading = new GateLoadingPanel() { Dock = DockStyle.Fill };
     private readonly Label status = new()
     {
         AutoSize = true,
@@ -51,22 +51,14 @@ internal sealed class AtlasWindow : Form
         menu.Dock = DockStyle.Top;
         MainMenuStrip = menu;
 
-        loading.BackColor = BackColor;
-        var center = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            BackColor = BackColor,
-        };
-        center.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        center.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        center.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        var upper = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown };
-        upper.Controls.Add(status);
-        upper.Controls.Add(new ProgressBar { Style = ProgressBarStyle.Marquee, Width = 280, MarqueeAnimationSpeed = 25 });
-        center.Controls.Add(upper, 0, 1);
-        loading.Controls.Add(center);
+        loading.BackColor = Color.FromArgb(16, 10, 8);
+        status.Text = $"Opening the gates | v{backend.Version}";
+        status.AutoSize = false;
+        status.Dock = DockStyle.Bottom;
+        status.Height = 100;
+        status.TextAlign = ContentAlignment.TopCenter;
+        status.BackColor = Color.Transparent;
+        loading.Controls.Add(status);
         Controls.Add(browser);
         Controls.Add(loading);
         Controls.Add(menu);
@@ -181,7 +173,7 @@ internal sealed class AtlasWindow : Form
             response.EnsureSuccessStatusCode();
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(closing.Token));
             var tag = json.RootElement.GetProperty("tag_name").GetString()?.TrimStart('v');
-            if (!Version.TryParse(tag, out var latest) || !Version.TryParse(backend.Version, out var current))
+            if (!TryParseReleaseVersion(tag, out var latest) || !TryParseReleaseVersion(backend.Version, out var current))
                 throw new InvalidOperationException("The release version could not be read.");
             if (latest <= current)
             {
@@ -198,6 +190,20 @@ internal sealed class AtlasWindow : Form
             MessageBox.Show(this, "Could not check for updates. Atlas works offline. " + error.Message,
                 "Oblivion Atlas", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
+    }
+
+    private static bool TryParseReleaseVersion(string? value, out Version version)
+    {
+        version = new Version();
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+        var numeric = value.Split('-', 2)[0];
+        if (Version.TryParse(numeric, out var parsed))
+        {
+            version = parsed;
+            return true;
+        }
+        return false;
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)

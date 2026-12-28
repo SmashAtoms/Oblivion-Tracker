@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "demo",
+  "edition": "classic",
+  "language": "en",
+  "attribution": "Atlas contributor example",
+  "permissions": "local-use",
+  "dependencies": [],
+  "games": [
+    "classic"
+  ],
+  "review": "DEMO",
+  "cases": [
+    "Demo field notes"
+  ],
+  "sections": [
+    {
+      "version": 1,
+      "id": "camp",
+      "title": "Demo field notes",
+      "text": "DEMO only. The sample expedition meets at the oak tree.",
+      "spoiler": true
+    }
+  ],
+  "hash": "e04c4f9385ebbb1a521ba247544d7bc42d5d472e667dba820a021f840e65b1a8"
+}

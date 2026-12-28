@@ -30,6 +30,36 @@ class Position:
     timestamp: float
     pid: int
     source: str = "oblivion_classic_external_read"
+    cell: str | None = None
+    interior: bool | None = None
+    worldspace: str | None = None
+
+
+@dataclass(frozen=True)
+class ExecutableIdentity:
+    """The verified file identity used for one running-process session.
+
+    The checksum is deliberately kept with the file metadata.  Callers may
+    reuse this object only while the path metadata is unchanged; a replacement
+    file or a new process session must be validated again.
+    """
+
+    path: str
+    size: int
+    mtime_ns: int
+    inode: int
+    adler32: int
+
+    @classmethod
+    def metadata(cls, path: Path) -> tuple[str, int, int, int]:
+        stat = path.stat()
+        return str(path), stat.st_size, stat.st_mtime_ns, getattr(stat, "st_ino", 0)
+
+    def matches(self, path: Path) -> bool:
+        try:
+            return self.metadata(path) == (self.path, self.size, self.mtime_ns, self.inode)
+        except OSError:
+            return False
 
 
 def executable_adler32(path: Path) -> int:
@@ -47,8 +77,71 @@ def executable_adler32(path: Path) -> int:
     return ((b_value % 65521) << 16) | (value % 65521)
 
 
-def read_position(pid: int, executable: Path) -> Position:
-    if executable_adler32(executable) != SUPPORTED_ADLER32:
+def validate_executable(path: Path) -> ExecutableIdentity:
+    """Hash and validate an executable once, returning its reusable identity."""
+
+    path = Path(path)
+    file_path, size, mtime_ns, inode = ExecutableIdentity.metadata(path)
+    adler32 = executable_adler32(path)
+    if adler32 != SUPPORTED_ADLER32:
+        raise RuntimeError("unsupported Oblivion executable checksum")
+    return ExecutableIdentity(file_path, size, mtime_ns, inode, adler32)
+
+
+# Classic 1.2.0.416 xOBSE GameObjects.h / GameForms.h / GameData.h.
+# Use only the supported player's parent cell, never proximity to a door.
+def _u32(data, offset=0):
+    return struct.unpack_from("<I", data, offset)[0]
+
+
+def _pointer(value):
+    if not 0x10000 <= value < 0xFFFFF000 or value % 4:
+        raise ValueError("invalid context")
+    return value
+
+
+def _cell_key(proc, base, form):
+    if not form or form >> 24 == 255:
+        return None
+    slot = form >> 24
+    plugin = "oblivion.esm"
+    if slot:
+        handler = _pointer(_u32(proc.read(base + (0x00B33A98 - IMAGE_BASE), 4)))
+        if not slot < _u32(proc.read(handler + 0x8D0, 4)) <= 255:
+            return None
+        mod = _pointer(_u32(proc.read(handler + 0x8D4 + slot * 4, 4)))
+        plugin = proc.read(mod + 0x1C, 0x104).split(b"\0", 1)[0].decode("ascii").lower()
+        if plugin not in {"knights.esp", "dlcmehrunesrazor.esp", "dlcbattlehorncastle.esp", "dlcvilelair.esp"}:
+            return None
+    return f"classic:{plugin}:{form & 0xffffff:06X}"
+
+
+def _context(proc, base, parent):
+    cell = proc.read(_pointer(parent), 0x54)
+    if cell[4] != 0x30:
+        return None, None, None
+    key = _cell_key(proc, base, _u32(cell, 12))
+    interior = bool(cell[0x24] & 1)
+    world_ptr = _u32(cell, 0x50)
+    if interior:
+        return (key, True, None) if not world_ptr else (None, None, None)
+    world = proc.read(_pointer(world_ptr), 16)
+    if world[4] != 0x35:
+        return None, None, None
+    space = {0x3C: "Cyrodiil", 0x9F18: "Shivering Isles", 0x11F7B: "The Fringe"}.get(_u32(world, 12))
+    return key, False, space
+
+
+def read_position(
+    pid: int,
+    executable: Path,
+    identity: ExecutableIdentity | None = None,
+) -> Position:
+    if identity is None:
+        identity = validate_executable(executable)
+    elif not identity.matches(Path(executable)):
+        raise RuntimeError("Oblivion executable identity changed")
+    if identity.adler32 != SUPPORTED_ADLER32:
         raise RuntimeError("unsupported Oblivion executable checksum")
     with ReadOnlyProcess.open(pid) as proc:
         base = module_base(pid)
@@ -58,13 +151,24 @@ def read_position(pid: int, executable: Path) -> Position:
         player = struct.unpack("<I", proc.read(global_address, 4))[0]
         if not 0x10000 <= player < 0x100000000 or player % 4:
             raise RuntimeError("player reference pointer is invalid")
-        values = tuple(proc.read_float32(player + offset) for offset in (0x2C, 0x30, 0x34))
+        block = proc.read(player + PLAYER_POS_OFFSET, 24)
+        values = struct.unpack_from("<fff", block)
+        parent = _u32(block, 20)
+        try:
+            cell, interior, world = _context(proc, base, parent)
+            if _u32(proc.read(player + 0x40, 4)) != parent or _u32(proc.read(global_address, 4)) != player:
+                cell, interior, world = None, None, None
+        except (OSError, RuntimeError, ValueError, struct.error):
+            cell, interior, world = None, None, None
     if not all(math.isfinite(v) and abs(v) <= 200000 for v in values):
         raise RuntimeError("player position is non-finite or out of range")
-    return Position(*values, timestamp=time.time(), pid=pid)
+    return Position(*values, timestamp=time.time(), pid=pid, cell=cell, interior=interior, worldspace=world)
 
 
 def as_dict(position: Position) -> dict:
+    cell = getattr(position, "cell", None)
+    interior = getattr(position, "interior", None)
+    worldspace = getattr(position, "worldspace", None)
     return {
         "schema_version": "0.1.0",
         "source": position.source,
@@ -75,13 +179,13 @@ def as_dict(position: Position) -> dict:
             "identity": None,
             "position": {"x": position.x, "y": position.y, "z": position.z},
             "orientation": None,
-            "worldspace": None,
-            "cell": None,
-            "interior": None,
+            "worldspace": worldspace,
+            "cell": cell,
+            "interior": interior,
         },
         "validation": {
             "position_valid": True,
-            "context_valid": False,
+            "context_valid": bool(cell and (interior is True or (interior is False and worldspace))),
             "stale": False,
         },
     }

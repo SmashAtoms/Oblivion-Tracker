@@ -40,6 +40,34 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
+      - name: Restore verified location photos
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path '.local' -Force | Out-Null
+          $archive='.local/location-art-v3.4.0.zip'
+          Invoke-WebRequest -Uri 'https://github.com/SmashAtoms/Oblivion-Tracker/releases/download/assets-3.4.0/location-art-v3.4.0.zip' -OutFile $archive
+          $actual=(Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if($actual -ne '037ffa13a86c01c8dbf3f86bc593c3aec01508c243df2c06377910c18472c14b') {
+            throw 'Location photo archive checksum mismatch.'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath frontend/dist
+      - name: Restore verified guide and starter media
+        shell: pwsh
+        run: |
+          $archive='.local/shared-media-v3.4.0.zip'
+          Invoke-WebRequest -Uri 'https://github.com/SmashAtoms/Oblivion-Tracker/releases/download/assets-3.4.0/shared-media-v3.4.0.zip' -OutFile $archive
+          $actual=(Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if($actual -ne '131f5b0c4500584c2f2be76f22f2f661be3f9ced1403979da41156b8ec76a890') {
+            throw 'Shared media archive checksum mismatch.'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath '.local/release-input'
+          foreach($name in @('atlas-almanac','atlas-creatures','atlas-loot','atlas-people','atlas-personality','atlas-quests')) {
+            $source=".local/release-input/guides/$name"
+            if(!(Test-Path $source)){throw "Missing guide media: $name"}
+            Copy-Item -LiteralPath $source -Destination 'frontend/dist' -Recurse
+          }
+          if(!(Test-Path '.local/release-input/starter/scenes')){throw 'Missing starter media.'}
+          Add-Content -Path $env:GITHUB_ENV -Value 'ATLAS_RELEASE_MEDIA=.local/release-input/starter'
       - run: python -m pytest tests -q
       - name: Publish the desktop shell
         run: |
@@ -111,4 +139,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/Oblivion-Atlas-v*-Windows-x64.zip dist/Oblivion-Atlas-v*-Windows-x64.zip.sha256 dist/Oblivion-Atlas-v*-Windows-x64-Setup.exe dist/Oblivion-Atlas-v*-Windows-x64-Setup.exe.sha256 --target "$GITHUB_SHA" --title "Oblivion Atlas $GITHUB_REF_NAME" --notes-file docs/RELEASE.md
+          if [[ "$GITHUB_REF_NAME" == *-rc.* ]]; then
+            channel=(--prerelease --latest=false)
+          else
+            channel=()
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/Oblivion-Atlas-v*-Windows-x64.zip dist/Oblivion-Atlas-v*-Windows-x64.zip.sha256 dist/Oblivion-Atlas-v*-Windows-x64-Setup.exe dist/Oblivion-Atlas-v*-Windows-x64-Setup.exe.sha256 --target "$GITHUB_SHA" --title "Oblivion Atlas $GITHUB_REF_NAME" --notes-file docs/RELEASE.md "${channel[@]}"

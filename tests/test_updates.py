@@ -9,7 +9,8 @@ def test_cancel(live, monkeypatch):
     before = current()
     inside = threading.Event()
 
-    def paused(step, profile):
+    def paused(step, profile, *, directory):
+        assert directory is None
         inside.set()
         routes.cancel.wait(3)
         step("test")
