@@ -1,13 +1,19 @@
+# v3.4.0
+
+Adds map navigation, interior guidance, location photographs, skill grouping,
+guided setup, a versioned opening screen, and opt-in Atlas AI. See
+docs/RELEASE.md for the tested scope and open qualifications.
+
 # Changelog
 
-## 3.3.0-rc.2 — Guided first launch
+## 3.3.0-rc.2 â€” Guided first launch
 
 Adds in-app Steam discovery, manual Classic folder selection, catalog setup,
 snapshot-checked bundled guides, and an in-app rebuild path for incompatible
 guides and daily routines. Generated guides use the writable Atlas data folder.
 Clean-machine and 3.2.0 upgrade qualification remain pending.
 
-## 3.3.0-rc.1 — Telemetry & Performance Update
+## 3.3.0-rc.1 â€” Telemetry & Performance Update
 
 Release candidate for isolated validation. Includes the shared read-only
 telemetry producer, cached executable validation, stale-state handling,
