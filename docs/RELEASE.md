@@ -1,4 +1,10 @@
-# Oblivion Atlas v3.4.0
+# Oblivion Atlas v3.4.1
+
+This patch keeps the live player marker on the detailed world map inside
+Classic city worldspaces. Leyawiin was checked against a live position on the
+street outside the Mages Guild. It also ships the checksum-checked room index
+needed for building interiors; the missing file caused “Room index unavailable”
+in the Leyawiin Mages Guild. Cave interior following remains available.
 
 This release adds a themed opening screen, a visible error when the browser
 bundle is missing, and a timeout with a reconnect action when initial requests

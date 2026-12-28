@@ -1,3 +1,9 @@
+# v3.4.1
+
+Recognizes the checked Classic city worldspaces as Cyrodiil exterior space so
+Follow player keeps the marker inside city walls. Restores the checksum-checked
+building room index to Windows packages, including Leyawiin Mages Guild.
+
 # v3.4.0
 
 Adds map navigation, interior guidance, location photographs, skill grouping,

@@ -74,6 +74,8 @@ def verify():
             assert (app / "App/frontend/dist" / asset.lstrip("/")).is_file(), asset
         assert (app / "App/companion-enabled").is_file()
         assert list((app / "App/frontend/dist/assets").glob("Companion-*.js"))
+        room_index = list((app / "App/frontend/dist/assets").glob("rooms-*.json"))
+        assert len(room_index) == 1 and hashlib.sha256(room_index[0].read_bytes()).hexdigest() == room_index[0].stem.removeprefix("rooms-")
         photo_index = json.loads((app / "App/frontend/dist/location-art/index.json").read_bytes())
         assert photo_index["counts"]["images"] > 0
         photo = next(entry["image"]["sha256"] for entry in photo_index["entries"].values() if entry.get("image"))
@@ -124,6 +126,7 @@ def verify():
             assert get("startup.js")
             for asset in re.findall(r'(?:src|href)="(/assets/[^"]+)"', page):
                 assert get(asset.lstrip("/"))
+            assert get("assets/" + room_index[0].name)
             assert get("location-art/index.json")
             assert get("location-art/" + photo + ".jpg").startswith(b"\xff\xd8")
             assert api("sharing") == {"active": False}

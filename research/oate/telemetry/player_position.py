@@ -21,6 +21,21 @@ PLAYER_GLOBAL_VA = 0x00B333C4
 IMAGE_BASE = 0x00400000
 PLAYER_POS_OFFSET = 0x2C
 
+# Classic WRLD form IDs checked against the shipped catalog. These city
+# worldspaces use the same exterior X/Y coordinates as the Cyrodiil map.
+CYRODIIL_CITY_WORLDS = {
+    0x01C318,  # Bruma
+    0x01C319,  # Bravil
+    0x01C31A,  # Anvil
+    0x01C31B,  # Leyawiin
+    0x01C31C,  # Cheydinhal
+    0x01C31D,  # Skingrad
+    0x03633E,  # Chorrol
+    0x02C107, 0x02C108, 0x02C109, 0x02C10A, 0x02C10B,
+    0x02C10C, 0x02C10D, 0x02C10E, 0x02C10F,  # Imperial City
+    0x04A250, 0x04A251,  # Main-quest Imperial City variants
+}
+
 
 @dataclass(frozen=True)
 class Position:
@@ -128,7 +143,9 @@ def _context(proc, base, parent):
     world = proc.read(_pointer(world_ptr), 16)
     if world[4] != 0x35:
         return None, None, None
-    space = {0x3C: "Cyrodiil", 0x9F18: "Shivering Isles", 0x11F7B: "The Fringe"}.get(_u32(world, 12))
+    world_id = _u32(world, 12)
+    space = ({0x3C: "Cyrodiil", 0x9F18: "Shivering Isles", 0x11F7B: "The Fringe"}.get(world_id)
+             or ("Cyrodiil" if world_id in CYRODIIL_CITY_WORLDS else None))
     return key, False, space
 
 
