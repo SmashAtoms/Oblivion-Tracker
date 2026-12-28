@@ -1,0 +1,119 @@
+.modal:has(>section>.locationBanner) {
+  --brass:#ad8048;--parchment:#ffe6b2;--edge-line:1px solid #a57942;
+}
+dialog.modal:has(>section>.locationBanner) {
+  width:min(1240px,97vw);max-height:95dvh;border:1px solid #d6aa61;border-radius:10px;
+  color:#fff0d3;background:linear-gradient(#29160bec,#1c100af7),var(--leather) center/cover,#21120a;
+  scrollbar-color:#b68549 #241407
+}
+dialog.modal:has(>section>.locationBanner)>section {padding:0 14px 22px}
+dialog.modal:has(>section>.locationBanner)>section>.close {
+  position:sticky;float:right;top:10px;right:0;margin:10px 0 -48px;
+  background:#211308eb;border:var(--edge-line);color:#ffe1a1;z-index:6
+}
+.locationBanner {
+  position:relative;isolation:isolate;overflow:hidden;margin:4px -10px 0;
+  background:linear-gradient(95deg,#180c06ed 15%,#351e10ad 100%),var(--leather) center/cover;
+  border:var(--edge-line);border-radius:7px 7px 0 0;min-height:208px;
+  display:flex;align-items:center
+}
+.locationBanner::before,.locationBanner::after {content:'';position:absolute;inset:5px;pointer-events:none;
+  border:solid #eabe70;border-width:2px 0 0 2px;width:14px;height:14px;border-radius:4px 0 0}
+.locationBanner::after {left:auto;right:5px;transform:scaleX(-1)}
+.locationBanner:not(.hasPhoto) .locationHeading:after {
+  content:'✥';position:absolute;right:7%;top:50%;transform:translateY(-50%);
+  font:180px Georgia;color:#d2a66626;pointer-events:none;z-index:-1
+}
+.locationPhoto {
+  position:absolute;inset:0 0 0 auto;height:100%;width:62%;object-fit:cover;object-position:50% 45%;z-index:-1;
+  mask-image:linear-gradient(90deg,transparent,#0004 14%,#000 48%);
+}
+.locationBanner.hasPhoto {background:#190e08}
+.locationBanner.hasPhoto:before {inset:0;width:auto;height:auto;border:0;
+  background:linear-gradient(90deg,#1b0c05 0%,#211108e8 32%,transparent 72%),linear-gradient(0deg,#0d07057d,transparent 45%);
+  z-index:-1}
+.locationHeading {padding:20px 36px;width:min(75%,880px);text-shadow:0 2px 5px #090503}
+.locationHeading h2 {font:500 clamp(30px,4vw,52px)/1.12 var(--serif);color:#fff0cb;letter-spacing:-.02em;margin:7px 0 16px}
+.bannerKind,.locationWorld,.locationActions,.locationActions>* {display:flex;align-items:center;gap:10px}
+.bannerKind {font:var(--smallcaps);font-size:15px;letter-spacing:3px;color:#edc684}
+.bannerKind img {height:25px;width:25px;object-fit:contain;border-radius:50%;box-shadow:0 0 0 1px #ac7745}
+.bannerKind i {height:1px;flex:0 1 130px;background:linear-gradient(90deg,#ad7d41,transparent)}
+.locationActions {flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.locationActions>* {justify-content:center;padding:10px 19px;border-radius:6px;
+  font:500 19px/1.2 var(--serif);color:#ffdfa1;background:#211308eb;border:1px solid #be904f;min-height:46px}
+.locationActions button {background:linear-gradient(#ffe8b2de,#e5b86adb),var(--grain) center/cover,#f5d391;
+  color:#2a1506;border-color:#fcd486;box-shadow:inset 0 0 0 2px #81532280,0 2px 6px #130700;
+  padding-inline:28px;font-size:21px;font-weight:600}
+.locationActions>*:hover {filter:brightness(1.19);border-color:#ffe9be}
+.locationWorld {color:#f8e3ba;font-size:16px}
+.locationCredit {position:absolute;right:10px;bottom:8px;background:#160c0799;border-radius:3px;padding:2px 7px;
+  font:italic 13px var(--serif);color:#ffe9c3}
+.locationProgress {gap:22px;border:var(--edge-line);border-top:none;margin:0 -10px 10px;padding:7px 32px;background:#231207dd}
+.locationProgress .soft {border:0;border-left:var(--edge-line);background:transparent;box-shadow:none;min-height:30px;padding:2px 16px;border-radius:0}
+.locationProgress label,.locationProgress .soft {font-size:16px;color:#fff0d3}
+.locationProgress .soft.gold {color:#ffcc6d}
+.locationProgress+.expedition,.locationBanner+.expedition {margin-top:10px}
+.expedition .overviewBlock,.expedition .placeKey,.expedition>.checks {
+  background:linear-gradient(100deg,#4122114f,#1b0d07a8);border:var(--edge-line);border-radius:6px;overflow:hidden
+}
+.expedition h3.sectionGold,.expedition .placeKey>.line:first-child,.expedition>.checks>summary {
+  display:flex;gap:10px;align-items:center;background:linear-gradient(100deg,#64331585,#281308c2),var(--leather) center/cover;
+  border:var(--edge-line);border-radius:5px;padding:9px 15px;margin:12px 0 8px;
+  font:500 21px/1.24 var(--serif);text-transform:none;letter-spacing:0;color:#ffda92
+}
+.expedition .overviewBlock h3.sectionGold,.expedition .placeKey>.line:first-child,.expedition>.checks>summary {
+  margin:0;border:0;border-radius:0;border-bottom:var(--edge-line)
+}
+.expedition h3.sectionGold:after,.expedition .placeKey h3:after {content:'';flex:1;height:1px;background:linear-gradient(90deg,#b78344,#e7bb6f77,transparent)}
+.expedition .overviewBlock .siteBrief {margin:0;padding:12px 16px;gap:14px}
+.expedition .siteBrief .placeLead {font-size:17px;color:#ffedcb;line-height:1.5}
+.expedition .siteBrief .guideNote {margin:4px 0}
+.expedition .sourceLinks {padding-left:14px;border-left:1px solid #91623485}
+.expedition .interiorNav {margin:10px 0;gap:8px}
+.expedition .interiorNav button {padding:8px 13px}
+.expedition .planTools {margin:7px 0 10px}
+.expedition .floorPlan {gap:12px}
+.expedition .planFrame {border-color:#a47941;border-radius:6px}
+.expedition .placeKey h3 {display:flex;align-items:center;gap:9px;flex:1;margin:0;color:inherit;font:inherit;letter-spacing:0;text-transform:none}
+.expedition .markerList {margin:8px}
+.expedition .pointReadout {padding:0 10px 8px}
+.expedition>.checks {margin:14px 0;padding:0}
+.expedition>.checks>summary {font:600 16px var(--ui);cursor:pointer}
+.expedition>.checks>summary:after {content:'⌄';margin-left:auto}
+.expedition>.checks[open]>summary:after {transform:rotate(180deg)}
+.expedition>.checks>:not(summary) {margin:12px;overflow-wrap:anywhere}
+.photoExceptions {max-height:240px;overflow:auto}
+.photoExceptions p {margin:5px 0}
+@media(max-width:760px){
+ .locationHeading {width:100%;padding:18px 14px}
+ .locationHeading h2 {font-size:30px;margin-right:19px}
+ .locationActions {gap:6px}
+ .locationActions>* , .locationActions button {font-size:16px;padding:8px 10px;min-height:42px;gap:6px}
+ .locationProgress {gap:8px;padding:8px 10px}
+ .locationProgress label,.locationProgress .soft {font-size:14px}
+ .locationProgress .soft {padding-inline:6px}
+ .locationPhoto {width:85%;opacity:.78}
+ .expedition .overviewBlock .siteBrief {grid-template-columns:1fr;padding:10px}
+ .expedition .sourceLinks {border:0;padding:0}
+}
+
+.expedition.liveInterior {
+  position:absolute;inset:0;z-index:1050;margin:0;overflow:auto;overscroll-behavior:contain;
+  background:linear-gradient(#28190ff5,#1e1007fa),var(--leather);border:1px solid #b88b54;
+  color:#ffeaca;padding:14px;--edge-line:1px solid #936a40
+}
+.cellReading {display:flex;gap:15px;flex-wrap:wrap;align-items:center;color:#ffe5b0;background:#372214;
+  font-size:15px;border:1px solid #855b33;border-radius:4px;padding:7px 12px;margin:8px 0}
+.cellReading span {font-variant-numeric:tabular-nums;color:#e4c897}
+.cellReading button {margin-left:auto}
+.liveInterior .planFrame {max-height:calc(100dvh - 225px)}
+
+.expedition .locationLoot .lootTitle {
+  background:linear-gradient(100deg,#64331585,#281308c2),var(--leather) center/cover;
+  border:var(--edge-line);border-radius:5px;padding:8px 15px;margin:12px 0 8px;color:#ffda92
+}
+.expedition .lootTitle h3 {font:500 21px/1.24 var(--serif);text-transform:none;letter-spacing:0;color:inherit}
+.expedition .lootTitle h3,.expedition .lootRoomHeading h4,.expedition .zoneTabs button {scroll-margin-top:56px}
+.expedition .lootZone {border:var(--edge-line);background:#1b0d0766}
+.expedition .lootRoomHeading {padding-right:48px;background:linear-gradient(90deg,#5d321a8c,#28140960)}
+.expedition .lootTitle small {margin-left:auto;color:#e0c69e}

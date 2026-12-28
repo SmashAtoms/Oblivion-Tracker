@@ -113,6 +113,7 @@ def health(request: Request):
         token=getattr(request.state, "peer_token", token),
         remote="atlas_pairing" in request.scope,
         revision=revision,
+        companion=os.getenv("ATLAS_COMPANION_PRODUCTION")=="1",
         test_mode=os.getenv("ATLAS_TEST_MODE") == "1" and bool(os.getenv("ATLAS_DATA")),
     )
 

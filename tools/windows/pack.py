@@ -1,4 +1,5 @@
 import hashlib
+import json
 from importlib import metadata
 from pathlib import Path
 import sys, zipfile, io, os, re
@@ -132,7 +133,10 @@ with zipfile.ZipFile(
         add("App/docs/" + notice, src / "desktop/licenses" / notice)
     for pattern in (
         "backend/atlas/*.py",
+        "backend/atlas/companion/*.py",
+        "backend/atlas/companion/terms3.json",
         "backend/atlas/pair.html",
+        "frontend/src/BuildingIndex.ts",
         "research/oate/discovery/__init__.py",
         "research/oate/discovery/process_reader.py",
         "research/oate/telemetry/__init__.py",
@@ -175,7 +179,17 @@ with zipfile.ZipFile(
         for p in sources:
             assert not p.is_symlink() and p.resolve().is_relative_to(src)
             add("App/" + p.relative_to(src).as_posix(), p)
-    for pattern in ("index.html", "assets/index-*.js", "assets/index-*.css", "assets/*.woff*"):
+    add("App/companion-enabled", "")
+    for pattern in (
+        "index.html",
+        "startup.js",
+        "map-profiler.js",
+        "assets/index-*.js",
+        "assets/index-*.css",
+        "assets/Companion-*.js",
+        "assets/Companion-*.css",
+        "assets/*.woff*",
+    ):
         files = sorted(frontend_build.glob(pattern))
         assert files, pattern
         for path in files:
@@ -202,6 +216,25 @@ with zipfile.ZipFile(
                     path,
                     public_asset=True,
                 )
+    # Location banners read this index before selecting a photo. A package
+    # without the index silently renders the fallback art for every location.
+    location_art = frontend_build / "location-art"
+    index_path = location_art / "index.json"
+    assert index_path.is_file() and not index_path.is_symlink(), "Build location art before packaging."
+    photo_index = json.loads(index_path.read_text(encoding="utf8"))
+    photos = {
+        entry["image"]["sha256"] + ".jpg"
+        for entry in photo_index["entries"].values()
+        if entry.get("image")
+    }
+    assert len(photos) == photo_index["counts"]["images"]
+    assert photos == {path.name for path in location_art.glob("*.jpg")}
+    add("App/frontend/dist/location-art/index.json", index_path, public_asset=True)
+    for filename in sorted(photos):
+        path = location_art / filename
+        assert not path.is_symlink()
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == path.stem
+        add("App/frontend/dist/location-art/" + filename, path, public_asset=True)
     if artwork := os.environ.get("ATLAS_RELEASE_MEDIA"):
         media = Path(artwork).resolve()
         from tools.windows.release_media import artwork_paths

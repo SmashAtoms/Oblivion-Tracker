@@ -1,3 +1,4 @@
+import { LocationBanner } from './LocationBanner'
 import { Names, personHits, foldName, supplement } from './Directory'
 import { useQuery } from '@tanstack/react-query'
 import { useBestiary } from './Bestiary'
@@ -1085,6 +1086,7 @@ export function Detail({ target, close }: { target: Row; close: () => void }) {
         <p>{error?.message || 'Opening entry…'}</p>
       ) : (
         <>
+          {r.type==='locations' ? <LocationBanner r={r} close={close}/> : <>
           <div className="eyebrow">
             {r.category}
             {r.type === 'items' && '   ·   ' + r.form}
@@ -1099,7 +1101,8 @@ export function Detail({ target, close }: { target: Row; close: () => void }) {
             )}
             <Names text={r.name} skip={r.id} />
           </h2>
-          <div className="line wrap">
+          </>}
+          <div className={r.type==='locations'?'line wrap locationProgress':'line wrap'}>
             {r.type === 'locations' && (
               <label className="tick">
                 <input
@@ -1148,14 +1151,17 @@ export function Detail({ target, close }: { target: Row; close: () => void }) {
             r.type !== 'locations' &&
             Object.keys(r.info).length > 0 && <Facts info={r.info} />
           )}
-          {r.world && (
+          {r.world && r.type!=='locations' && (
             <div className="line">
               <MapPin size={16} />
               {r.world}
               <a
                 className="link"
                 href={'#locations/' + encodeURIComponent(r.id)}
-                onClick={close}
+                onClick={()=>{
+                  close()
+                  window.dispatchEvent(new CustomEvent('atlas:show-place',{detail:r.id}))
+                }}
               >
                 Show on map
               </a>

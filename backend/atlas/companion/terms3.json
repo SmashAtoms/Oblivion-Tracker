@@ -1,0 +1,165 @@
+{
+  "version": 3,
+  "edition": "classic",
+  "language": "en",
+  "provenance": "Phase 3-R sections 7, 9, 16 • reviewed development aliases",
+  "entries": [
+    {
+      "title": "Vilverin",
+      "kind": "locations",
+      "intent": "explore",
+      "aliases": [
+        "Vilvarin",
+        "Vilverin ruin",
+        "ruin across the lake"
+      ],
+      "ambiguity": "Other ruins need a name"
+    },
+    {
+      "title": "Frostcrag Spire",
+      "kind": "locations",
+      "intent": "resolve",
+      "aliases": [
+        "Frostcraig",
+        "Frostcraig Spire",
+        "Frostcrag",
+        "Wizard’s Tower",
+        "Wizards Tower"
+      ],
+      "ambiguity": "Quest, marker or entrance?"
+    },
+    {
+      "title": "Magicka",
+      "kind": "attribute",
+      "intent": "stats",
+      "aliases": [
+        "mana",
+        "magic energy",
+        "blue bar"
+      ],
+      "ambiguity": "Current, saved maximum or cost?"
+    },
+    {
+      "title": "Conjuration",
+      "kind": "skill",
+      "intent": "service",
+      "aliases": [
+        "conj",
+        "summoning magic",
+        "summoning"
+      ],
+      "ambiguity": "Trainer, spell merchant or crafting altar?"
+    },
+    {
+      "title": "Glow Dust",
+      "kind": "items",
+      "intent": "offering",
+      "aliases": [
+        "glowdust",
+        "wisp dust"
+      ],
+      "ambiguity": "Vampire Dust is different"
+    },
+    {
+      "title": "Mels Maryon",
+      "kind": "people",
+      "intent": "dialogue",
+      "aliases": [
+        "Mel’s Maryon",
+        "Mels"
+      ],
+      "ambiguity": "Check NPC context"
+    },
+    {
+      "title": "Frost Atronach",
+      "kind": "creatures",
+      "intent": "counter",
+      "aliases": [
+        "ice atronach",
+        "frost atronach"
+      ],
+      "ambiguity": "Standard, summon or tome?"
+    },
+    {
+      "title": "inventory",
+      "kind": "state",
+      "intent": "inventory",
+      "aliases": [
+        "my pockets",
+        "my bag",
+        "carrying around"
+      ],
+      "ambiguity": "Equipped items require different evidence"
+    },
+    {
+      "title": "Azura",
+      "kind": "quests",
+      "intent": "requirements",
+      "aliases": [
+        "azura quest",
+        "azura ignoring",
+        "shrine silent"
+      ],
+      "ambiguity": "Quest or shrine marker?"
+    },
+    {
+      "title": "Fingers of the Mountain",
+      "kind": "quests",
+      "intent": "quest",
+      "aliases": [
+        "Chorrol Recommendation",
+        "Chorrol book"
+      ],
+      "ambiguity": "Quest, sequel or item?"
+    },
+    {
+      "title": "The Killing Field",
+      "kind": "quests",
+      "intent": "survival",
+      "aliases": [
+        "Odiil farm",
+        "Odiil brothers",
+        "Odiil sons"
+      ],
+      "ambiguity": "Survivor count unknown"
+    },
+    {
+      "title": "Independent Thievery",
+      "kind": "quests",
+      "intent": "fence",
+      "aliases": [
+        "fenced value",
+        "special job",
+        "fenced total"
+      ],
+      "ambiguity": "Carried gold does not count"
+    },
+    {
+      "title": "The Collector",
+      "kind": "quests",
+      "intent": "quest",
+      "aliases": [
+        "statue quest"
+      ],
+      "ambiguity": "Statue variant matters"
+    },
+    {
+      "title": "Iron Longsword",
+      "kind": "items",
+      "intent": "compare",
+      "aliases": [
+        "iron long sword"
+      ],
+      "ambiguity": "Arena or standard?"
+    },
+    {
+      "title": "Steel Longsword",
+      "kind": "items",
+      "intent": "compare",
+      "aliases": [
+        "steel long sword"
+      ],
+      "ambiguity": "Arena, standard or light?"
+    }
+  ]
+}

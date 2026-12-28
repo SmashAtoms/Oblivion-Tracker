@@ -40,6 +40,16 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
+      - name: Restore verified location photos
+        shell: pwsh
+        run: |
+          $archive='.local/location-art-v3.4.0.zip'
+          Invoke-WebRequest -Uri 'https://github.com/SmashAtoms/Oblivion-Tracker/releases/download/assets-3.4.0/location-art-v3.4.0.zip' -OutFile $archive
+          $actual=(Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if($actual -ne '037ffa13a86c01c8dbf3f86bc593c3aec01508c243df2c06377910c18472c14b') {
+            throw 'Location photo archive checksum mismatch.'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath frontend/dist
       - run: python -m pytest tests -q
       - name: Publish the desktop shell
         run: |

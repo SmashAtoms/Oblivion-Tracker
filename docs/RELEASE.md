@@ -1,19 +1,33 @@
-# Oblivion Atlas v3.3.0-rc.2
+# Oblivion Atlas v3.4.0
 
-This prerelease adds guided first launch to the Windows app. Atlas scans Steam,
-accepts a Classic game folder when needed, builds a catalog with consent, and
-checks six bundled guide indexes against the resulting snapshot. If the guide
-snapshot differs, the app offers an in-app rebuild into the writable Atlas data
-directory. The build reports progress and can be retried after an interruption.
+This release adds a themed opening screen, a visible error when the browser
+bundle is missing, and a timeout with a reconnect action when initial requests
+stall. Guided first launch scans Steam, accepts a Classic folder when needed,
+builds a catalog with consent, and checks bundled guides against its snapshot.
 
-The installer and portable ZIP contain the desktop shell, bundled Python,
-guides and curated artwork. A new Windows user does not need Python, Node, or a
-development checkout. WebView2 installation may need internet when the runtime
-is absent. The optional guide rebuild needs internet for its checked UESP
-source archive. Locally bundled art, guides, and catalogs work offline; external
-map tiles and update checks need internet.
+The installer and portable ZIP include the desktop shell, Python runtime,
+guides, curated artwork, and 393 checked location photos. Twelve catalog
+locations have no dedicated photo. Photo display checks the location ID, name,
+world, review state, and image digest; catalog-specific map and loot audits
+still require an exact snapshot match.
 
-Qualification: A fresh physical Windows install, a v3.2.0 to RC2 upgrade,
-second-PC pairing, real-game lifecycle, and packaged frame measurements are
-still required before any stable production promotion. Keep v3.2.0 installed
-until you have backed up your journal and chosen to test this prerelease.
+Atlas AI is an opt-in local assistant in Settings. It can answer through the
+checked Classic path without a model. An optional local Qwen3 model and
+llama.cpp runtime are not bundled. Advanced Phase 3 responses remain disabled
+without a separately validated knowledge sidecar. AI answers are experimental;
+review citations, spoiler settings, and in-game facts before relying on them.
+AI history and settings stay in the local Atlas data directory. The paired
+browser cannot reach the AI API.
+
+This build passed an isolated fresh-data package smoke test, 272 Python tests
+(five skipped), 22 frontend tests, TypeScript, and Vite. The release check
+included HTTP reads of the startup scripts, location photo, and AI route. A
+clean Windows machine, full first-launch UI walkthrough, live gameplay
+performance, and independent AI accuracy review remain unverified. These
+checks are still open in `docs/PRODUCTION_GATES.json` and
+`docs/companion/PHASE3_VALIDATION.md`; they are not counted as passed.
+
+Keep a backup of your journal before upgrading. The installer and portable
+folder use `%LOCALAPPDATA%\OblivionAtlas` for writable data. A fresh Windows
+user does not need Python or Node; WebView2 may require an internet connection
+when it is not installed. Guide rebuilding requires the checked UESP archive.

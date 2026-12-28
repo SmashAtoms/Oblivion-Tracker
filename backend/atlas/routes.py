@@ -138,6 +138,7 @@ CARD = "e.id,e.name,e.type,e.category,e.editor,e.origin,e.ord,json_extract(e.pay
 
 @router.get("/characters/{cid}/summary")
 def summary(cid: str):
+    from .skill_groups import grouping
     with catalog() as db:
         char = profile(db, cid)
         groups = {}
@@ -215,6 +216,7 @@ def summary(cid: str):
         ).fetchone()[0]
         return dict(
             character=char,
+            skillGroups=grouping(char),
             groups=groups,
             totals=totals,
             grand=[

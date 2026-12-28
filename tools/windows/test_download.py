@@ -3,6 +3,7 @@
 import json
 import hashlib
 import os
+import re
 from pathlib import Path
 import socket
 import sqlite3
@@ -10,6 +11,7 @@ import subprocess
 import tempfile
 import time
 import urllib.request
+import urllib.error
 import zipfile
 
 
@@ -52,6 +54,11 @@ def verify():
             cwd=app, env=env, check=True,
         )
         assert (app / "Build guides.cmd").is_file()
+        assert (app / "App/backend/atlas/skill_groups.py").is_file()
+        subprocess.run(
+            [python, "-I", "-B", "-c", "from atlas.skill_groups import grouping; from atlas.companion.production import attach"],
+            cwd=app, env=env, check=True,
+        )
         for directory in (
             "atlas-almanac",
             "atlas-creatures",
@@ -61,6 +68,16 @@ def verify():
             "atlas-quests",
         ):
             assert list((app / "App/frontend/dist" / directory).iterdir()), directory
+        page = (app / "App/frontend/dist/index.html").read_text(encoding="utf8")
+        assert (app / "App/frontend/dist/startup.js").is_file()
+        for asset in re.findall(r'(?:src|href)="(/assets/[^"]+)"', page):
+            assert (app / "App/frontend/dist" / asset.lstrip("/")).is_file(), asset
+        assert (app / "App/companion-enabled").is_file()
+        assert list((app / "App/frontend/dist/assets").glob("Companion-*.js"))
+        photo_index = json.loads((app / "App/frontend/dist/location-art/index.json").read_bytes())
+        assert photo_index["counts"]["images"] > 0
+        photo = next(entry["image"]["sha256"] for entry in photo_index["entries"].values() if entry.get("image"))
+        assert hashlib.sha256((app / "App/frontend/dist/location-art" / (photo + ".jpg")).read_bytes()).hexdigest() == photo
         if os.environ.get("ATLAS_RELEASE_MEDIA"):
             media = app / "App/starter-media"
             assert len(list((media / "photos").glob("*.jpg"))) == 1143
@@ -93,6 +110,22 @@ def verify():
                 raise RuntimeError("Atlas did not serve the browser app.")
             health = api("health")
             assert not health["test_mode"] and health["version"] == version
+            assert health["companion"]
+            request = urllib.request.Request(
+                url + "api/v1/companion/state",
+                data=b"{}",
+                headers={"Content-Type": "application/json", "Origin": url.rstrip("/"), "X-Atlas-Token": health["token"]},
+            )
+            try:
+                urllib.request.urlopen(request, timeout=4)
+                raise AssertionError("Incomplete AI request was accepted")
+            except urllib.error.HTTPError as exc:
+                assert exc.code == 422, "AI route was not attached"
+            assert get("startup.js")
+            for asset in re.findall(r'(?:src|href)="(/assets/[^"]+)"', page):
+                assert get(asset.lstrip("/"))
+            assert get("location-art/index.json")
+            assert get("location-art/" + photo + ".jpg").startswith(b"\xff\xd8")
             assert api("sharing") == {"active": False}
             assert api("catalog/manifest") is None
             categories = api("art/journal")

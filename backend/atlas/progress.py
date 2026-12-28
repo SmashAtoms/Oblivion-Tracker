@@ -30,7 +30,14 @@ class MagicSnapshot(Model):
     spells: list[Annotated[str, StringConstraints(pattern=r"^classic:[a-z0-9_. -]+:[0-9A-F]{6}$")]] | None = Field(default=None, max_length=10000)
 
 
+class SkillClass(Model):
+    name: Label
+    majors: list[Label] = Field(min_length=7, max_length=7)
+    digest: str = Field(pattern="^[0-9a-f]{64}$")
+
+
 class SteamSnapshot(Model):
+    skillClass: SkillClass | None = Field(default=None, exclude_if=lambda v: v is None)
     name: str = Field(min_length=1, max_length=128)
     level: int = Field(ge=1, le=9999)
     race: Label

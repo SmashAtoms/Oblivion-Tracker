@@ -23,6 +23,10 @@ def serve(port=8765, launch=False, stop=False):
                 return
             time.sleep(0.1)
         raise SystemExit("Stop request pending. Check the Atlas terminal.")
+    if (PROJECT / "companion-enabled").is_file():
+        os.environ["ATLAS_COMPANION_PRODUCTION"]="1"
+        from .companion.production import attach
+        attach()
     token = uuid.uuid4().hex
     flag = run / (token + ".stop")
     server = uvicorn.Server(

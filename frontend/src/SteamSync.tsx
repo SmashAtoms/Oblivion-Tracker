@@ -24,12 +24,6 @@ const lines = [
   'Master Training',
   'Homes',
 ]
-const majorByClass: Record<string, string[]> = {
-  Battlemage: ['Alchemy', 'Alteration', 'Conjuration', 'Destruction', 'Illusion', 'Mysticism', 'Restoration'],
-  Mage: ['Alchemy', 'Alteration', 'Conjuration', 'Destruction', 'Illusion', 'Mysticism', 'Restoration'],
-  Spellsword: ['Alteration', 'Armorer', 'Blade', 'Destruction', 'Heavy Armor', 'Restoration', 'Block'],
-  Nightblade: ['Acrobatics', 'Alteration', 'Athletics', 'Blade', 'Destruction', 'Illusion', 'Mysticism'],
-}
 const skillIconName = (name: string) =>
   name === 'Hand to Hand' ? 'HandToHand' : name.replaceAll(' ', '')
 export const skillIcon = (name: string) =>
@@ -132,14 +126,24 @@ export function JournalStats({ skills = false }: { skills?: boolean }) {
           {s.magic?.skills && (
             <div className="characterSkills" aria-label="Current skills">
               {(() => {
-                const all = Object.entries(s.magic.skills) as [string, number][]
-                const classKey = Object.keys(majorByClass).find((key) => key.toLowerCase() === String(c.job || '').trim().toLowerCase())
-                const knownMajor = (s.majorSkills || (classKey ? majorByClass[classKey] : []) || []).filter((name: string) => s.magic.skills[name] != null)
-                const knownMinor = (s.minorSkills || []).filter((name: string) => s.magic.skills[name] != null && !knownMajor.includes(name))
-                const grouped = [...knownMajor, ...knownMinor]
-                const rest = all.filter(([name]) => !grouped.includes(name)).map(([name]) => name)
+                const all = Object.keys(s.magic.skills)
+                const g = summary.skillGroups
+                const names = [...(g?.major || []), ...(g?.minor || [])]
+                const valid = g?.checksum === s.checksum && g?.major?.length === 7 && g?.minor?.length === 14 &&
+                  new Set(names).size === 21 && all.length === 21 && names.every(n => Number.isInteger(s.magic.skills[n]))
                 const render = (title: string, names: string[]) => names.length ? <section className="skillGroup" key={title}><h4>{title}</h4><div>{names.map(name => <span className="skillBadge" key={name}><img className="skillEmblem" src={skillIcon(name)} alt={name + ' skill emblem'} /><a className="skillLink" href={'#skills/' + encodeURIComponent(name)}>{name}</a><b>{s.magic.skills[name]}</b><em className="skillRole">{weaponSkills.has(name) ? 'Weapon skill' : 'Skill perks'}</em><a className="skillDetail" href={'#skills/' + encodeURIComponent(name)}>View perks →</a></span>)}</div></section> : null
-                return <>{render(knownMajor.length ? 'Major skills' : 'Current skills', knownMajor.length ? knownMajor : rest)}{!!knownMajor.length && render('Minor skills', knownMinor.length ? [...knownMinor, ...rest] : rest)}</>
+                if (!valid) return <>{render('Current skills', all)}<small>Class unavailable. Sync a Classic save to verify major and minor skills.</small></>
+                return <>
+                  {render('Major skills', g.major)}
+                  {render('Minor skills', g.minor)}
+                  <details className="skillChecks">
+                    <summary>{g.name} &middot; {g.sources.length === 1 ? 'Class verified against synced save' : 'Class inferred from two matching saves'} &middot; 7 major / 14 minor</summary>
+                    {g.sources.length === 2 && <p>Both neighboring saves agree on the class. Values come from your journal. Sync a current save to verify directly.</p>}
+                    <small style={{overflowWrap:'anywhere'}}>Journal save SHA-256 {g.checksum}<br/>Skill data SHA-256 {g.digest}
+                      {g.sources.length === 2 && g.sources.map((hash:string)=><span key={hash}><br/>Supporting save SHA-256 {hash}</span>)}
+                    </small>
+                  </details>
+                </>
               })()}
             </div>
           )}

@@ -7,7 +7,9 @@ import { People } from './People'
 import { Cities } from './Cities'
 import { GuildHall } from './QuestIndex'
 import { useDirectory } from './Directory'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
+import { Orbit } from 'lucide-react'
+const Companion = lazy(() => import('./features/companion/Companion'))
 import {
   Search,
   Settings,
@@ -236,6 +238,7 @@ function AppBody({
     'characters/' + cid + '/summary',
     !!cid && !!manifest,
   )
+  const [trip,setTrip]=useState<Row|null>(null)
   const [route, routeTo] = useState(location.hash),
     [search, showSearch] = useState(false),
     [target, setTarget] = useState<Row | null>(null),
@@ -270,6 +273,7 @@ function AppBody({
     } else setTarget(r)
   }
   const switchTo = (id: string) => {
+    setTrip(null)
     localStorage.setItem('character', id)
     select(id)
     open(null)
@@ -279,6 +283,7 @@ function AppBody({
   useEffect(() => {
     const onChange = () => {
       sessionStorage.setItem('y:' + route, String(window.scrollY))
+      if(!location.hash.startsWith('#locations')) setTrip(null)
       routeTo(location.hash)
       message(null)
       toggle(false)
@@ -394,7 +399,18 @@ function AppBody({
     }
   }
   const c = summary?.character
+  const health=client.getQueryData<Row>(['health'])
+  const lab=!!(health?.companion && !health.remote && location.hostname==='127.0.0.1')
+  const [enabled,enable]=useState(()=>localStorage.getItem('companion')!=='off' && (location.hash==='#atlas-ai'||localStorage.getItem('companion')==='on'))
+  const setEnabled=(value:boolean)=>{localStorage.setItem('companion',value?'on':'off');enable(value)}
+  useEffect(()=>{if(lab && enabled)localStorage.setItem('companion','on')},[lab,enabled])
   const ctx = {
+    trip:trip?.cid===cid ? trip : null,
+    finishTrip:()=>setTrip(null),
+    startTrip:(r:Row)=>{
+      setTrip({id:r.id,world:r.world,cid})
+      if(page!=='locations') choose('locations')
+    },
     directory,
     directoryError,
     remote: !!client.getQueryData<Row>(['health'])?.remote,
@@ -487,7 +503,7 @@ function AppBody({
           {nav && <div className="dismiss" onClick={() => toggle(false)} />}
           <aside className={nav ? 'shown' : ''}>
             <nav>
-              {Object.entries<any>(pages)
+              {Object.entries<any>(lab && enabled ? {...pages,'atlas-ai':['Oblivion Atlas AI',Orbit]} : pages)
                 .filter(([id]) => id !== 'settings')
                 .map(([id, [name, Icon]]) => (
                   <a
@@ -506,7 +522,7 @@ function AppBody({
                         : undefined
                     }
                   >
-                    {id === 'people' ||
+                    {id === 'atlas-ai' || id === 'people' ||
                     id === 'cities' ||
                     id === 'creatures' ? (
                       <Icon />
@@ -576,6 +592,8 @@ function AppBody({
           </div>
         ) : !summary ? (
           <p>{error?.message || 'Reading local progress…'}</p>
+        ) : page === 'atlas-ai' && lab && enabled ? (
+          <div id="companion-home" />
         ) : page === 'quests' ? (
           group ? (
             <List
@@ -612,11 +630,16 @@ function AppBody({
         ) : page === 'skills' ? (
           <SkillPage name={group} />
         ) : page === 'settings' ? (
-          <SettingsPage tab={group} />
+          <>
+            {lab && <div className="card padded"><label><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/> Enable Oblivion Atlas AI</label> {enabled && <a href="#atlas-ai">Choose companion</a>}</div>}
+            <SettingsPage tab={group} />
+          </>
         ) : (
           <Overview />
         )}
       </main>
+      {lab && enabled && <div style={{position:'fixed',bottom:2,left:'50%',transform:'translateX(-50%)',background:'#251e17',color:'#eccd8d',padding:'2px 9px',fontSize:12,pointerEvents:'none',zIndex:2000}}>Atlas AI · Experimental answers</div>}
+      {lab && enabled && c && <Suspense fallback={null}><Companion key={[cid,c.edition,c.steam?.checksum,manifest.snapshot_id].join('/')} page={page} group={group}/></Suspense>}
       {search && <SearchDialog close={() => showSearch(false)} />}
       {target && (
         <Detail key={target.id} target={target} close={() => open(null)} />
