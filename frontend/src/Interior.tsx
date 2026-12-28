@@ -8,7 +8,8 @@ import {interiorPath,roomPoint} from './InteriorPaths'
 import './interior.css'
 
 async function readRooms(){
- const r=await fetch('/assets/rooms-'+buildings.file+'.json')
+ // A previously missing package may have left a cached 404 at this exact URL.
+ const r=await fetch('/assets/rooms-'+buildings.file+'.json',{cache:'reload'})
  if(!r.ok)throw Error('Room index unavailable')
  const bytes=await r.arrayBuffer()
  if(globalThis.crypto?.subtle){
