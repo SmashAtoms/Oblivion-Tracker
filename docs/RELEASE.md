@@ -26,9 +26,10 @@ review citations, spoiler settings, and in-game facts before relying on them.
 AI history and settings stay in the local Atlas data directory. The paired
 browser cannot reach the AI API.
 
-This build passed an isolated fresh-data package smoke test, 272 Python tests
-(five skipped), 22 frontend tests, TypeScript, and Vite. The release check
-included HTTP reads of the startup scripts, location photo, and AI route. A
+The 3.4.0 base passed an isolated fresh-data package smoke test. The 3.4.1
+patch passed focused reader and room-map tests and TypeScript locally. The
+Windows release workflow checks the packaged room index and its HTTP endpoint
+alongside startup scripts, location photos, and the AI route. A
 clean Windows machine, full first-launch UI walkthrough, live gameplay
 performance, and independent AI accuracy review remain unverified. These
 checks are still open in `docs/PRODUCTION_GATES.json` and
