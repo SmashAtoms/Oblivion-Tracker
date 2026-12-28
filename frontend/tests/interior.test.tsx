@@ -1,4 +1,9 @@
-import {test,expect} from 'vitest'
+import React from 'react'
+import {test,expect,vi} from 'vitest'
+import {render,screen,cleanup} from '@testing-library/react'
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
+import {Context} from '../src/data'
+import {Interior} from '../src/Interior'
 import {buildings} from '../src/BuildingIndex'
 import {interiorPath} from '../src/InteriorPaths'
 import {destinations,sites,siteList,routeAudit,routeSearch} from '../src/BuildingRoutes'
@@ -38,4 +43,24 @@ test('DEMO door and item XYZ map to the same axes as path and live positions',()
  expect(raw).toEqual([-500,-113,216])
  const nodes=[[-113,-500,216],[-500,-113,216],[0,0,0]]
  expect(interiorPath(nodes,[[0,2]],roomPoint(raw),roomPoint([0,0,0]))).toEqual([nodes[0],nodes[2]])
+})
+
+test('DEMO building map centers a live marker within its scroll viewport',()=>{
+ const cell='classic:oblivion.esm:030534'
+ const site=sites['place:leyawiin:magesguild']
+ const room={name:'DEMO Mages Guild',hash:buildings.cells[cell],nodes:[[-500,-1000,0],[500,1000,0]],edges:[[0,1]],points:[]}
+ const client=new QueryClient({defaultOptions:{queries:{retry:false}}})
+ client.setQueryData(['rooms',buildings.file],{[cell]:room})
+ const width=vi.spyOn(HTMLElement.prototype,'clientWidth','get').mockReturnValue(300)
+ const height=vi.spyOn(HTMLElement.prototype,'clientHeight','get').mockReturnValue(200)
+ const bounds=vi.spyOn(SVGElement.prototype,'getBoundingClientRect').mockReturnValue({width:1000,height:1000} as DOMRect)
+ try{
+  render(<QueryClientProvider client={client}><Context.Provider value={{cid:'DEMO'}}>
+   <Interior site={site} live={{cell,interior:true,position:{x:0,y:-400,z:0}}}/>
+  </Context.Provider></QueryClientProvider>)
+  const canvas=document.querySelector('.roomCanvas') as HTMLDivElement
+  expect(screen.getByText('Following position')).toBeTruthy()
+  expect(document.querySelector('.roomPlayerMarker')?.getAttribute('cy')).toBe('400')
+  expect(canvas.scrollTop).toBeGreaterThan(0)
+ }finally{cleanup();client.clear();width.mockRestore();height.mockRestore();bounds.mockRestore()}
 })

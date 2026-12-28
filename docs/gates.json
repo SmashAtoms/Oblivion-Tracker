@@ -522,6 +522,6 @@
     "title": "Windows 3.4.1 city following and building interiors",
     "status": "partial",
     "checkpoint": null,
-    "evidence": "Live Classic Leyawiin street cell 00615C, world 01C31B, position 86300,-144848 was rejected as context_invalid even though it lies near the Mages Guild door 85429,-145724. The canonical catalog identifies 01C31B as LeyawiinWorld. The installed test package lacked rooms-9b3b7b19...json; after restoring the SHA-256 checked file, its HTTP endpoint returned 200. New reader and packaging checks added. Full post-install in-game traversal is pending."
+    "evidence": "Live Classic Leyawiin street cell 00615C, world 01C31B, position 86300,-144848 was rejected as context_invalid even though it lies near the Mages Guild door 85429,-145724. The canonical catalog identifies 01C31B as LeyawiinWorld. The installed test package lacked rooms-9b3b7b19...json; after restoring the SHA-256 checked file and fully reopening the app, the user confirmed the room map appears. A DEMO UI test checks that the building map scrolls the red live marker into view. New reader and packaging checks added. Full post-install in-game traversal is pending."
   }
 ]

@@ -1,4 +1,4 @@
-import {useState,useMemo} from 'react'
+import {useState,useMemo,useEffect,useRef} from 'react'
 import {useQuery} from '@tanstack/react-query'
 import {Map as MapIcon,PackageOpen,Route} from 'lucide-react'
 import {Row,useAtlas} from './data'
@@ -41,6 +41,8 @@ function Room({cell,room,site,player}:{cell:string;room:Row;site:Row;player:Row|
  const [goal,set]=useState(()=>{try{return localStorage.getItem(key)||''}catch{return ''}})
  const [search,filter]=useState('')
  const [zoom,scale]=useState(1)
+ const [follow,setFollow]=useState(true)
+ const canvas=useRef<HTMLDivElement>(null)
  const points:Row[]=useMemo(()=>room.points.map((p:Row)=>({...p,pos:roomPoint(p.pos)})),[room])
  const doors:Row[]=points.filter((p:Row)=>p.door)
  const entry=doors.find(p=>p.id===site.pair?.[1])||doors.find(p=>p.label==='Exit')||doors[0]
@@ -59,9 +61,18 @@ function Room({cell,room,site,player}:{cell:string;room:Row;site:Row;player:Row|
  const x=Math.min(...range(1))-125,y=Math.min(...range(0))-125
  const w=Math.max(...range(1))-x+125,h=Math.max(...range(0))-y+125
  const size=Math.max(w,h)/55
+ const viewX=x-size*2,viewY=-y-h-size*2,viewW=w+size*4,viewH=h+size*4
  const xy=(a:number[])=>a[1]+','+(-a[0])
  const selected=target?.label||target?.loot?.map((v:Row)=>v[1]).join(', ')
  const matches=items.filter(i=>i.name.toLowerCase().includes(search.toLowerCase()))
+ useEffect(()=>{
+  const frame=canvas.current,svg=frame?.querySelector('svg')
+  if(!follow||!player||startFrom||!source||!frame||!svg)return
+  const rect=svg.getBoundingClientRect()
+  if(!rect.width||!rect.height)return
+  frame.scrollLeft=Math.max(0,(source[1]-viewX)*rect.width/viewW-frame.clientWidth/2)
+  frame.scrollTop=Math.max(0,(-source[0]-viewY)*rect.height/viewH-frame.clientHeight/2)
+ },[follow,player?.position?.x,player?.position?.y,startFrom,zoom,viewX,viewY,viewW,viewH])
  return <>
  <h2><MapIcon size={20}/>{room.name}</h2>
  <div className="roomColumns">
@@ -71,14 +82,15 @@ function Room({cell,room,site,player}:{cell:string;room:Row;site:Row;player:Row|
  <option value="">{player?'Live position':origin===entry?'Entrance':'Default entrance'}</option>
  {doors.map((p,i)=><option key={p.id} value={p.id}>{i+1}. {p.label||'Door'}</option>)}
  </select></label>
+ {player&&!startFrom&&<button className="soft" aria-pressed={follow} onClick={()=>setFollow(!follow)}>{follow?'Following position':'Follow position'}</button>}
  <div className="line"><button className="soft" aria-label="Zoom out" onClick={()=>scale(Math.max(1,zoom-.5))}>−</button>{zoom*100}%<button className="soft" aria-label="Zoom in" onClick={()=>scale(Math.min(4,zoom+.5))}>+</button></div></div>
- {!!bounds.length && <div className="roomCanvas"><svg style={{width:zoom*100+'%'}} viewBox={[x-size*2,-y-h-size*2,w+size*4,h+size*4].join(' ')} aria-label={room.name+' navigation grid'}>
+ {!!bounds.length && <div className="roomCanvas" ref={canvas}><svg style={{width:zoom*100+'%'}} viewBox={[viewX,viewY,viewW,viewH].join(' ')} aria-label={room.name+' navigation grid'}>
  {['#926e44','#f9e5b6'].map((color,i)=><path key={color} d={room.edges.map(([a,b]:number[])=>'M'+xy(room.nodes[a])+'L'+xy(room.nodes[b])).join(' ')} stroke={color} strokeWidth={size*(i?1.3:1.6)} strokeLinecap="round" fill="none"/>)}
  {target&&route.length>0&&<>
  <path d={'M'+xy(source)+'L'+xy(route[0])+'M'+xy(route.at(-1)!)+'L'+xy(target.pos)} stroke="#94321a" strokeWidth={size*.35} strokeDasharray={size*.6}/>
  <polyline points={route.map(xy).join(' ')} fill="none" stroke="#94321a" strokeWidth={size*.4}/></>}
  {doors.map((p,i)=><g key={p.id} transform={'translate('+xy(p.pos)+')'} onClick={()=>pick(p.id)} style={{cursor:'pointer'}}><title>{p.label}</title><circle r={size*1.45} fill={origin===p&&(!player||startFrom)?"#137153":"#205575"} stroke="#fff5dc" strokeWidth={size*.14}/><text fill="white" fontSize={size*1.8} textAnchor="middle" dy=".35em">{i+1}</text></g>)}
- {source&&player&&!startFrom&&<circle cx={source[1]} cy={-source[0]} r={size*.95} fill="#bf391f" pointerEvents="none" stroke="white" strokeWidth={size*.2}/>}
+ {source&&player&&!startFrom&&<circle className="roomPlayerMarker" cx={source[1]} cy={-source[0]} r={size*.95} fill="#bf391f" pointerEvents="none" stroke="white" strokeWidth={size*.2}><title>Live player position</title></circle>}
  {target&&<circle cx={target.pos[1]} cy={-target.pos[0]} r={size*1.67} fill="none" pointerEvents="none" stroke="#9e280b" strokeWidth={size*.42}/>}
  </svg></div>}
  <small>Game navigation paths · Dashed ends are estimates. Floors can overlap. {player&&!startFrom?'Red marks your position.':'Green marks the starting door.'}</small>
