@@ -43,6 +43,7 @@ jobs:
       - name: Restore verified location photos
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Path '.local' -Force | Out-Null
           $archive='.local/location-art-v3.4.0.zip'
           Invoke-WebRequest -Uri 'https://github.com/SmashAtoms/Oblivion-Tracker/releases/download/assets-3.4.0/location-art-v3.4.0.zip' -OutFile $archive
           $actual=(Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -50,6 +51,23 @@ jobs:
             throw 'Location photo archive checksum mismatch.'
           }
           Expand-Archive -LiteralPath $archive -DestinationPath frontend/dist
+      - name: Restore verified guide and starter media
+        shell: pwsh
+        run: |
+          $archive='.local/shared-media-v3.4.0.zip'
+          Invoke-WebRequest -Uri 'https://github.com/SmashAtoms/Oblivion-Tracker/releases/download/assets-3.4.0/shared-media-v3.4.0.zip' -OutFile $archive
+          $actual=(Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if($actual -ne '131f5b0c4500584c2f2be76f22f2f661be3f9ced1403979da41156b8ec76a890') {
+            throw 'Shared media archive checksum mismatch.'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath '.local/release-input'
+          foreach($name in @('atlas-almanac','atlas-creatures','atlas-loot','atlas-people','atlas-personality','atlas-quests')) {
+            $source=".local/release-input/guides/$name"
+            if(!(Test-Path $source)){throw "Missing guide media: $name"}
+            Copy-Item -LiteralPath $source -Destination 'frontend/dist' -Recurse
+          }
+          if(!(Test-Path '.local/release-input/starter/scenes')){throw 'Missing starter media.'}
+          Add-Content -Path $env:GITHUB_ENV -Value 'ATLAS_RELEASE_MEDIA=.local/release-input/starter'
       - run: python -m pytest tests -q
       - name: Publish the desktop shell
         run: |
